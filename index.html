@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Congregación Sur</title>
+<link rel="icon" id="fav">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--azul:#1e6be6;--azul2:#1250b5;--fondo:#0f1115;--card:#17191f;--linea:#2a2e37;--txt:#e9edf3;--sub:#9aa4b2;--ok:#1f9d55;--mal:#e5484d}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);min-height:100vh;background:linear-gradient(135deg,#1565c0,#0d47a1 60%,#1a237e)}
+button,input,select{font:inherit}
+.oculto{display:none!important}
+/* ---- login ---- */
+.centro{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login{display:grid;grid-template-columns:1fr 1fr;width:min(860px,100%);border-radius:22px;overflow:hidden;box-shadow:0 20px 60px #0008;border:1px solid #ffffff1a}
+.login .izq{background:linear-gradient(160deg,#173244,#2a2d38);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;gap:10px;text-align:center}
+.login .izq img{width:96px;height:96px;border-radius:50%;border:3px solid #4a7fd4;object-fit:cover}
+.login .izq h1{margin:10px 0 0;font-size:22px;color:#8fb4ff}
+.login .izq p{margin:0;color:#7fa3d9;font-size:14px}
+.login .der{background:#121317;padding:42px 32px}
+h2{margin:0 0 6px;font-size:21px}
+.sub{color:var(--sub);font-size:14px}
+label{display:block;font-size:13px;font-weight:600;color:#c5ccd6;margin:16px 0 6px}
+input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--linea);background:#16181d;color:var(--txt)}
+input:focus,select:focus{outline:2px solid var(--azul);border-color:transparent}
+.clave{position:relative}.clave button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--sub);cursor:pointer;font-size:18px;padding:4px 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:9px;border:1px solid var(--linea);background:#1d2027;color:var(--txt);cursor:pointer;font-weight:600}
+.btn:hover{filter:brightness(1.15)}
+.btn.p{background:var(--azul);border-color:var(--azul);box-shadow:0 4px 14px #1e6be655}
+.btn.d{background:#3a1a1c;border-color:#5c2427;color:#ffb4b6}
+.btn.s{padding:6px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:default}
+.ancho{width:100%;margin-top:22px;padding:12px}
+.error{color:#ff8a8d;font-size:14px;margin-top:12px;min-height:20px}
+/* ---- portal ---- */
+.barra{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#0d1b33cc;backdrop-filter:blur(6px);border-bottom:1px solid #ffffff1a;position:sticky;top:0;z-index:5}
+.barra img{width:38px;height:38px;border-radius:50%;border:2px solid #fff;object-fit:cover}
+.barra b{font-size:18px;flex:1}
+.barra .quien{font-size:14px;color:#cfe0ff}
+.menu{position:relative}
+.menu .lista{position:absolute;right:0;top:110%;background:var(--card);border:1px solid var(--linea);border-radius:10px;min-width:200px;box-shadow:0 10px 30px #0008;overflow:hidden}
+.menu .lista button{display:block;width:100%;text-align:left;padding:11px 14px;background:none;border:0;color:var(--txt);cursor:pointer}
+.menu .lista button:hover{background:#ffffff10}
+main{max-width:1000px;margin:0 auto;padding:26px 18px}
+.saludo{font-size:24px;margin:6px 0 20px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.app{background:#0f1520e6;border:1px solid #ffffff1f;border-radius:16px;padding:22px;cursor:pointer;transition:.15s;text-decoration:none;color:var(--txt);display:flex;flex-direction:column;gap:8px;min-height:150px}
+.app:hover{transform:translateY(-3px);border-color:#8fb4ff}
+.app .ic{font-size:34px}.app b{font-size:18px}.app span{color:var(--sub);font-size:14px}
+.app.no{opacity:.55;cursor:default}.app.no:hover{transform:none;border-color:#ffffff1f}
+.panel{background:#0f1520f0;border:1px solid #ffffff1f;border-radius:16px;padding:20px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{color:var(--sub);font-weight:600}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;background:#1e6be633;color:#cfe0ff;font-size:12px;margin:2px 3px 2px 0}
+.chip.off{background:#5c242755;color:#ffb4b6}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.perm{border:1px solid var(--linea);border-radius:10px;padding:10px 12px;margin-top:10px}
+.perm .fila label{margin:0;font-weight:500;display:flex;gap:6px;align-items:center}
+.perm input[type=checkbox]{width:auto}
+/* ---- modal ---- */
+.velo{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal{background:var(--card);border:1px solid var(--linea);border-radius:16px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto}
+.acciones{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.provisoria{font-family:ui-monospace,Consolas,monospace;font-size:22px;letter-spacing:1px;background:#0b0c0f;border:1px dashed #4a7fd4;border-radius:10px;padding:14px;text-align:center;margin:12px 0}
+.aviso{background:#3a2f12;border:1px solid #6b5418;color:#ffe3a3;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;box-shadow:0 6px 20px #0008}
+@media(max-width:720px){.login{grid-template-columns:1fr}.login .izq{padding:24px}.login .der{padding:26px 20px}.barra .quien{display:none}table .ocm{display:none}}
+</style>
+</head>
+<body>
+
+<!-- Ingreso -->
+<section id="vLogin" class="centro oculto">
+  <div class="login">
+    <div class="izq"><img class="logo" alt=""><h1>Congregación Sur</h1><p>Santa Rosa</p></div>
+    <form class="der" id="fLogin" autocomplete="on">
+      <h2>Iniciar sesión</h2><div class="sub">Ingresá tu usuario y contraseña para continuar</div>
+      <label for="lUsr">Usuario</label><input id="lUsr" autocomplete="username" autocapitalize="none" required>
+      <label for="lPw">Contraseña</label><div class="clave"><input id="lPw" type="password" autocomplete="current-password" required><button type="button" data-ver="lPw" title="Mostrar u ocultar">👁</button></div>
+      <button class="btn p ancho" id="lBtn">Ingresar</button>
+      <div class="error" id="lErr"></div>
+    </form>
+  </div>
+</section>
+
+<!-- Cambio de contraseña obligatorio -->
+<section id="vCambio" class="centro oculto">
+  <form class="modal" id="fCambio" style="width:min(440px,100%)">
+    <h2>Elegí tu contraseña</h2>
+    <div class="sub" id="cTxt">Es tu primer ingreso (o te blanquearon la contraseña). Elegí una nueva para seguir.</div>
+    <label for="cPw1">Nueva contraseña</label><div class="clave"><input id="cPw1" type="password" autocomplete="new-password" minlength="8" required><button type="button" data-ver="cPw1">👁</button></div>
+    <label for="cPw2">Repetila</label><div class="clave"><input id="cPw2" type="password" autocomplete="new-password" minlength="8" required><button type="button" data-ver="cPw2">👁</button></div>
+    <div class="sub" style="margin-top:8px">Al menos 8 caracteres. Conviene mezclar letras y números.</div>
+    <div class="error" id="cErr"></div>
+    <div class="acciones"><button type="button" class="btn" id="cSalir">Salir</button><button class="btn p">Guardar</button></div>
+  </form>
+</section>
+
+<!-- Portal -->
+<section id="vPortal" class="oculto">
+  <div class="barra">
+    <img class="logo" alt=""><b>Congregación Sur</b><span class="quien" id="pQuien"></span>
+    <div class="menu"><button class="btn s" id="mBtn">☰</button>
+      <div class="lista oculto" id="mLista"><button id="mClave">🔑 Cambiar mi contraseña</button><button id="mSalir">🚪 Cerrar sesión</button></div></div>
+  </div>
+  <main id="pMain"></main>
+</section>
+
+<div id="velo" class="velo oculto"><div class="modal" id="mod"></div></div>
+
+<script>
+const LOGO='data:image/jpeg;base64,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';
+document.querySelectorAll('img.logo').forEach(i=>i.src=LOGO);document.getElementById('fav').href=LOGO;
+const SUPA_URL='https://bdqctkzdysvkpqpfzbmx.supabase.co';
+const SUPA_KEY='sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4';
+const DOMINIO='@congregacion-sur.app';
+// Apps del portal. url vacía = todavía no disponible.
+const APPS=[
+  {id:'publicadores',ic:'👥',nom:'Gestión de Publicadores',desc:'Listado, informes S-21, asistencia y novedades',url:''},
+  {id:'territorios',ic:'🗺️',nom:'Territorios',desc:'Mapa, registro S-13, semáforo y salidas',url:''},
+  {id:'telefonica',ic:'📞',nom:'Predicación telefónica',desc:'Turnos por grupo y calle',url:''}
+];
+const ROLES={publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['admin','Administrador'],['ver','Usar']]};
+const GRUPOS=[['','Todos los grupos'],['1','Grupo 1'],['2','Grupo 2'],['3','Grupo 3'],['4','Grupo 4'],['5','Grupo 5'],['6','Grupo 6'],['7','Grupo 7'],['cong','Congregación']];
+const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,storageKey:'congsur-sesion'}});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let yo=null;
+
+function ver(id){['vLogin','vCambio','vPortal'].forEach(v=>$('#'+v).classList.toggle('oculto',v!==id))}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+function modal(html){$('#mod').innerHTML=html;$('#velo').classList.remove('oculto');return $('#mod')}
+function cerrarModal(){$('#velo').classList.add('oculto');$('#mod').innerHTML=''}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ver]');if(b){const i=document.getElementById(b.dataset.ver);i.type=i.type==='password'?'text':'password'}});
+function errEs(m){m=String(m||'');
+  if(/Invalid login credentials/i.test(m))return 'Usuario o contraseña incorrectos.';
+  if(/rate limit|too many/i.test(m))return 'Demasiados intentos. Esperá unos minutos y probá de nuevo.';
+  if(/should be different/i.test(m))return 'La contraseña nueva tiene que ser distinta de la anterior.';
+  if(/weak|at least/i.test(m))return 'La contraseña es muy débil: usá al menos 8 caracteres.';
+  if(/Failed to fetch|NetworkError/i.test(m))return 'No hay conexión con el servidor. Revisá internet.';
+  return m.replace(/^.*?:\s*/,'')}
+
+/* ---------- ingreso ---------- */
+$('#fLogin').onsubmit=async e=>{e.preventDefault();$('#lErr').textContent='';$('#lBtn').disabled=true;
+  const u=$('#lUsr').value.trim().toLowerCase();
+  const email=u.includes('@')?u:u+DOMINIO;
+  const {error}=await sb.auth.signInWithPassword({email,password:$('#lPw').value});
+  $('#lBtn').disabled=false;
+  if(error){$('#lErr').textContent=errEs(error.message);return}
+  $('#lPw').value='';await entrar()};
+
+async function entrar(){
+  const {data,error}=await sb.rpc('mi_sesion');
+  if(error||!data){await sb.auth.signOut();ver('vLogin');$('#lErr').textContent=error?errEs(error.message):'Tu usuario no tiene perfil. Consultá al superusuario.';return}
+  if(!data.activo){await sb.auth.signOut();ver('vLogin');$('#lErr').textContent='Usuario desactivado. Consultá al superusuario.';return}
+  yo=data;
+  if(yo.debe_cambiar_clave){pedirCambio(true);return}
+  portal();
+}
+function pedirCambio(obligado){
+  $('#cPw1').value=$('#cPw2').value='';$('#cErr').textContent='';
+  $('#cTxt').textContent=obligado?'Es tu primer ingreso (o te blanquearon la contraseña). Elegí una nueva para seguir.':'Elegí tu nueva contraseña.';
+  $('#cSalir').textContent=obligado?'Salir':'Cancelar';
+  $('#cSalir').onclick=obligado?salir:()=>portal();
+  ver('vCambio');setTimeout(()=>$('#cPw1').focus(),50)}
+$('#fCambio').onsubmit=async e=>{e.preventDefault();const a=$('#cPw1').value,b=$('#cPw2').value;
+  if(a.length<8)return $('#cErr').textContent='Usá al menos 8 caracteres.';
+  if(a!==b)return $('#cErr').textContent='Las dos contraseñas no coinciden.';
+  const {error}=await sb.auth.updateUser({password:a});
+  if(error)return $('#cErr').textContent=errEs(error.message);
+  await sb.rpc('clave_cambiada');yo.debe_cambiar_clave=false;toast('Contraseña guardada');portal()};
+async function salir(){await sb.auth.signOut();yo=null;ver('vLogin');$('#lUsr').focus()}
+
+/* ---------- portal ---------- */
+$('#mBtn').onclick=e=>{e.stopPropagation();$('#mLista').classList.toggle('oculto')};
+document.addEventListener('click',()=>$('#mLista').classList.add('oculto'));
+$('#mSalir').onclick=salir;$('#mClave').onclick=()=>pedirCambio(false);
+const permisoDe=app=>yo.es_super?{rol:'admin',grupo:null}:(yo.permisos||[]).find(p=>p.app===app);
+
+function portal(){
+  ver('vPortal');$('#pQuien').textContent=yo.nombre||yo.usuario;
+  const mias=APPS.filter(a=>permisoDe(a.id));
+  $('#pMain').innerHTML=`<div class="saludo">Hola, ${esc((yo.nombre||yo.usuario).split(' ')[0].toLowerCase().replace(/^./,c=>c.toUpperCase()))} 👋</div>
+   <div class="apps">${mias.map(a=>`<a class="app ${a.url?'':'no'}" ${a.url?`href="${esc(a.url)}"`:''} data-app="${a.id}"><div class="ic">${a.ic}</div><b>${esc(a.nom)}</b><span>${a.url?esc(a.desc):'Próximamente en el portal'}</span></a>`).join('')}
+   ${yo.es_super?`<a class="app" id="aUsr"><div class="ic">🔐</div><b>Usuarios y permisos</b><span>Altas, bajas, contraseñas y a qué entra cada uno</span></a>`:''}</div>
+   ${!mias.length&&!yo.es_super?'<p class="sub" style="margin-top:20px">Todavía no tenés ninguna aplicación habilitada. Consultá al superusuario.</p>':''}`;
+  if(yo.es_super)$('#aUsr').onclick=vUsuarios;
+}
+
+/* ---------- usuarios (solo superusuario) ---------- */
+let lista=[];
+async function vUsuarios(){
+  $('#pMain').innerHTML='<p class="sub">Cargando…</p>';
+  const [{data:pf,error:e1},{data:pe,error:e2}]=await Promise.all([sb.from('perfiles').select('*').order('nombre'),sb.from('permisos').select('*')]);
+  if(e1||e2){$('#pMain').innerHTML='<p class="error">'+esc(errEs((e1||e2).message))+'</p>';return}
+  lista=pf.map(p=>({...p,perm:pe.filter(x=>x.user_id===p.id)}));
+  const nomRol=(app,r)=>((ROLES[app]||[]).find(x=>x[0]===r)||[r,r])[1];
+  const nomG=g=>(GRUPOS.find(x=>x[0]===(g||''))||[g,g])[1];
+  $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:14px"><button class="btn" id="uVolver">← Volver</button><h2 style="flex:1;margin:0">Usuarios y permisos (${lista.length})</h2><input id="uBus" placeholder="Buscar…" style="width:180px"><button class="btn p" id="uNuevo">＋ Nuevo usuario</button></div>
+  <div class="panel"><table><tr><th>Usuario</th><th>Nombre</th><th class="ocm">Permisos</th><th>Estado</th><th></th></tr>
+  ${lista.map((u,i)=>`<tr data-q="${esc((u.usuario+' '+u.nombre).toLowerCase())}"><td><b>${esc(u.usuario)}</b>${u.es_super?' <span class="chip">super</span>':''}</td><td>${esc(u.nombre)}</td>
+   <td class="ocm">${u.es_super?'<span class="chip">Todo</span>':u.perm.map(p=>`<span class="chip">${esc(APPS.find(a=>a.id===p.app)?.nom||p.app)} · ${esc(nomRol(p.app,p.rol))}${p.app==='territorios'||p.app==='telefonica'?' · '+esc(nomG(p.grupo)):''}</span>`).join('')||'<span class="sub">Sin permisos</span>'}</td>
+   <td>${u.activo?'':'<span class="chip off">Desactivado</span>'}${u.debe_cambiar_clave?'<span class="chip off">Debe cambiar clave</span>':''}${u.activo&&!u.debe_cambiar_clave?'<span class="sub">Activo</span>':''}</td>
+   <td style="white-space:nowrap"><button class="btn s" data-ed="${i}">Editar</button></td></tr>`).join('')}</table></div>`;
+  $('#uVolver').onclick=portal;$('#uNuevo').onclick=()=>editarUsuario(null);
+  $('#uBus').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('tr[data-q]').forEach(t=>t.style.display=t.dataset.q.includes(q)?'':'none')};
+  document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarUsuario(lista[+b.dataset.ed]));
+}
+function bloquePermisos(u){
+  return APPS.map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const conG=a.id!=='publicadores';
+    return `<div class="perm" data-app="${a.id}"><div class="fila"><label><input type="checkbox" class="pOn" ${p?'checked':''}> ${a.ic} ${esc(a.nom)}</label></div>
+     <div class="fila pOpc" style="margin-top:8px;${p?'':'display:none'}"><select class="pRol" style="width:auto">${ROLES[a.id].map(r=>`<option value="${r[0]}" ${p&&p.rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>
+     ${conG?`<select class="pGr" style="width:auto">${GRUPOS.map(g=>`<option value="${g[0]}" ${p&&(p.grupo||'')===g[0]?'selected':''}>${g[1]}</option>`).join('')}</select>`:''}</div></div>`}).join('')}
+function leerPermisos(m){return [...m.querySelectorAll('.perm')].filter(d=>d.querySelector('.pOn').checked).map(d=>({app:d.dataset.app,rol:d.querySelector('.pRol').value,grupo:d.querySelector('.pGr')?.value||null}))}
+async function guardarPermisos(uid,ps){
+  let r=await sb.from('permisos').delete().eq('user_id',uid);if(r.error)throw r.error;
+  if(ps.length){r=await sb.from('permisos').insert(ps.map(p=>({...p,user_id:uid})));if(r.error)throw r.error}}
+function editarUsuario(u){
+  const nuevo=!u;
+  const m=modal(`<h2>${nuevo?'Nuevo usuario':'Editar '+esc(u.usuario)}</h2>
+   ${nuevo?`<label>Usuario (para ingresar)</label><input id="eU" placeholder="ej. jperez" autocapitalize="none">`:''}
+   <label>Nombre y apellido</label><input id="eN" value="${esc(u?u.nombre:'')}" style="text-transform:uppercase">
+   ${u&&u.es_super?'<div class="aviso">Es superusuario: ve y administra todo.</div>':`<label>¿A qué puede entrar?</label>${bloquePermisos(u)}`}
+   ${u&&u.id!==yoId?`<div class="fila" style="margin-top:16px"><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="eAct" style="width:auto" ${u.activo?'checked':''}> Activo (si lo destildás no puede ingresar)</label></div>`:''}
+   <div class="error" id="eErr"></div>
+   <div class="acciones" style="justify-content:space-between;flex-wrap:wrap">
+    <div class="fila">${u?`<button class="btn s" id="eBlq">🔑 Blanquear contraseña</button>${u.id!==yoId?'<button class="btn s d" id="eBor">Borrar</button>':''}`:''}</div>
+    <div class="fila"><button class="btn" id="eCan">Cancelar</button><button class="btn p" id="eOk">${nuevo?'Crear':'Guardar'}</button></div></div>`);
+  m.querySelectorAll('.pOn').forEach(c=>c.onchange=()=>c.closest('.perm').querySelector('.pOpc').style.display=c.checked?'':'none');
+  $('#eCan').onclick=cerrarModal;
+  $('#eOk').onclick=async()=>{const err=t=>$('#eErr').textContent=t;$('#eOk').disabled=true;
+    try{
+      const nom=$('#eN').value.trim().toUpperCase();if(!nom)throw new Error('Falta el nombre');
+      const ps=(u&&u.es_super)?null:leerPermisos(m);
+      if(nuevo){
+        const usr=$('#eU').value.trim().toLowerCase();if(!/^[a-z0-9._-]{2,30}$/.test(usr))throw new Error('El usuario solo puede tener letras, números, punto o guion (sin espacios ni acentos).');
+        const {data,error}=await sb.rpc('admin_crear_usuario',{p_usuario:usr,p_nombre:nom,p_super:false});if(error)throw error;
+        await guardarPermisos(data.id,ps);
+        mostrarProvisoria(usr,nom,data.clave,'Usuario creado');
+      }else{
+        const cambios={nombre:nom};const ea=$('#eAct');if(ea)cambios.activo=ea.checked;
+        const {error}=await sb.from('perfiles').update(cambios).eq('id',u.id);if(error)throw error;
+        if(ps)await guardarPermisos(u.id,ps);
+        cerrarModal();toast('Guardado');vUsuarios();
+      }
+    }catch(e){err(errEs(e.message));$('#eOk').disabled=false}};
+  if(u){
+    $('#eBlq').onclick=async()=>{if(!confirmar('¿Generar una contraseña provisoria nueva para '+u.usuario+'? La actual deja de servir.'))return;
+      const {data,error}=await sb.rpc('admin_blanquear_clave',{p_user:u.id});if(error)return $('#eErr').textContent=errEs(error.message);
+      mostrarProvisoria(u.usuario,u.nombre,data,'Contraseña blanqueada')};
+    const bb=$('#eBor');if(bb)bb.onclick=async()=>{if(!confirmar('¿Borrar definitivamente a '+u.usuario+'? No se puede deshacer. Si solo querés que no entre, destildá "Activo".'))return;
+      const {error}=await sb.rpc('admin_borrar_usuario',{p_user:u.id});if(error)return $('#eErr').textContent=errEs(error.message);
+      cerrarModal();toast('Usuario borrado');vUsuarios()};
+  }
+}
+// confirmación propia (sin cuadros del navegador): segundo clic confirma
+let _conf=null;function confirmar(txt){if(_conf===txt){_conf=null;return true}_conf=txt;$('#eErr').innerHTML='<span style="color:#ffe3a3">'+esc(txt)+' Tocá el botón de nuevo para confirmar.</span>';setTimeout(()=>{if(_conf===txt)_conf=null},8000);return false}
+function mostrarProvisoria(usr,nom,clave,titulo){
+  modal(`<h2>${esc(titulo)}</h2><p class="sub">Pasale estos datos a <b>${esc(nom)}</b> en persona o por mensaje privado. Al entrar, el sistema le va a pedir que elija su propia contraseña.</p>
+   <label>Usuario</label><div class="provisoria" style="font-size:18px">${esc(usr)}</div>
+   <label>Contraseña provisoria</label><div class="provisoria" id="pv">${esc(clave)}</div>
+   <div class="aviso">Esta contraseña se muestra una sola vez y no queda guardada en ningún lado. Si la perdés, blanqueala de nuevo.</div>
+   <div class="acciones"><button class="btn" id="pvCop">📋 Copiar</button><button class="btn p" id="pvOk">Listo</button></div>`);
+  $('#pvCop').onclick=()=>{navigator.clipboard.writeText('Usuario: '+usr+'\nContraseña provisoria: '+clave).then(()=>toast('Copiado'),()=>toast('No se pudo copiar'))};
+  $('#pvOk').onclick=()=>{cerrarModal();vUsuarios()};
+}
+
+/* ---------- arranque ---------- */
+let yoId=null;
+sb.auth.onAuthStateChange((ev,ses)=>{yoId=ses?.user?.id||null});
+(async()=>{const {data}=await sb.auth.getSession();yoId=data.session?.user?.id||null;if(data.session)await entrar();else{ver('vLogin');$('#lUsr').focus()}})();
+</script>
+</body>
+</html>
