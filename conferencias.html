@@ -67,8 +67,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-col
 .b99 .c{font-size:11.5px;color:var(--sub);margin-top:2px}
 .c0{border-left-color:#22a35a}.c1{border-left-color:#8bc34a}.c2{border-left-color:var(--ama)}.c3{border-left-color:var(--mal)}.cf{border-left-color:var(--cel)}.cx{border-left-color:#444;opacity:.45}
 i.c0{background:#22a35a}i.c1{background:#8bc34a}i.c2{background:var(--ama)}i.c3{background:var(--mal)}i.cf{background:var(--cel)}i.cx{background:#444}
-.flag{font-size:11px;border-radius:5px;padding:0 5px;margin-left:4px}
-.flag.rev{background:var(--ibg);color:var(--itx)}.flag.res{background:var(--rbg);color:var(--rtx)}.flag.nu{background:var(--tbg);color:var(--ttx)}
+.flag{display:inline-block;font-size:11px;border-radius:5px;padding:0 6px;margin-right:5px}
+.flag.fr{background:var(--ibg);color:var(--itx)}.flag.res{background:var(--rbg);color:var(--rtx)}.flag.nu{background:var(--tbg);color:var(--ttx)}
 /* tablas */
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--linea);vertical-align:top}
@@ -99,6 +99,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .rev .vars{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
 .rev .ctrl{display:grid;grid-template-columns:1.3fr 1fr auto auto;gap:8px;align-items:center}
 .rev h2{font-size:16px;margin:18px 0 4px}
+.nuOp>*{flex:none!important}
 .chk{display:flex!important;gap:8px;align-items:center;font-weight:500!important}.chk input{width:auto}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
 </style>
@@ -142,7 +143,7 @@ const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 const TIPOS=[['conferencia','Conferencia'],['especial','Discurso especial'],['visita','Visita (superintendente/representante)'],['asamblea','Asamblea'],['conmemoracion','Conmemoración'],['stream','Transmisión'],['otro','Otro'],['vacio','Sin asignar']];
 const nomTipo=t=>(TIPOS.find(x=>x[0]===t)||[t,t])[1];
 let YO=null,EDITA=false,TAB='programa';
-let B={},P=[],S=[],L=[],C=[],A=[];
+let B={},P=[],S=[],L=[],C=[],A=[],REV=[];
 const hoyISO=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fD=iso=>new Date(iso+'T12:00:00');
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -175,12 +176,14 @@ async function iniciar(){
 }
 async function cargar(){
   const q=(t,o)=>sb.from(t).select('*').order(o);
-  const r=await Promise.all([q('conf_bosquejos','num'),q('conf_programa','fecha'),q('conf_salidas','fecha'),q('conf_locales','nombre'),EDITA?q('conf_contactos','congregacion'):Promise.resolve({data:[]}),q('conf_anuncios','fecha')]);
+  const r=await Promise.all([q('conf_bosquejos','num'),q('conf_programa','fecha'),q('conf_salidas','fecha'),q('conf_locales','nombre'),EDITA?q('conf_contactos','congregacion'):Promise.resolve({data:[]}),q('conf_anuncios','fecha'),EDITA?q('conf_revisados','firma'):Promise.resolve({data:[]})]);
   const err=r.find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
-  B={};r[0].data.forEach(x=>B[x.num]=x);P=r[1].data;S=r[2].data;L=r[3].data;C=r[4].data;A=r[5].data;
+  B={};r[0].data.forEach(x=>B[x.num]=x);P=r[1].data;S=r[2].data;L=r[3].data;C=r[4].data;A=r[5].data;REV=r[6].data.map(x=>x.firma);
 }
 const titulo=n=>{if(B[n]&&B[n].titulo)return B[n].titulo;const p=P.filter(x=>x.bosquejo===n&&x.titulo).pop();return p?p.titulo:''};
-const noUsar=n=>!!(B[n]&&B[n].no_usar);
+const noUsar=(n,fecha)=>{const b=B[n];if(!b||!b.no_usar)return false;return !b.no_usar_hasta||(fecha||hoyISO())<=b.no_usar_hasta};
+const revisado=n=>!!(B[n]&&B[n].revisado);
+const txtNoUsar=n=>B[n]&&B[n].no_usar_hasta?'no usar hasta '+fCorta(B[n].no_usar_hasta):'no usar';
 const corto=c=>String(c||'').replace(/^Congregaci[oó]n\s+/i,'').trim();
 const CONGS=()=>[...new Set(C.map(c=>corto(c.congregacion)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
 // Selector de congregación con los nombres de Contactos
@@ -199,10 +202,10 @@ function anunciosDe(n){return A.filter(a=>(a.bosquejos||[]).includes(n))}
 function avisos(n,fecha,excluir){
   const out=[];if(!n)return out;
   if(!B[n])out.push(['r','El número '+n+' no está en el S-99']);
-  else if(noUsar(n))out.push(['r','Bosquejo marcado “No usar” en el S-99']);
+  else if(noUsar(n,fecha))out.push(['r','Bosquejo marcado “'+txtNoUsar(n).replace(/^n/,'N')+'” en el S-99']);
+  if(revisado(n))out.push(['i','Bosquejo revisado'+(B[n].revisado_fecha?' ('+fCorta(B[n].revisado_fecha)+')':'')+': el orador debe usar la versión nueva']);
   for(const a of anunciosDe(n)){
     if(a.tipo==='restriccion'&&(!a.desde||fecha>=a.desde)&&(!a.hasta||fecha<=a.hasta))out.push(['r',a.titulo+': no se presenta entre '+fCorta(a.desde)+' y '+fCorta(a.hasta)]);
-    if(a.tipo==='revisado'&&(!a.fecha||fecha>=a.fecha))out.push(['i','Bosquejo revisado ('+fCorta(a.fecha)+'): el orador debe usar la versión nueva']);
   }
   const u=ultimoAntes(n,fecha,excluir);
   if(u){const m=meses(u,fecha);if(m<12)out.push([m<6?'r':'a','Ya se dio el '+fCorta(u)+' ('+m+(m===1?' mes':' meses')+' antes)'])}
@@ -277,9 +280,9 @@ function vS99(){
   if(orden99==='nuevo')nums.sort((a,b)=>ult(a)<ult(b)?1:ult(a)>ult(b)?-1:a-b);
   for(const n of nums){
     const hist=historial(n),pas=hist.filter(x=>x<=h),fut=hist.filter(x=>x>h);
-    const fl=anunciosDe(n).map(a=>a.tipo==='revisado'?'<span class="flag rev">revisado</span>':a.tipo==='restriccion'?'<span class="flag res">restricción</span>':'').join('');
-    const c=noUsar(n)?'No usar':[pas.length?'Última: '+fCorta(pas[pas.length-1])+' · '+hace(pas[pas.length-1]):'Sin registro',fut.length?'Programado: '+fCorta(fut[0]):''].filter(Boolean).join(' · ');
-    html+=`<div class="b99 ${color99(n)}" data-n="${n}"><span class="num">${n}</span><div class="t">${esc(titulo(n)||'(sin título)')}${noUsar(n)?'<span class="flag nu">no usar</span>':''}${fl}<div class="c">${esc(c)}</div></div></div>`;
+    const fl=(noUsar(n)?`<span class="flag nu">${txtNoUsar(n)}</span>`:'')+(revisado(n)?'<span class="flag fr">revisado</span>':'')+anunciosDe(n).filter(a=>a.tipo==='restriccion').map(()=>'<span class="flag res">restricción</span>').join('');
+    const c=noUsar(n)?'':[pas.length?'Última: '+fCorta(pas[pas.length-1])+' · '+hace(pas[pas.length-1]):'Sin registro',fut.length?'Programado: '+fCorta(fut[0]):''].filter(Boolean).join(' · ');
+    html+=`<div class="b99 ${color99(n)}" data-n="${n}"><span class="num">${n}</span><div class="t">${esc(titulo(n)||'(sin título)')}<div class="c">${fl}${esc(c)}</div></div></div>`;
   }
   $('#vista').innerHTML=html+'</div>';
   const inp=$('#b99');inp.oninput=e=>{filtro99=e.target.value;const p=inp.selectionStart;vS99();const i=$('#b99');i.focus();i.setSelectionRange(p,p)};
@@ -295,14 +298,29 @@ function verBosquejo(n){
   const loc=L.filter(l=>(l.bosquejos||[]).includes(n));
   modal(`<h2>${n}. ${esc(titulo(n)||'(sin título)')}</h2>
     ${EDITA?`<div class="card" style="padding:10px 12px;margin-top:10px"><label style="margin-top:0">Título</label><input id="bT" value="${esc(B[n].titulo||titulo(n))}">
-      <label class="chk"><input type="checkbox" id="bNU" ${noUsar(n)?'checked':''}> No usar (no se puede programar)</label>
-      <label>Nota</label><input id="bNo" value="${esc(B[n].nota||'')}"><div style="text-align:right;margin-top:8px"><button class="btn p s" id="bOk">Guardar cambios</button></div></div>`:(noUsar(n)?'<div class="av r" style="margin-top:6px">⛔ No usar</div>':'')}
-    ${anunciosDe(n).map(a=>`<div class="av ${a.tipo==='restriccion'?'r':'i'}" style="margin-top:6px">${esc(a.titulo)}: ${esc(a.texto)}</div>`).join('')}
+      <label>¿Se puede usar?</label>
+      <div class="fila nuOp" style="flex-wrap:wrap;align-items:center;gap:6px 14px">
+        <label class="chk" style="margin:0"><input type="radio" name="bNU" value="si" ${!B[n].no_usar?'checked':''}> Sí</label>
+        <label class="chk" style="margin:0"><input type="radio" name="bNU" value="mas" ${B[n].no_usar&&!B[n].no_usar_hasta?'checked':''}> No usar más</label>
+        <label class="chk" style="margin:0"><input type="radio" name="bNU" value="hasta" ${B[n].no_usar&&B[n].no_usar_hasta?'checked':''}> No usar hasta</label>
+        <input type="date" id="bNUh" style="width:auto" value="${B[n].no_usar_hasta||''}"></div>
+      <label class="chk"><input type="checkbox" id="bRev" ${revisado(n)?'checked':''}> Bosquejo revisado (cambió el contenido)</label>
+      <div id="bRevF" class="${revisado(n)?'':'oculto'}"><label style="margin-top:4px">Fecha de la revisión</label><input type="date" id="bRevD" style="width:auto" value="${B[n].revisado_fecha||hoyISO()}"></div>
+      <label>Nota</label><input id="bNo" value="${esc(B[n].nota||'')}"><div style="text-align:right;margin-top:8px"><button class="btn p s" id="bOk">Guardar cambios</button></div></div>`:((noUsar(n)?`<div class="av r" style="margin-top:6px">⛔ ${txtNoUsar(n).replace(/^n/,'N')}</div>`:'')+(revisado(n)?`<div class="av i" style="margin-top:6px">ℹ️ Bosquejo revisado${B[n].revisado_fecha?' el '+fCorta(B[n].revisado_fecha):''}</div>`:''))}
+    ${anunciosDe(n).filter(a=>a.tipo!=='revisado').map(a=>`<div class="av ${a.tipo==='restriccion'?'r':'i'}" style="margin-top:6px">${esc(a.titulo)}: ${esc(a.texto)}</div>`).join('')}
     <label>Dado en la congregación</label>${filas.length?`<table>${filas.map(x=>`<tr><td>${fCorta(x.fecha)}</td><td>${esc(x.conferenciante)} <span class="sub">${esc(x.congregacion)}</span></td><td class="sub">${hace(x.fecha)}</td></tr>`).join('')}</table>`:'<div class="sub">Sin registro</div>'}
     <label>Lo tienen preparado (conferenciantes locales)</label>${loc.length?`<div class="chips">${loc.map(l=>`<span class="chip">${esc(l.nombre)}</span>`).join('')}</div>`:'<div class="sub">Ninguno</div>'}
     ${sal.length?`<label>Lo dieron nuestros oradores afuera</label><table>${sal.map(s=>`<tr><td>${fCorta(s.fecha)}</td><td>${txtSal(s)}</td></tr>`).join('')}</table>`:''}
     <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
-  if(EDITA)$('#bOk').onclick=()=>guardar(sb.from('conf_bosquejos').update({titulo:$('#bT').value.trim(),no_usar:$('#bNU').checked,nota:$('#bNo').value.trim()}).eq('num',n));
+  if(EDITA){
+    $('#bRev').onchange=e=>$('#bRevF').classList.toggle('oculto',!e.target.checked);
+    $('#bNUh').onfocus=()=>{document.querySelector('[name=bNU][value=hasta]').checked=true};
+    $('#bOk').onclick=()=>{const op=document.querySelector('[name=bNU]:checked').value,h=$('#bNUh').value;
+      if(op==='hasta'&&!h)return toast('Elegí hasta qué fecha no se usa');
+      if(op==='hasta'&&h<=hoyISO())return toast('La fecha tiene que ser posterior a hoy');
+      const rv=$('#bRev').checked;
+      guardar(sb.from('conf_bosquejos').update({titulo:$('#bT').value.trim(),no_usar:op!=='si',no_usar_hasta:op==='hasta'?h:null,revisado:rv,revisado_fecha:rv?($('#bRevD').value||hoyISO()):null,nota:$('#bNo').value.trim()}).eq('num',n))};
+  }
 }
 
 function vSal(){
@@ -319,7 +337,7 @@ function vSal(){
 let filtroSal='';
 
 function vLoc(){
-  let html=`<div class="barra"><span class="sub">Bosquejos que tiene preparados cada conferenciante de la congregación. Tocá uno para ver cuándo se dio.</span><span class="esp"></span><button class="btn p edita" id="nuevoLoc">+ Conferenciante</button></div>`;
+  let html=`<div class="barra"><span class="sub">Bosquejos que tiene preparados cada conferenciante de la congregación. Tocá uno para ver cuándo se dio.</span><span class="esp"></span><button class="btn" id="compartirLoc">📲 Compartir por WhatsApp</button><button class="btn p edita" id="nuevoLoc">+ Conferenciante</button></div>`;
   for(const l of L){
     const ultSal=S.filter(s=>s.conferenciante===l.nombre||(s.texto||'').toLowerCase().includes(l.nombre.split(' ').slice(-1)[0].toLowerCase())).map(s=>s.fecha).sort().pop();
     html+=`<div class="card" style="padding:12px 14px;margin-bottom:8px;${l.activo?'':'opacity:.5'}"><div style="display:flex;gap:8px;align-items:center;margin-bottom:7px"><b style="flex:1">${esc(l.nombre)}${l.activo?'':' <span class="sub">(inactivo)</span>'}</b>${ultSal?`<span class="sub">Última salida: ${fCorta(ultSal)}</span>`:''}<button class="btn s edita" data-l="${l.id}">Editar</button></div>
@@ -327,6 +345,7 @@ function vLoc(){
   }
   $('#vista').innerHTML=html;
   document.querySelectorAll('.chip[data-n]').forEach(el=>el.onclick=()=>verBosquejo(+el.dataset.n));
+  $('#compartirLoc').onclick=compartirLocales;
   if(EDITA){$('#nuevoLoc').onclick=()=>editarLocal({nombre:'',bosquejos:[],no_usar:[],activo:true});document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>editarLocal(L.find(l=>l.id==b.dataset.l)))}
 }
 function vCon(){
@@ -343,6 +362,44 @@ function vAnu(){
   if(!A.length)html+='<div class="vacio">Sin anuncios</div>';
   $('#vista').innerHTML=html;
   if(EDITA){$('#nuevoAnu').onclick=()=>editarAnuncio({fecha:hoyISO(),tipo:'nota',bosquejos:[]});document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>editarAnuncio(A.find(a=>a.id==b.dataset.a)))}
+}
+
+// ---------- compartir conferenciantes por WhatsApp ----------
+const MI_CONG='Sur Santa Rosa';
+function textoWhatsApp(ids,conTit){
+  const ls=L.filter(l=>ids.includes(String(l.id)));
+  const out=[ls.length===1?`🎤 *Conferencias de ${ls[0].nombre}*`:`🎤 *Conferenciantes de ${MI_CONG}*`,''];
+  for(const l of ls){
+    const ns=(l.bosquejos||[]).filter(n=>!noUsar(n)&&!(l.no_usar||[]).includes(n)).sort((a,b)=>a-b);
+    if(ls.length>1)out.push(`*${l.nombre}*`);
+    if(!ns.length)out.push('_(sin bosquejos cargados)_');
+    else if(conTit)ns.forEach(n=>out.push(`▫️ *${n}* – ${titulo(n)}`));
+    else out.push(ns.join(' · '));
+    out.push('');
+  }
+  out.push('_Congregación '+MI_CONG+'_');
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function compartirLocales(){
+  const act=L.filter(l=>l.activo);
+  modal(`<h2>📲 Compartir por WhatsApp</h2>
+    <label>¿Qué conferenciantes?</label>
+    <label class="chk" style="margin:4px 0"><input type="checkbox" id="wTodos" checked> <b>Todos</b></label>
+    <div class="chips" id="wLista">${act.map(l=>`<label class="chip" style="cursor:pointer;display:inline-flex;gap:5px;align-items:center"><input type="checkbox" value="${l.id}" checked style="width:auto;margin:0"> ${esc(l.nombre)}</label>`).join('')}</div>
+    <label>¿Cómo?</label>
+    <div class="fila" style="gap:14px;flex-wrap:wrap"><label class="chk" style="margin:0"><input type="radio" name="wFmt" value="num"> Solo números</label>
+    <label class="chk" style="margin:0"><input type="radio" name="wFmt" value="tit" checked> Número y título</label></div>
+    <label>Así se va a ver <span class="sub">(lo podés retocar)</span></label><textarea id="wTxt" style="min-height:220px;font-size:14px"></textarea>
+    <div class="pie"><button class="btn" data-x>Cerrar</button><button class="btn" id="wCopiar">📋 Copiar</button><button class="btn p" id="wAbrir">Abrir WhatsApp</button></div>`);
+  const cajas=()=>[...document.querySelectorAll('#wLista input')];
+  const armar=()=>{$('#wTxt').value=textoWhatsApp(cajas().filter(c=>c.checked).map(c=>c.value),document.querySelector('[name=wFmt]:checked').value==='tit')};
+  $('#wTodos').onchange=e=>{cajas().forEach(c=>c.checked=e.target.checked);armar()};
+  cajas().forEach(c=>c.onchange=()=>{$('#wTodos').checked=cajas().every(x=>x.checked);armar()});
+  document.querySelectorAll('[name=wFmt]').forEach(x=>x.onchange=armar);
+  armar();
+  const vacio=()=>{if(!cajas().some(c=>c.checked)){toast('Elegí al menos un conferenciante');return true}};
+  $('#wCopiar').onclick=async()=>{if(vacio())return;const t=$('#wTxt').value;try{await navigator.clipboard.writeText(t)}catch(e){$('#wTxt').select();document.execCommand('copy')}toast('Copiado: pegalo en WhatsApp')};
+  $('#wAbrir').onclick=()=>{if(vacio())return;window.open('https://wa.me/?text='+encodeURIComponent($('#wTxt').value),'_blank')};
 }
 
 // ---------- modal ----------
@@ -368,7 +425,7 @@ function selectorBosquejo(cont,valor,fechaFn,excluir,onSel){
   const fijar=n=>{sel=n;inp.value=n?n+'. '+titulo(n):'';sug.classList.add('oculto');mostrarAv();onSel&&onSel(n)};
   const listar=()=>{
     const f=inp.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');const fecha=fechaFn();
-    let ns=Object.keys(B).map(Number).filter(n=>!noUsar(n));
+    let ns=Object.keys(B).map(Number).filter(n=>!noUsar(n,fecha));
     if(f)ns=ns.filter(n=>String(n).startsWith(f)||titulo(n).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(f));
     else{const u=n=>ultimoAntes(n,fecha,excluir)||'';ns.sort((a,b)=>u(a)<u(b)?-1:u(a)>u(b)?1:a-b)}
     sug.innerHTML=ns.slice(0,60).map(n=>{const u=ultimoAntes(n,fecha,excluir),p=proximo(n,fecha);const m=u?meses(u,fecha):99;
@@ -553,8 +610,8 @@ function gruposNombres(){
   }).filter(x=>!x.ok).sort((a,b)=>b.vs.length-a.vs.length||a.canon.localeCompare(b.canon,'es'));
 }
 const firma=g=>g.vs.map(v=>v.raw).sort().join('|');
-function ignorados(){try{return JSON.parse(localStorage.getItem('conf-revisar-ok')||'[]')}catch(e){return[]}}
-function ignorar(f){try{const a=ignorados();a.push(f);localStorage.setItem('conf-revisar-ok',JSON.stringify(a))}catch(e){}}
+const ignorados=()=>REV;
+async function ignorar(f){const {error}=await sb.from('conf_revisados').upsert({firma:f,por:yoNombre()});if(error)toast('Error: '+error.message);else REV.push(f)}
 let verIgn=false;
 function vRev(){
   if(!EDITA){$('#vista').innerHTML='<div class="vacio">Solo para el encargado</div>';return}
@@ -565,10 +622,12 @@ function vRev(){
   const conSug=malas.filter(c=>congMatch(c));
   let h=`<div class="sub">Acá aparecen los nombres escritos de distintas maneras o abreviados. Elegí cómo tiene que quedar y tocá <b>Corregir</b>: se cambia en todas las semanas y salidas donde aparece.</div>
   <h2>🏛 Congregaciones <span class="sub">(${malas.length} distintas de las de Contactos)</span></h2>
+  <div class="sub" style="margin-bottom:8px">Si el nombre ya está bien escrito, tocá <b>Está bien</b>: se agrega a la lista de congregaciones (en Contactos) y deja de aparecer acá.</div>
+  <div class="barra"><button class="btn s" id="nuevaC">+ Agregar congregación nueva</button></div>
   ${conSug.length?`<div class="barra"><button class="btn p s" id="todasC">Corregir las ${conSug.length} que tienen sugerencia</button><span class="sub">Revisá antes que las sugerencias sean correctas.</span></div>`:''}`;
   malas.forEach((c,i)=>{const sg=congMatch(c);
     h+=`<div class="card rev"><div class="ctrl"><div><b>${esc(c)}</b> <span class="sub">· ${usos[c]} ${usos[c]===1?'vez':'veces'}</span></div>
-      <div>${campoCong('rc'+i,sg)}</div><button class="btn p s" data-rc="${i}">Corregir</button><span></span></div></div>`});
+      <div>${campoCong('rc'+i,sg)}</div><button class="btn p s" data-rc="${i}">Corregir</button><button class="btn s" data-ok="${i}" title="El nombre está bien: agregarlo a la lista">Está bien</button></div></div>`});
   if(!malas.length)h+='<div class="vacio">✓ Todas las congregaciones coinciden con Contactos</div>';
   h+=`<h2>🎤 Conferenciantes <span class="sub">(${grupos.length} para revisar)</span></h2>
    <div class="barra"><label class="chk" style="margin:0"><input type="checkbox" id="verIgn" ${verIgn?'checked':''}> Mostrar también los que marqué como correctos</label></div>`;
@@ -585,7 +644,12 @@ function vRev(){
   if($('#todasC'))$('#todasC').onclick=async e=>{e.target.disabled=true;e.target.textContent='Corrigiendo…';for(const c of conSug)await renombrarCong(c,congMatch(c));await refrescar(conSug.length+' congregaciones corregidas')};
   document.querySelectorAll('[data-rn]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.rn,g=grupos[i],canon=$('#rn'+i).value.trim();if(!canon)return toast('Escribí el nombre correcto');
     b.disabled=true;b.textContent='…';await unificar(g.vs.map(v=>v.raw),canon,g.vacias?leerCong('rg'+i):'');await refrescar('Unificado como “'+canon+'”')});
-  document.querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{ignorar(firma(grupos[+b.dataset.ri]));vRev()});
+  document.querySelectorAll('[data-ri]').forEach(b=>b.onclick=async()=>{b.disabled=true;await ignorar(firma(grupos[+b.dataset.ri]));vRev()});
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;await agregarCong(malas[+b.dataset.ok]);await refrescar('“'+malas[+b.dataset.ok]+'” agregada a la lista')});
+  $('#nuevaC').onclick=()=>{modal(`<h2>Agregar congregación</h2><label>Nombre</label><input id="ncN" placeholder="Ej.: Trenque Lauquen">
+    <div class="sub" style="margin-top:6px">Queda en Contactos; después le podés cargar encargado y teléfono.</div>
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="ncOk">Agregar</button></div>`);
+    $('#ncOk').onclick=async()=>{const n=$('#ncN').value.trim();if(!n)return toast('Escribí el nombre');if(CONGS().some(c=>nTx(c)===nTx(n)))return toast('Ya está en la lista');await agregarCong(n);cerrar();await refrescar('Congregación agregada')}};
 }
 async function chk(q){const {error}=await q;if(error){toast('Error: '+error.message);throw error}}
 async function renombrarCong(viejo,nuevo){
@@ -602,6 +666,7 @@ async function unificar(variantes,canon,cong){
     }
   }
 }
+async function agregarCong(n){await chk(sb.from('conf_contactos').insert({congregacion:n,encargado:'',telefono:''}))}
 async function refrescar(msg){await cargar();pintar();toast(msg)}
 
 iniciar();
