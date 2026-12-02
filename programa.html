@@ -336,7 +336,7 @@ async function __gate(){
     if(!session){location.href='./?volver=programa';return false}
     const {data:ses}=await sb.rpc('mi_sesion');
     if(!ses||!ses.activo||ses.debe_cambiar_clave){location.href='./';return false}
-    document.body.classList.remove('sin-sesion');return true;
+    window.__sb=sb;document.body.classList.remove('sin-sesion');return true;
   }catch(e){location.href='./?volver=programa';return false}
 }
 </script>
@@ -502,7 +502,7 @@ async function actualizarDesdeDrive() {
   try {
     // Descargar discursos y turnos en paralelo
     const [csv1, csv2] = await Promise.all([
-      fetchCSV(urlDiscursos),
+      cargarDiscursosPortal().then(()=>null).catch(() => fetchCSV(urlDiscursos)),
       fetchCSV(urlTurnos),
     ]);
 
@@ -511,7 +511,7 @@ async function actualizarDesdeDrive() {
       fetchCSV(u).catch(() => '') // si una pestaña falla, devuelve vacío
     ));
 
-    parsearDiscursos(csv1);
+    if (csv1) parsearDiscursos(csv1);
     parsearTurnos(csv2);
     // Parsear todas las pestañas y acumular
     reuniones = [];
@@ -560,6 +560,31 @@ function parseDate(str) {
     return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
   }
   return null;
+}
+
+// Conferencias: ahora salen del portal (app Conferencias), no de la planilla
+const __esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function cargarDiscursosPortal(){
+  const sb=window.__sb; if(!sb) throw new Error('sin sesión');
+  const [p,s]=await Promise.all([
+    sb.from('conf_programa').select('fecha,tipo,bosquejo,titulo,conferenciante,congregacion').order('fecha'),
+    sb.from('conf_salidas').select('fecha,conferenciante,destino,bosquejo,texto').order('fecha')
+  ]);
+  if(p.error) throw p.error; if(s.error) throw s.error;
+  const sal={};
+  for(const x of s.data){
+    const t=x.conferenciante?`${x.conferenciante}${x.destino?' → '+x.destino:''}${x.bosquejo?' (N.º '+x.bosquejo+')':''}`:(x.texto||'');
+    if(!t) continue; (sal[x.fecha]=sal[x.fecha]||[]).push(t);
+  }
+  const fechas=new Set(p.data.map(x=>x.fecha));
+  const lista=p.data.filter(x=>x.tipo!=='vacio').map(x=>{
+    const tit=x.titulo||'';
+    return {d:x.fecha,titulo:__esc(x.bosquejo&&tit?`${tit} (N.º ${x.bosquejo})`:tit),
+      conf:__esc([x.conferenciante,x.congregacion].filter(Boolean).join(' · ')),salen:__esc((sal[x.fecha]||[]).join(' / '))};
+  });
+  for(const f in sal) if(!fechas.has(f)) lista.push({d:f,titulo:'',conf:'',salen:__esc(sal[f].join(' / '))});
+  lista.sort((a,b)=>a.d<b.d?-1:1);
+  discursos=lista;
 }
 
 function parsearDiscursos(csv) {

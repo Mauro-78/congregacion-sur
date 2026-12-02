@@ -127,9 +127,10 @@ const APPS=[
   {id:'publicadores',ic:'👥',nom:'Gestión de Publicadores',desc:'Listado, informes S-21, asistencia y novedades',url:'https://script.google.com/macros/s/AKfycbxkDXem92jCASMPX3wBhTZQ_Uw-tnhCPFYZjSjG7VJIYQW9wGCEGzwYaMM9nodwJYQe/exec',ext:true},
   {id:'territorios',ic:'🗺️',nom:'Territorios',desc:'Mapa, registro S-13, semáforo y salidas',url:'territorios.html'},
   {id:'programa',ic:'📅',nom:'Programa semanal',desc:'Reunión de entre semana, conferencias, acomodadores y sonido',url:'programa.html',todos:true},
+  {id:'conferencias',ic:'🎤',nom:'Conferencias',desc:'Arreglos de discursos públicos, S-99 y salidas',url:'conferencias.html'},
   {id:'telefonica',ic:'📞',nom:'Predicación telefónica',desc:'Turnos por grupo y calle',url:''}
 ];
-const ROLES={publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['admin','Administrador'],['ver','Usar']]};
+const ROLES={publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['admin','Administrador'],['ver','Usar']],conferencias:[['admin','Encargado'],['ver','Solo ver']]};
 const GRUPOS=[['','Todos los grupos'],['1','Grupo 1'],['2','Grupo 2'],['3','Grupo 3'],['4','Grupo 4'],['5','Grupo 5'],['6','Grupo 6'],['7','Grupo 7'],['cong','Congregación']];
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,storageKey:'congsur-sesion'}});
 const $=s=>document.querySelector(s);
