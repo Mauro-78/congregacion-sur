@@ -119,8 +119,8 @@ const SUPA_KEY='sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4';
 const DOMINIO='@congregacion-sur.app';
 // Apps del portal. url vacía = todavía no disponible.
 const APPS=[
-  {id:'publicadores',ic:'👥',nom:'Gestión de Publicadores',desc:'Listado, informes S-21, asistencia y novedades',url:''},
-  {id:'territorios',ic:'🗺️',nom:'Territorios',desc:'Mapa, registro S-13, semáforo y salidas',url:''},
+  {id:'publicadores',ic:'👥',nom:'Gestión de Publicadores',desc:'Listado, informes S-21, asistencia y novedades',url:'https://script.google.com/macros/s/AKfycbxkDXem92jCASMPX3wBhTZQ_Uw-tnhCPFYZjSjG7VJIYQW9wGCEGzwYaMM9nodwJYQe/exec',ext:true},
+  {id:'territorios',ic:'🗺️',nom:'Territorios',desc:'Mapa, registro S-13, semáforo y salidas',url:'territorios.html'},
   {id:'telefonica',ic:'📞',nom:'Predicación telefónica',desc:'Turnos por grupo y calle',url:''}
 ];
 const ROLES={publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['admin','Administrador'],['ver','Usar']]};
@@ -181,6 +181,8 @@ $('#mSalir').onclick=salir;$('#mClave').onclick=()=>pedirCambio(false);
 const permisoDe=app=>yo.es_super?{rol:'admin',grupo:null}:(yo.permisos||[]).find(p=>p.app===app);
 
 function portal(){
+  const vol=new URLSearchParams(location.search).get('volver');
+  if(vol){history.replaceState(null,'',location.pathname);const ap=APPS.find(x=>x.id===vol);if(ap&&ap.url&&permisoDe(vol)){location.href=ap.url;return}}
   ver('vPortal');$('#pQuien').textContent=yo.nombre||yo.usuario;
   const mias=APPS.filter(a=>permisoDe(a.id));
   $('#pMain').innerHTML=`<div class="saludo">Hola, ${esc((yo.nombre||yo.usuario).split(' ')[0].toLowerCase().replace(/^./,c=>c.toUpperCase()))} 👋</div>
@@ -188,7 +190,20 @@ function portal(){
    ${yo.es_super?`<a class="app" id="aUsr"><div class="ic">🔐</div><b>Usuarios y permisos</b><span>Altas, bajas, contraseñas y a qué entra cada uno</span></a>`:''}</div>
    ${!mias.length&&!yo.es_super?'<p class="sub" style="margin-top:20px">Todavía no tenés ninguna aplicación habilitada. Consultá al superusuario.</p>':''}`;
   if(yo.es_super)$('#aUsr').onclick=vUsuarios;
+  document.querySelectorAll('.app[data-app]').forEach(el=>{const ap=APPS.find(x=>x.id===el.dataset.app);if(ap&&ap.ext&&ap.url)el.onclick=e=>{e.preventDefault();abrirExterna(ap)}});
 }
+// Apps externas (Gestión de Publicadores en Apps Script): se abren en otra pestaña y se les pasa la sesión al pedirla
+const abiertas=[];
+function abrirExterna(ap){const w=window.open(ap.url,'_blank');if(w){abiertas.push(w)}else location.href=ap.url}
+window.addEventListener('message',async ev=>{
+  if(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(ev.origin))return;
+  if(!ev.data||ev.data.tipo!=='pedirSesion')return;
+  let top=null;try{top=ev.source.top}catch(e){return}
+  if(!abiertas.includes(top))return;
+  const {data}=await sb.auth.getSession();if(!data.session)return;
+  // solo el token de acceso (vence en 1 hora); la Gestión lo vuelve a pedir cuando hace falta
+  ev.source.postMessage({tipo:'sesionPortal',sesion:{access_token:data.session.access_token,expires_at:data.session.expires_at}},ev.origin);
+});
 
 /* ---------- usuarios (solo superusuario) ---------- */
 let lista=[];
