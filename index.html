@@ -73,12 +73,51 @@ th{color:var(--sub);font-weight:600}
 .aviso{background:#3a2f12;border:1px solid #6b5418;color:#ffe3a3;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;box-shadow:0 6px 20px #0008}
 @media(max-width:720px){.login{grid-template-columns:1fr}.login .izq{padding:24px}.login .der{padding:26px 20px}.barra .quien{display:none}table .ocm{display:none}}
+
+/* ---- modo día ---- */
+[data-tema=claro]{--fondo:#f2f5fa;--card:#fff;--linea:#d8dee8;--txt:#1b2230;--sub:#5d6878}
+[data-tema=claro] body{background:linear-gradient(160deg,#e8f0fd,#f4f7fb 55%,#e9eefa)}
+[data-tema=claro] .login{box-shadow:0 20px 60px #1a2b5533;border-color:#d8dee8}
+[data-tema=claro] .login .izq{background:linear-gradient(160deg,#1565c0,#0d47a1)}
+[data-tema=claro] .login .izq h1{color:#fff}[data-tema=claro] .login .izq p{color:#cfe0ff}
+[data-tema=claro] .login .der{background:#fff}
+[data-tema=claro] label{color:#3a4555}
+[data-tema=claro] input,[data-tema=claro] select{background:#fff}
+[data-tema=claro] .btn{background:#eef1f6}
+[data-tema=claro] .btn.p{background:var(--azul);color:#fff}
+[data-tema=claro] .btn.d{background:#fde4e4;border-color:#f3b7b9;color:#a3141b}
+[data-tema=claro] .barra{background:linear-gradient(135deg,#1565c0,#0d47a1);color:#fff}
+[data-tema=claro] .barra .btn{background:#ffffff26;border-color:#ffffff55;color:#fff}
+[data-tema=claro] .menu .lista button:hover{background:#eef1f6}
+[data-tema=claro] .saludo{color:#1b2230}
+[data-tema=claro] .app{background:#fff;border-color:#d8dee8;box-shadow:0 4px 16px #1a2b5512}
+[data-tema=claro] .app:hover{border-color:var(--azul)}
+[data-tema=claro] .app.no:hover{border-color:#d8dee8}
+[data-tema=claro] .panel{background:#fff;border-color:#d8dee8}
+[data-tema=claro] .chip{background:#e1ebff;color:#1d4fb8}
+[data-tema=claro] .chip.off{background:#fde4e4;color:#a3141b}
+[data-tema=claro] .provisoria{background:#f3f6fb}
+[data-tema=claro] .aviso{background:#fdf0cf;border-color:#f0d58a;color:#6b4a00}
+[data-tema=claro] .error{color:#c0262d}
+[data-tema=claro] .clave button{color:#5d6878}
+.temaLogin{position:fixed;top:12px;right:12px;z-index:6}
 </style>
+<script>
+/* Modo día / noche, compartido por todas las páginas del portal */
+(function(){var t;try{t=localStorage.getItem('congsur-tema')}catch(e){}
+if(t!=='claro'&&t!=='oscuro')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'oscuro':'claro';
+document.documentElement.setAttribute('data-tema',t)})();
+function __pintarBtnTema(){var o=document.documentElement.getAttribute('data-tema')==='oscuro';document.querySelectorAll('.btnTema').forEach(function(b){b.textContent=o?'☀️':'🌙';b.title=o?'Pasar a modo día':'Pasar a modo noche'})}
+function cambiarTema(){var t=document.documentElement.getAttribute('data-tema')==='oscuro'?'claro':'oscuro';document.documentElement.setAttribute('data-tema',t);try{localStorage.setItem('congsur-tema',t)}catch(e){}__pintarBtnTema();try{window.dispatchEvent(new Event('temacambiado'))}catch(e){}}
+document.addEventListener('DOMContentLoaded',__pintarBtnTema);
+</script>
+<style>.btnTema{cursor:pointer;font-size:16px;line-height:1;padding:5px 8px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff}</style>
 </head>
 <body>
 
 <!-- Ingreso -->
 <section id="vLogin" class="centro oculto">
+  <button class="btnTema temaLogin" onclick="cambiarTema()">🌙</button>
   <div class="login">
     <div class="izq"><img class="logo" alt=""><h1>Congregación Sur</h1><p>Santa Rosa</p></div>
     <form class="der" id="fLogin" autocomplete="on">
@@ -108,7 +147,7 @@ th{color:var(--sub);font-weight:600}
 <section id="vPortal" class="oculto">
   <div class="barra">
     <img class="logo" alt=""><b>Congregación Sur</b><span class="quien" id="pQuien"></span>
-    <div class="menu"><button class="btn s" id="mBtn">☰</button>
+    <button class="btnTema" onclick="cambiarTema()">🌙</button><div class="menu"><button class="btn s" id="mBtn">☰</button>
       <div class="lista oculto" id="mLista"><button id="mClave">🔑 Cambiar mi contraseña</button><button id="mSalir">🚪 Cerrar sesión</button></div></div>
   </div>
   <main id="pMain"></main>
@@ -209,7 +248,7 @@ window.addEventListener('message',async ev=>{
   if(!abiertas.includes(top))return;
   const {data}=await sb.auth.getSession();if(!data.session)return;
   // solo el token de acceso (vence en 1 hora); la Gestión lo vuelve a pedir cuando hace falta
-  ev.source.postMessage({tipo:'sesionPortal',sesion:{access_token:data.session.access_token,expires_at:data.session.expires_at}},ev.origin);
+  ev.source.postMessage({tipo:'sesionPortal',tema:document.documentElement.getAttribute('data-tema'),sesion:{access_token:data.session.access_token,expires_at:data.session.expires_at}},ev.origin);
 });
 
 /* ---------- usuarios (solo superusuario) ---------- */

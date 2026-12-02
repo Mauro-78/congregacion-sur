@@ -231,7 +231,40 @@ window.NUBE=(function(){
 window.addEventListener('beforeunload',e=>{if(NUBE.hayPendiente()){e.preventDefault();e.returnValue=''}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')NUBE.revisar()});
 </script>
-</head>
+<script>
+/* Modo día / noche, compartido por todas las páginas del portal */
+(function(){var t;try{t=localStorage.getItem('congsur-tema')}catch(e){}
+if(t!=='claro'&&t!=='oscuro')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'oscuro':'claro';
+document.documentElement.setAttribute('data-tema',t)})();
+function __pintarBtnTema(){var o=document.documentElement.getAttribute('data-tema')==='oscuro';document.querySelectorAll('.btnTema').forEach(function(b){b.textContent=o?'☀️':'🌙';b.title=o?'Pasar a modo día':'Pasar a modo noche'})}
+function cambiarTema(){var t=document.documentElement.getAttribute('data-tema')==='oscuro'?'claro':'oscuro';document.documentElement.setAttribute('data-tema',t);try{localStorage.setItem('congsur-tema',t)}catch(e){}__pintarBtnTema();try{window.dispatchEvent(new Event('temacambiado'))}catch(e){}}
+document.addEventListener('DOMContentLoaded',__pintarBtnTema);
+</script>
+<style>.btnTema{cursor:pointer;font-size:16px;line-height:1;padding:5px 8px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff}</style>
+<style>
+[data-tema=oscuro]{--bg:#0f1115;--panel:#17191f;--ink:#e6ebe8;--muted:#9aa6a0;--line:#2a2f2c;--acc:#1f6f5c}
+[data-tema=oscuro] input,[data-tema=oscuro] select,[data-tema=oscuro] textarea,[data-tema=oscuro] .btn,[data-tema=oscuro] .tools,[data-tema=oscuro] .tools button,
+[data-tema=oscuro] .mzchips button,[data-tema=oscuro] #modal .box,[data-tema=oscuro] .legend,[data-tema=oscuro] #capasPanel,[data-tema=oscuro] #sugL,
+[data-tema=oscuro] #bSug,[data-tema=oscuro] #bPanel,[data-tema=oscuro] #buscador .caja,[data-tema=oscuro] .fbar,[data-tema=oscuro] .btnhdr,[data-tema=oscuro] .cerca button{background:#1d2120;color:var(--ink);border-color:var(--line)}
+[data-tema=oscuro] .btn.p{background:var(--acc);color:#fff}
+[data-tema=oscuro] .btn.d{color:#ff9b9b;border-color:#5c2a2a}
+[data-tema=oscuro] .btnhdr.on{background:#6b5a1c;color:#fff}
+[data-tema=oscuro] #pendBtn{background:#ffd23f;color:#1d2320}
+[data-tema=oscuro] .list li:hover,[data-tema=oscuro] .tools button:hover,[data-tema=oscuro] #capasPanel .it:hover,[data-tema=oscuro] #sugL div:hover,[data-tema=oscuro] #sugL div.on,[data-tema=oscuro] #bSug div:hover,[data-tema=oscuro] #bSug div.on{background:#24302b}
+[data-tema=oscuro] #bSug div{border-color:var(--line)}
+[data-tema=oscuro] .list li.sel{background:#3a3418}
+[data-tema=oscuro] .chip{background:#26302c}
+[data-tema=oscuro] .warn{background:#3a3014;border-color:#6b5a1c;color:#ffe3a3}
+[data-tema=oscuro] .mzchips button.hecha{background:#1d4a2c;border-color:#2e9d4f}
+[data-tema=oscuro] pre.wa{background:#1d2120;color:var(--ink)}
+[data-tema=oscuro] #s13view{background:#0b0d0c}
+[data-tema=oscuro] .leaflet-container{background:#1b1f1d}
+[data-tema=oscuro] .leaflet-tile-pane{filter:brightness(.72) contrast(1.08) saturate(.85)}
+[data-tema=oscuro] .leaflet-bar a,[data-tema=oscuro] .leaflet-control-layers{background:#1d2120;color:var(--ink);border-color:var(--line)}
+[data-tema=oscuro] .leaflet-popup-content-wrapper,[data-tema=oscuro] .leaflet-popup-tip{background:#1d2120;color:var(--ink)}
+[data-tema=oscuro] #buscador input{color:var(--ink)}
+[data-tema=oscuro] #buscador button,[data-tema=oscuro] #bPanel .cx{color:#aab}
+</style></head>
 <body>
 <div id="cargaPortal">Cargando territorios…</div>
 <header>
@@ -1692,7 +1725,7 @@ actualizarPend();setTimeout(()=>mostrarPendientes(true),400);
 window.__toast=toast;
 // encabezado: volver al portal, usuario y estado de guardado
 {const h=document.querySelector('header');if(h){const y=CTX.yo;const sp=document.createElement('span');sp.id='nubeEstado';sp.textContent=CTX.puede?'':'👁 Solo lectura';
- const a=document.createElement('a');a.href='./';a.className='hdrPortal';a.textContent='← Portal';h.insertBefore(a,h.firstChild);h.appendChild(sp)}}
+ const a=document.createElement('a');a.href='./';a.className='hdrPortal';a.textContent='← Portal';h.insertBefore(a,h.firstChild);const bt=document.createElement('button');bt.className='btnTema';bt.onclick=cambiarTema;h.appendChild(bt);h.appendChild(sp);__pintarBtnTema()}}
 if(!D0){if(CTX.yo.es_super)toast('Todavía no hay datos en el servidor: en Ajustes → "Cargar copia" subí la copia .json que descargaste de tu territorios.html',9000);else toast('Todavía no se cargaron los datos de territorios.',6000)}
 document.getElementById('cargaPortal').style.display='none';
 try{if(CTX.yo&&CTX.yo.nombre){D.config.usuario=CTX.yo.nombre;actualizarPend();mostrarPendientes(true)}}catch(e){}
