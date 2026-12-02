@@ -126,6 +126,7 @@ const DOMINIO='@congregacion-sur.app';
 const APPS=[
   {id:'publicadores',ic:'👥',nom:'Gestión de Publicadores',desc:'Listado, informes S-21, asistencia y novedades',url:'https://script.google.com/macros/s/AKfycbxkDXem92jCASMPX3wBhTZQ_Uw-tnhCPFYZjSjG7VJIYQW9wGCEGzwYaMM9nodwJYQe/exec',ext:true},
   {id:'territorios',ic:'🗺️',nom:'Territorios',desc:'Mapa, registro S-13, semáforo y salidas',url:'territorios.html'},
+  {id:'programa',ic:'📅',nom:'Programa semanal',desc:'Reunión de entre semana, conferencias, acomodadores y sonido',url:'programa.html',todos:true},
   {id:'telefonica',ic:'📞',nom:'Predicación telefónica',desc:'Turnos por grupo y calle',url:''}
 ];
 const ROLES={publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['admin','Administrador'],['ver','Usar']]};
@@ -183,7 +184,7 @@ async function salir(){await sb.auth.signOut();yo=null;ver('vLogin');$('#lUsr').
 $('#mBtn').onclick=e=>{e.stopPropagation();$('#mLista').classList.toggle('oculto')};
 document.addEventListener('click',()=>$('#mLista').classList.add('oculto'));
 $('#mSalir').onclick=salir;$('#mClave').onclick=()=>pedirCambio(false);
-const permisoDe=app=>yo.es_super?{rol:'admin',grupo:null}:(yo.permisos||[]).find(p=>p.app===app);
+const permisoDe=app=>yo.es_super?{rol:'admin',grupo:null}:((APPS.find(x=>x.id===app)||{}).todos?{rol:'ver',grupo:null}:(yo.permisos||[]).find(p=>p.app===app));
 
 function portal(){
   const vol=new URLSearchParams(location.search).get('volver');
@@ -230,7 +231,7 @@ async function vUsuarios(){
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarUsuario(lista[+b.dataset.ed]));
 }
 function bloquePermisos(u){
-  return APPS.map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const conG=a.id!=='publicadores';
+  return APPS.filter(a=>!a.todos).map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const conG=a.id!=='publicadores';
     return `<div class="perm" data-app="${a.id}"><div class="fila"><label><input type="checkbox" class="pOn" ${p?'checked':''}> ${a.ic} ${esc(a.nom)}</label></div>
      <div class="fila pOpc" style="margin-top:8px;${p?'':'display:none'}"><select class="pRol" style="width:auto">${ROLES[a.id].map(r=>`<option value="${r[0]}" ${p&&p.rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>
      ${conG?`<select class="pGr" style="width:auto">${GRUPOS.map(g=>`<option value="${g[0]}" ${p&&(p.grupo||'')===g[0]?'selected':''}>${g[1]}</option>`).join('')}</select>`:''}</div></div>`}).join('')}
