@@ -427,19 +427,28 @@ function editarEvento(e){
     <label>Tipo</label><select id="eT">${TIPOS_EV.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select>
     <div id="eTitC"><label>Nombre</label><input id="eTi" value="${esc(e.titulo||'')}"></div>
     <label id="eFL">Fecha</label><input type="date" id="eF" value="${e.fecha||''}">
-    <div id="ePC"><label>Reunión con los precursores (miércoles o jueves de esa semana)</label><input type="date" id="eP" value="${e.fecha_precursores||''}"></div>
+    <div id="ePC"><label>Reunión con los precursores (miércoles o jueves)</label><input type="date" id="eP" value="${e.fecha_precursores||''}"><div class="sub" id="ePD"></div></div>
     <label>Nota</label><input id="eN" value="${esc(e.nota||'')}">
     <div class="sub" id="eEf" style="margin-top:8px"></div>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="eDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="eOk">Guardar</button></div>`);
   $('#eT').value=e.tipo;
+  // Visita: la fecha es el martes en que empieza; la de precursores queda limitada a miércoles o jueves de esa semana
+  const ajustarPrec=()=>{const f=$('#eF').value,p=$('#eP');
+    if($('#eT').value!=='visita'||!f||fD(f).getDay()!==2){p.removeAttribute('min');p.removeAttribute('max');p.disabled=$('#eT').value==='visita';$('#ePD').textContent=$('#eT').value==='visita'?'Primero elegí el martes de la visita':'';return}
+    const mi=masDias(f,1),ju=masDias(f,2);p.disabled=false;p.min=mi;p.max=ju;
+    if(p.value!==mi&&p.value!==ju)p.value=mi;
+    $('#ePD').textContent=fD(p.value).getDay()===3?'Miércoles '+fCorta(mi)+' (o elegí el jueves '+fCorta(ju)+')':'Jueves '+fCorta(ju)+' (o elegí el miércoles '+fCorta(mi)+')'};
   const ui=()=>{const t=$('#eT').value;$('#eTitC').classList.toggle('oculto',t!=='otro');$('#ePC').classList.toggle('oculto',t!=='visita');
-    $('#eFL').textContent=t==='visita'?'Semana de la visita (cualquier día de esa semana)':t.startsWith('asamblea')?'Fecha de la asamblea':'Fecha';
+    $('#eFL').textContent=t==='visita'?'Martes en que comienza la visita':t.startsWith('asamblea')?'Fecha de la asamblea':'Fecha';
+    ajustarPrec();
     $('#eEf').textContent=$('#eF').value?'➜ '+efectoEv({tipo:t,fecha:$('#eF').value,fecha_precursores:$('#eP').value}):''};
   $('#eT').onchange=ui;$('#eF').onchange=ui;$('#eP').onchange=ui;ui();
   $('#eOk').onclick=async()=>{
     const t=$('#eT').value,f=$('#eF').value,p=t==='visita'?($('#eP').value||null):null;
     if(!f)return toast('Falta la fecha');
-    if(p){const d=fD(p).getDay();if(lunes(p)!==lunes(f))return toast('La reunión con los precursores tiene que ser la misma semana');if(d!==3&&d!==4)return toast('La reunión con los precursores va miércoles o jueves')}
+    if(t==='visita'&&fD(f).getDay()!==2)return toast('Elegí el martes en que comienza la visita');
+    if(t==='visita'&&!p)return toast('Elegí el día de la reunión con los precursores');
+    if(p&&p!==masDias(f,1)&&p!==masDias(f,2))return toast('La reunión con los precursores va el miércoles o jueves de esa semana');
     const fila={tipo:t,fecha:f,fecha_precursores:p,titulo:t==='otro'?$('#eTi').value.trim():'',nota:$('#eN').value.trim()};
     try{await chk(nuevo?sb.from('turnos_eventos').insert(fila):sb.from('turnos_eventos').update(fila).eq('id',e.id));
       await cargar();const n=await sincronizar(false);cerrar();await refrescar('Guardado'+(n?' · se actualizaron '+n+' reuniones':''))}catch(x){}
