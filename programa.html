@@ -322,6 +322,11 @@ main { padding: 16px 14px 0; }
   color: var(--text3);
   padding: 6px 0 0;
 }
+
+.vsec{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;text-transform:uppercase;padding-top:4px}
+.vsec .ico{width:22px;height:22px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center}.vsec .ico svg{width:16px;height:16px}
+.vsec.tesoros{color:#3c7f8b}.vsec.tesoros .ico{background:#3c7f8b}.vsec.maestros{color:#c18626}.vsec.maestros .ico{background:#c18626}.vsec.vida{color:#942926}.vsec.vida .ico{background:#942926}
+[data-tema=oscuro] .vsec.tesoros{color:#6fb3c0}[data-tema=oscuro] .vsec.maestros{color:#e2aa4a}[data-tema=oscuro] .vsec.vida{color:#e0706c}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>body.sin-sesion{visibility:hidden}.btn-portal{color:#fff;text-decoration:none;font-size:13px;border:1px solid #ffffff88;border-radius:8px;padding:4px 9px;margin-right:8px;white-space:nowrap;font-weight:600}</style>
@@ -613,6 +618,9 @@ function parsearDiscursos(csv) {
 }
 
 // Vida y Ministerio: desde la tabla vmc_semanas
+const ICO={tesoros:'<svg viewBox="0 0 24 24"><path d="M6 4h12l4 5-10 11L2 9z M2 9h20 M9 4l-2 5 5 11 5-11-2-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+ maestros:'<svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M12 22V6"/><path d="M12 6c-2-1-2-3 0-4 2 1 2 3 0 4z"/><path d="M12 11c-3 0-4-2-4-4 3 0 4 2 4 4zM12 11c3 0 4-2 4-4-3 0-4 2-4 4zM12 16c-3 0-4-2-4-4 3 0 4 2 4 4zM12 16c3 0 4-2 4-4-3 0-4 2-4 4z"/></g></svg>',
+ vida:'<svg viewBox="0 0 24 24"><g fill="#fff"><circle cx="9" cy="11" r="3.2"/><circle cx="12.5" cy="9.5" r="3.4"/><circle cx="15.5" cy="11.5" r="3"/><circle cx="12" cy="13" r="3.4"/><ellipse cx="5.2" cy="10.4" rx="2.3" ry="1.8"/><rect x="9" y="15" width="1.4" height="4.5" rx=".6"/><rect x="14" y="15" width="1.4" height="4.5" rx=".6"/></g></svg>'};
 async function cargarVMCPortal(){
   const sb=window.__sb; if(!sb) return false;
   const {data,error}=await sb.from('vmc_semanas').select('semana,partes,asign,sala_aux').order('semana');
@@ -623,11 +631,10 @@ async function cargarVMCPortal(){
     add('Oración',a.oracion_ini);add('Palabras de introducción',a.presidente);
     let sec='';const T={tesoros:'TESOROS DE LA BIBLIA',maestros:'SEAMOS MEJORES MAESTROS',vida:'NUESTRA VIDA CRISTIANA'};
     for(const p of (w.partes||[])){
-      if(p.sec!==sec){sec=p.sec;ps.push({rol:'<b>'+T[sec]+'</b>',quien:''})}
+      if(p.sec!==sec){sec=p.sec;ps.push({rol:`<span class="vsec ${sec}"><span class="ico">${ICO[sec]}</span>${T[sec]}</span>`,quien:''})}
       const x=(a.p||{})[p.n]||{},rol=`${p.n}. ${p.min} mins. ${p.titulo}`;
       if(EST.includes(p.tipo)){const ayu=p.tipo==='estudiante',pri=par(x.pri,ayu),aux=w.sala_aux?par(x.aux,ayu):'';add(rol,[pri,aux].filter(Boolean).join(' · '))}
-      else if(p.tipo==='estudio')add(rol,[x.pri&&x.pri.n,x.pri&&x.pri.lector?'Lector: '+x.pri.lector:''].filter(Boolean).join(' · '));
-      else add(rol,x.pri&&x.pri.n);
+            else add(rol,x.pri&&x.pri.n);
     }
     add('Palabras de conclusión',a.presidente);add('Oración',a.oracion_fin);
     return {semana:w.semana,salaAux:w.sala_aux?E(a.aux_encargado||''):'',partes:ps}});
