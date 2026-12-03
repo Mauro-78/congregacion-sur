@@ -241,13 +241,15 @@ async function iniciar(){
     document.body.classList.remove('sin-sesion');
   }catch(e){location.href='./?volver=turnos';return}
   await cargar();
+  // Si en la Agenda cargaron asambleas, visitas o la Conmemoración, se acomodan las reuniones
+  if(EDITA)try{if(await sincronizar(false))await cargar()}catch(e){}
   document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));pintar();scrollTo(0,0)});
   pintar();
 }
 async function cargar(){
   const r=await Promise.all([sb.from('turnos_config').select('*').eq('id',1).maybeSingle(),sb.from('turnos_listas').select('*'),sb.from('turnos_eventos').select('*').order('fecha'),sb.from('turnos_reuniones').select('*').order('fecha')]);
   const err=r.find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
-  if(r[0].data)CFG=r[0].data;LIS={};r[1].data.forEach(x=>LIS[x.rol]=x.nombres||[]);EV=r[2].data;R=r[3].data;
+  if(r[0].data)CFG=r[0].data;LIS={};r[1].data.forEach(x=>LIS[x.rol]=x.nombres||[]);EV=r[2].data.filter(e=>TIPOS_EV.some(t=>t[0]===e.tipo));R=r[3].data;
 }
 const yoNombre=()=>YO.nombre||YO.usuario||'';
 async function chk(q){const {error}=await q;if(error){toast('Error: '+error.message);throw error}}
