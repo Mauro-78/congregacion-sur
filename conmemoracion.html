@@ -127,6 +127,22 @@ document.addEventListener('DOMContentLoaded',__pintarBtnTema);
 </script>
 <style>.btnTema{cursor:pointer;font-size:16px;line-height:1;padding:5px 8px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff}</style>
 
+<!--cab-->
+<style id="cabComun">
+header{background:linear-gradient(135deg,#1565c0,#0d47a1 60%,#1a237e)!important;color:#fff!important}
+header h1,header h1 *,header .header-top h1{color:#fff!important}
+header h1 small,header h1 #quien{color:#d6e4ff!important}
+.btn-portal,.hdrPortal{order:-10;display:inline-flex!important;align-items:center;gap:4px;background:#fff!important;color:#0d47a1!important;font-weight:800!important;font-size:15px!important;line-height:1.1;padding:8px 14px!important;border-radius:999px!important;border:0!important;text-decoration:none!important;box-shadow:0 2px 8px #0005;white-space:nowrap;margin:0 4px 0 0!important;flex:none!important}
+.btn-portal:hover,.hdrPortal:hover{background:#e8f0ff!important}
+</style>
+<script>
+// el botón Portal siempre primero, a la izquierda
+document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('header');if(!h)return;
+  let a=document.querySelector('a.btn-portal,a.hdrPortal');
+  if(!a)return;
+  const fila=h.querySelector('.header-top')||h;if(fila.firstElementChild!==a)fila.insertBefore(a,fila.firstElementChild)});
+</script>
+<!--/cab-->
 </head>
 <body class="sin-sesion">
 <header>
@@ -166,7 +182,8 @@ async function iniciar(){
     const {data:ses}=await sb.rpc('mi_sesion');
     if(!ses||!ses.activo||ses.debe_cambiar_clave){location.href='./';return}
     YO=ses;
-    const p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
+    let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
+    if(!p&&false)p={rol:'ver'};
     if(!p){location.href='./';return}
     EDITA=p.rol==='admin';
     document.body.classList.toggle('solover',!EDITA);
