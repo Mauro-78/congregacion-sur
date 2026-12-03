@@ -50,6 +50,9 @@ input:focus,select:focus{outline:2px solid var(--azul);border-color:transparent}
 .menu .lista button:hover{background:#ffffff10}
 main{max-width:1000px;margin:0 auto;padding:26px 18px}
 .saludo{font-size:24px;margin:6px 0 20px}
+.prox{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:0 0 16px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--linea);color:var(--txt);text-decoration:none;font-size:14px}
+.prox:hover{border-color:var(--azul)}.prox>b{width:100%;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub)}.prox i{font-style:normal;color:#8fb4ff;font-weight:600;margin-left:auto}
+[data-tema=claro] .prox i{color:#1d4fb8}
 .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 .app{background:#0f1520e6;border:1px solid #ffffff1f;border-radius:16px;padding:22px;cursor:pointer;transition:.15s;text-decoration:none;color:var(--txt);display:flex;flex-direction:column;gap:8px;min-height:150px}
 .app:hover{transform:translateY(-3px);border-color:#8fb4ff}
@@ -165,6 +168,7 @@ const DOMINIO='@congregacion-sur.app';
 const APPS=[
   {id:'publicadores',ic:'👥',nom:'Gestión de Publicadores',desc:'Listado, informes S-21, asistencia y novedades',url:'https://script.google.com/macros/s/AKfycbxkDXem92jCASMPX3wBhTZQ_Uw-tnhCPFYZjSjG7VJIYQW9wGCEGzwYaMM9nodwJYQe/exec',ext:true},
   {id:'territorios',ic:'🗺️',nom:'Territorios',desc:'Mapa, registro S-13, semáforo y salidas',url:'territorios.html'},
+  {id:'agenda',ic:'📌',nom:'Agenda y anuncios',desc:'Próximos acontecimientos y anuncios del mes',url:'agenda.html',todos:true,conPermiso:true},
   {id:'programa',ic:'📅',nom:'Programa semanal',desc:'Reunión de entre semana, conferencias, acomodadores y sonido',url:'programa.html',todos:true},
   {id:'conferencias',ic:'🎤',nom:'Conferencias',desc:'Arreglos de discursos públicos, S-99 y salidas',url:'conferencias.html'},
   {id:'turnos',ic:'🎙',nom:'Turnos de servicio',desc:'Lectores, sonido, acomodadores y más',url:'turnos.html'},
@@ -172,7 +176,7 @@ const APPS=[
   {id:'conmemoracion',ic:'🍷',nom:'Conmemoración',desc:'Arreglos de cada año',url:'conmemoracion.html'},
   {id:'telefonica',ic:'📞',nom:'Predicación telefónica',desc:'Turnos por grupo y calle',url:''}
 ];
-const ROLES={publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['admin','Administrador'],['ver','Usar']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']]};
+const ROLES={publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['admin','Administrador'],['ver','Usar']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['admin','Anciano (edita y ve lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']]};
 const GRUPOS=[['','Todos los grupos'],['1','Grupo 1'],['2','Grupo 2'],['3','Grupo 3'],['4','Grupo 4'],['5','Grupo 5'],['6','Grupo 6'],['7','Grupo 7'],['cong','Congregación']];
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,storageKey:'congsur-sesion'}});
 const $=s=>document.querySelector(s);
@@ -227,7 +231,7 @@ async function salir(){await sb.auth.signOut();yo=null;ver('vLogin');$('#lUsr').
 $('#mBtn').onclick=e=>{e.stopPropagation();$('#mLista').classList.toggle('oculto')};
 document.addEventListener('click',()=>$('#mLista').classList.add('oculto'));
 $('#mSalir').onclick=salir;$('#mClave').onclick=()=>pedirCambio(false);
-const permisoDe=app=>yo.es_super?{rol:'admin',grupo:null}:((APPS.find(x=>x.id===app)||{}).todos?{rol:'ver',grupo:null}:(yo.permisos||[]).find(p=>p.app===app));
+const permisoDe=app=>yo.es_super?{rol:'admin',grupo:null}:((yo.permisos||[]).find(p=>p.app===app)||((APPS.find(x=>x.id===app)||{}).todos?{rol:'ver',grupo:null}:undefined));
 
 function portal(){
   const vol=new URLSearchParams(location.search).get('volver');
@@ -235,11 +239,25 @@ function portal(){
   ver('vPortal');$('#pQuien').textContent=yo.nombre||yo.usuario;
   const mias=APPS.filter(a=>permisoDe(a.id));
   $('#pMain').innerHTML=`<div class="saludo">Hola, ${esc((yo.nombre||yo.usuario).split(' ')[0].toLowerCase().replace(/^./,c=>c.toUpperCase()))} 👋</div>
+   <div id="pProx"></div>
    <div class="apps">${mias.map(a=>`<a class="app ${a.url?'':'no'}" ${a.url?`href="${esc(a.url)}"`:''} data-app="${a.id}"><div class="ic">${a.ic}</div><b>${esc(a.nom)}</b><span>${a.url?esc(a.desc):'Próximamente en el portal'}</span></a>`).join('')}
    ${yo.es_super?`<a class="app" id="aUsr"><div class="ic">🔐</div><b>Usuarios y permisos</b><span>Altas, bajas, contraseñas y a qué entra cada uno</span></a>`:''}</div>
    ${!mias.length&&!yo.es_super?'<p class="sub" style="margin-top:20px">Todavía no tenés ninguna aplicación habilitada. Consultá al superusuario.</p>':''}`;
   if(yo.es_super)$('#aUsr').onclick=vUsuarios;
+  proximos();
   document.querySelectorAll('.app[data-app]').forEach(el=>{const ap=APPS.find(x=>x.id===el.dataset.app);if(ap&&ap.ext&&ap.url)el.onclick=e=>{e.preventDefault();abrirExterna(ap)}});
+}
+// Próximos acontecimientos (Agenda) arriba de las apps
+async function proximos(){
+  try{
+    const h=new Date(),hoy=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');
+    const {data}=await sb.from('turnos_eventos').select('tipo,fecha,fecha_fin,titulo,solo_ancianos').gte('fecha',hoy).order('fecha').limit(4);
+    if(!data||!data.length)return;
+    const N={visita:['🧳','Visita del superintendente'],asamblea_rep:['🏟','Asamblea de circuito (representante de la sucursal)'],asamblea_sc:['🏟','Asamblea de circuito'],asamblea_regional:['🏟','Asamblea regional'],conmemoracion:['🍷','Conmemoración'],discurso_especial:['🎤','Discurso especial'],reunion_ancianos:['👥','Reunión de ancianos'],campana:['📣','Campaña de predicación'],otro:['📌','Acontecimiento']};
+    const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    $('#pProx').innerHTML=`<a class="prox" href="agenda.html"><b>📅 Próximamente</b>${data.map(e=>{const n=N[e.tipo]||N.otro,d=new Date(e.fecha+'T12:00:00');
+      return `<span>${n[0]} <b>${d.getDate()} ${M[d.getMonth()]}</b> ${esc(e.titulo&&['otro','campana','reunion_ancianos'].includes(e.tipo)?e.titulo:n[1])}${e.solo_ancianos?' 🔒':''}</span>`}).join('')}<i>Ver agenda y anuncios ›</i></a>`;
+  }catch(e){}
 }
 // Apps externas (Gestión de Publicadores en Apps Script): se abren en otra pestaña y se les pasa la sesión al pedirla
 const abiertas=[];
@@ -274,7 +292,7 @@ async function vUsuarios(){
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarUsuario(lista[+b.dataset.ed]));
 }
 function bloquePermisos(u){
-  return APPS.filter(a=>!a.todos).map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const conG=false; /* los grupos no se usan en ninguna app */
+  return APPS.filter(a=>!a.todos||a.conPermiso).map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const conG=false; /* los grupos no se usan en ninguna app */
     return `<div class="perm" data-app="${a.id}"><div class="fila"><label><input type="checkbox" class="pOn" ${p?'checked':''}> ${a.ic} ${esc(a.nom)}</label></div>
      <div class="fila pOpc" style="margin-top:8px;${p?'':'display:none'}"><select class="pRol" style="width:auto">${ROLES[a.id].map(r=>`<option value="${r[0]}" ${p&&p.rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>
      ${conG?`<select class="pGr" style="width:auto">${GRUPOS.map(g=>`<option value="${g[0]}" ${p&&(p.grupo||'')===g[0]?'selected':''}>${g[1]}</option>`).join('')}</select>`:''}</div></div>`}).join('')}
