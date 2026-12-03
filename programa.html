@@ -512,7 +512,7 @@ async function actualizarDesdeDrive() {
     // Descargar discursos y turnos en paralelo
     const [csv1, csv2] = await Promise.all([
       cargarDiscursosPortal().then(()=>null).catch(() => fetchCSV(urlDiscursos)),
-      fetchCSV(urlTurnos),
+      cargarTurnosPortal().then(()=>null).catch(() => fetchCSV(urlTurnos)),
     ]);
 
     // Descargar las 12 pestañas de reunión en paralelo
@@ -521,7 +521,7 @@ async function actualizarDesdeDrive() {
     ));
 
     if (csv1) parsearDiscursos(csv1);
-    parsearTurnos(csv2);
+    if (csv2) parsearTurnos(csv2);
     // Parsear todas las pestañas y acumular
     reuniones = [];
     for (const csv of csvsMensuales) {
@@ -609,6 +609,20 @@ function parsearDiscursos(csv) {
     nuevos.push({d:fecha, titulo, conf, salen});
   }
   if (nuevos.length > 0) discursos = nuevos;
+}
+
+// Turnos: ahora salen del portal (app Turnos de servicio), no de la planilla
+let eventosTurnos=[];
+async function cargarTurnosPortal(){
+  const sb=window.__sb; if(!sb) throw new Error('sin sesión');
+  const [r,e]=await Promise.all([sb.from('turnos_reuniones').select('fecha,reunion,cancelada,motivo,a').order('fecha'),sb.from('turnos_eventos').select('tipo,fecha,fecha_precursores,titulo')]);
+  if(r.error) throw r.error; if(e.error) throw e.error;
+  const DN=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const j=(...xs)=>__esc(xs.filter(Boolean).join(' / '));
+  turnos=r.data.map(x=>{const a=x.a||{},d=new Date(x.fecha+'T12:00:00');
+    return {fecha:x.fecha,dia:DN[d.getDay()]+(x.motivo&&!x.cancelada?' ('+__esc(x.motivo)+')':''),finde:x.reunion==='finde',cancelada:x.cancelada,motivo:__esc(x.motivo||''),
+      lector:j(a.lector),sonido:j(a.sonido1,a.sonido2),plat:j(a.plataforma),mic:j(a.mic1,a.mic2),acAud:j(a.ac_aud),acEnt:j(a.ac_ent),pres:j(a.presidente),rev:j(a.revistas),pub:j(a.publicaciones)}});
+  eventosTurnos=e.data.filter(x=>x.tipo==='visita'&&x.fecha_precursores).map(x=>({fecha:x.fecha_precursores}));
 }
 
 function parsearTurnos(csv) {
@@ -793,7 +807,30 @@ function render() {
   }
   html += `</div>`;
 
-  // SECCIÓN 2 — TURNOS
+  // SECCIÓN 2 — VIDA Y MINISTERIO
+  html += `<div class="section sec3">
+    <div class="section-header">
+      <div class="section-icon">📖</div>
+      <span class="section-title-text">Vida y ministerio cristiano</span>
+      <div class="section-line"></div>
+    </div>`;
+  if (reunion) {
+    html += `<div class="card">
+      ${reunion.salaAux ? `<span class="sala-tag">Sala auxiliar: ${reunion.salaAux}</span>` : ''}
+      <div>`;
+    reunion.partes.forEach(p => {
+      html += `<div class="parte-row">
+        <div class="parte-rol">${p.rol}</div>
+        ${p.quien ? `<div class="parte-quien">${p.quien}</div>` : ''}
+      </div>`;
+    });
+    html += `</div></div>`;
+  } else {
+    html += `<div class="card"><div class="no-data">Sin datos de reunión para esta semana</div></div>`;
+  }
+  html += `</div>`;
+
+  // SECCIÓN 3 — TURNOS
   html += `<div class="section sec2">
     <div class="section-header">
       <div class="section-icon">🎙</div>
@@ -802,6 +839,11 @@ function render() {
     </div>`;
   if (trs.length) {
     trs.forEach(t => {
+      if (t.cancelada) {
+        html += `<div class="card"><div class="card-header"><span class="card-day">${t.dia}</span><span class="card-date">${t.fecha.split('-').reverse().join('/')}</span></div>
+          <div class="no-data">No hay reunión${t.motivo ? ' — ' + t.motivo : ''}</div></div>`;
+        return;
+      }
       const esSab = t.dia.toLowerCase().includes('sáb') || t.dia.toLowerCase().includes('sab');
       html += `<div class="card">
         <div class="card-header">
@@ -824,29 +866,10 @@ function render() {
   } else {
     html += `<div class="card"><div class="no-data">Sin datos de turnos para esta semana</div></div>`;
   }
-  html += `</div>`;
-
-  // SECCIÓN 3 — VIDA Y MINISTERIO
-  html += `<div class="section sec3">
-    <div class="section-header">
-      <div class="section-icon">📖</div>
-      <span class="section-title-text">Vida y ministerio cristiano</span>
-      <div class="section-line"></div>
-    </div>`;
-  if (reunion) {
-    html += `<div class="card">
-      ${reunion.salaAux ? `<span class="sala-tag">Sala auxiliar: ${reunion.salaAux}</span>` : ''}
-      <div>`;
-    reunion.partes.forEach(p => {
-      html += `<div class="parte-row">
-        <div class="parte-rol">${p.rol}</div>
-        ${p.quien ? `<div class="parte-quien">${p.quien}</div>` : ''}
-      </div>`;
-    });
-    html += `</div></div>`;
-  } else {
-    html += `<div class="card"><div class="no-data">Sin datos de reunión para esta semana</div></div>`;
-  }
+  eventosTurnos.filter(x => x.fecha >= mon && x.fecha <= sunISO).forEach(x => {
+    const d = new Date(x.fecha + 'T12:00:00');
+    html += `<div class="card"><div class="card-header"><span class="card-day">Reunión con los precursores</span><span class="card-date">${['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]} ${x.fecha.split('-').reverse().join('/')}</span></div></div>`;
+  });
   html += `</div>`;
 
   document.getElementById('content').innerHTML = html;
