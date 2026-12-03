@@ -263,7 +263,7 @@ async function vUsuarios(){
   $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:14px"><button class="btn" id="uVolver">← Volver</button><h2 style="flex:1;margin:0">Usuarios y permisos (${lista.length})</h2><input id="uBus" placeholder="Buscar…" style="width:180px"><button class="btn p" id="uNuevo">＋ Nuevo usuario</button></div>
   <div class="panel"><table><tr><th>Usuario</th><th>Nombre</th><th class="ocm">Permisos</th><th>Estado</th><th></th></tr>
   ${lista.map((u,i)=>`<tr data-q="${esc((u.usuario+' '+u.nombre).toLowerCase())}"><td><b>${esc(u.usuario)}</b>${u.es_super?' <span class="chip">super</span>':''}</td><td>${esc(u.nombre)}</td>
-   <td class="ocm">${u.es_super?'<span class="chip">Todo</span>':u.perm.map(p=>`<span class="chip">${esc(APPS.find(a=>a.id===p.app)?.nom||p.app)} · ${esc(nomRol(p.app,p.rol))}${p.app==='territorios'||p.app==='telefonica'?' · '+esc(nomG(p.grupo)):''}</span>`).join('')||'<span class="sub">Sin permisos</span>'}</td>
+   <td class="ocm">${u.es_super?'<span class="chip">Todo</span>':u.perm.map(p=>`<span class="chip">${esc(APPS.find(a=>a.id===p.app)?.nom||p.app)} · ${esc(nomRol(p.app,p.rol))}</span>`).join('')||'<span class="sub">Sin permisos</span>'}</td>
    <td>${u.activo?'':'<span class="chip off">Desactivado</span>'}${u.debe_cambiar_clave?'<span class="chip off">Debe cambiar clave</span>':''}${u.activo&&!u.debe_cambiar_clave?'<span class="sub">Activo</span>':''}</td>
    <td style="white-space:nowrap"><button class="btn s" data-ed="${i}">Editar</button></td></tr>`).join('')}</table></div>`;
   $('#uVolver').onclick=portal;$('#uNuevo').onclick=()=>editarUsuario(null);
@@ -271,7 +271,7 @@ async function vUsuarios(){
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarUsuario(lista[+b.dataset.ed]));
 }
 function bloquePermisos(u){
-  return APPS.filter(a=>!a.todos).map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const conG=a.id!=='publicadores';
+  return APPS.filter(a=>!a.todos).map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const conG=false; /* los grupos no se usan en ninguna app */
     return `<div class="perm" data-app="${a.id}"><div class="fila"><label><input type="checkbox" class="pOn" ${p?'checked':''}> ${a.ic} ${esc(a.nom)}</label></div>
      <div class="fila pOpc" style="margin-top:8px;${p?'':'display:none'}"><select class="pRol" style="width:auto">${ROLES[a.id].map(r=>`<option value="${r[0]}" ${p&&p.rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>
      ${conG?`<select class="pGr" style="width:auto">${GRUPOS.map(g=>`<option value="${g[0]}" ${p&&(p.grupo||'')===g[0]?'selected':''}>${g[1]}</option>`).join('')}</select>`:''}</div></div>`}).join('')}
