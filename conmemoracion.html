@@ -135,6 +135,8 @@ header h1 small,header h1 #quien{color:#d6e4ff!important}
 .btn-portal,.hdrPortal{order:-10;display:inline-flex!important;align-items:center;gap:4px;background:#fff!important;color:#0d47a1!important;font-weight:800!important;font-size:15px!important;line-height:1.1;padding:8px 14px!important;border-radius:999px!important;border:0!important;text-decoration:none!important;box-shadow:0 2px 8px #0005;white-space:nowrap;margin:0 4px 0 0!important;flex:none!important}
 .btn-portal:hover,.hdrPortal:hover{background:#e8f0ff!important}
 header img,img.logo{border-radius:24%!important}
+#nomDer{color:#e8f0ff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw;margin:0 8px 0 auto;align-self:center;flex-shrink:0}@media(max-width:520px){#nomDer{font-size:11.5px;max-width:22vw;white-space:normal;line-height:1.15;text-align:right;margin-right:6px}header h1{min-width:0;margin-right:8px!important}}
+header .btnTema{font-size:17px!important;padding:6px 10px!important;min-width:42px;border-radius:9px!important;background:rgba(255,255,255,.15)!important;border:1px solid rgba(255,255,255,.45)!important;color:#fff!important}
 </style>
 <script>
 // el botón Portal siempre primero, a la izquierda
@@ -142,6 +144,15 @@ document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector
   let a=document.querySelector('a.btn-portal,a.hdrPortal');
   if(!a)return;
   const fila=h.querySelector('.header-top')||h;if(fila.firstElementChild!==a)fila.insertBefore(a,fila.firstElementChild)});
+// nombre del usuario a la derecha, junto al botón de día/noche (igual que en el portal)
+async function __nombreDer(){if(/territorios\.html/.test(location.pathname))return;const b=document.querySelector('header .btnTema');if(!b||document.getElementById('nomDer'))return;
+  let ses=null;try{ses=JSON.parse(localStorage.getItem('congsur-sesion')||'null')}catch(e){}
+  const tok=ses&&(ses.access_token||(ses.currentSession||{}).access_token);if(!tok)return;
+  try{const r=await fetch('https://bdqctkzdysvkpqpfzbmx.supabase.co/rest/v1/rpc/mi_sesion',{method:'POST',headers:{apikey:'sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4',Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:'{}'});
+    if(!r.ok||document.getElementById('nomDer'))return;const d=await r.json();if(!d)return;
+    const sp=document.createElement('span');sp.id='nomDer';sp.textContent=d.nombre||d.usuario||'';b.parentNode.insertBefore(sp,b);
+    document.querySelectorAll('#quien').forEach(q=>q.style.display='none')}catch(e){}}
+window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nombreDer,2500)});
 </script>
 <!--/cab-->
 </head>
