@@ -113,7 +113,18 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .cab .acc{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .gen{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 14px;margin-top:8px}
 .gen label{font-size:12.5px;color:var(--sub);font-weight:600;display:block;margin-bottom:4px}
-.secV{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mes);margin:16px 0 6px}
+.secV{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;text-transform:uppercase;letter-spacing:.01em;margin:18px 0 8px}
+.secV .ico{width:26px;height:26px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.secV .ico svg{width:19px;height:19px}
+.secV.tesoros{color:#3c7f8b}.secV.tesoros .ico{background:#3c7f8b}
+.secV.maestros{color:#c18626}.secV.maestros .ico{background:#c18626}
+.secV.vida{color:#942926}.secV.vida .ico{background:#942926}
+[data-tema=oscuro] .secV.tesoros{color:#6fb3c0}[data-tema=oscuro] .secV.maestros{color:#e2aa4a}[data-tema=oscuro] .secV.vida{color:#e0706c}
+.ayudaW{position:relative;display:inline-block}
+.ayuda{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:50;width:360px;background:var(--card);color:var(--txt);border:1px solid var(--bor);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 14px;font-size:13.5px;line-height:1.45;text-align:left}
+.ayuda ol,.ayudaM ol{margin:6px 0;padding-left:20px}.ayuda li,.ayudaM li{margin:3px 0}
+.ayudaW:hover .ayuda{display:block}
+.ayudaM{background:var(--card2);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin-top:6px}
+@media(pointer:coarse){.ayudaW:hover .ayuda{display:none}}
 .parte{padding:10px 13px;margin-bottom:7px}.pt{margin-bottom:7px;font-size:14.5px}
 .salas{display:grid;grid-template-columns:1fr 1fr;gap:12px}.salas>.sala:only-child{grid-column:1/-1;max-width:420px}
 .sl{font-size:11.5px;font-weight:700;color:var(--sub);text-transform:uppercase;margin-bottom:3px}
@@ -239,8 +250,11 @@ function ajustarNombres(alTerminar){
 }
 
 // ---------- Vida y Ministerio Cristianos ----------
-const SECC=[['tesoros','💎 Tesoros de la Biblia'],['maestros','🎯 Seamos Mejores Maestros'],['vida','❤️ Nuestra Vida Cristiana']];
-const TIPOS_P=[['discurso','Discurso (un hermano)'],['perlas','Perlas escondidas'],['lectura','Lectura de la Biblia (estudiante)'],['estudiante','Estudiante con ayudante'],['est_discurso','Discurso de estudiante'],['conductor','Análisis con el auditorio (un hermano)'],['vida','Parte de Nuestra Vida Cristiana'],['estudio','Estudio bíblico (conductor y lector)']];
+const ICO={tesoros:'<svg viewBox="0 0 24 24"><path d="M6 4h12l4 5-10 11L2 9z M2 9h20 M9 4l-2 5 5 11 5-11-2-5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+ maestros:'<svg viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M12 22V6"/><path d="M12 6c-2-1-2-3 0-4 2 1 2 3 0 4z"/><path d="M12 11c-3 0-4-2-4-4 3 0 4 2 4 4zM12 11c3 0 4-2 4-4-3 0-4 2-4 4zM12 16c-3 0-4-2-4-4 3 0 4 2 4 4zM12 16c3 0 4-2 4-4-3 0-4 2-4 4z"/></g></svg>',
+ vida:'<svg viewBox="0 0 24 24"><g fill="#fff"><circle cx="9" cy="11" r="3.2"/><circle cx="12.5" cy="9.5" r="3.4"/><circle cx="15.5" cy="11.5" r="3"/><circle cx="12" cy="13" r="3.4"/><ellipse cx="5.2" cy="10.4" rx="2.3" ry="1.8"/><rect x="9" y="15" width="1.4" height="4.5" rx=".6"/><rect x="14" y="15" width="1.4" height="4.5" rx=".6"/></g></svg>'};
+const SECC=[['tesoros','Tesoros de la Biblia'],['maestros','Seamos Mejores Maestros'],['vida','Nuestra Vida Cristiana']];
+const TIPOS_P=[['discurso','Discurso (un hermano)'],['perlas','Perlas escondidas'],['lectura','Lectura de la Biblia (estudiante)'],['estudiante','Estudiante con ayudante'],['est_discurso','Discurso de estudiante'],['conductor','Análisis con el auditorio (un hermano)'],['vida','Parte de Nuestra Vida Cristiana'],['estudio','Estudio bíblico de la congregación (conductor)']];
 const ES_ESTUDIANTE=t=>t==='lectura'||t==='estudiante'||t==='est_discurso';
 const masDias=(iso,n)=>{const d=fD(iso);d.setDate(d.getDate()+n);return isoD(d)};
 const lunes=iso=>{const d=fD(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d)};
@@ -262,7 +276,7 @@ function asignaciones(s){
   if(s.sala_aux)add('aux_encargado','Encargado sala auxiliar',a.aux_encargado);
   for(const p of s.partes||[]){const x=(a.p||{})[p.n]||{};
     for(const sala of ['pri','aux']){if(sala==='aux'&&(!s.sala_aux||!ES_ESTUDIANTE(p.tipo)))continue;const v=x[sala]||{};
-      add(p.n+sala+'n',`${p.n}. ${p.titulo}${sala==='aux'?' (aux.)':''}`,v.n);add(p.n+sala+'a',`Ayudante ${p.n}${sala==='aux'?' (aux.)':''}`,v.a);if(p.tipo==='estudio')add(p.n+'lec','Lector del estudio',v.lector)}}
+      add(p.n+sala+'n',`${p.n}. ${p.titulo}${sala==='aux'?' (aux.)':''}`,v.n);add(p.n+sala+'a',`Ayudante ${p.n}${sala==='aux'?' (aux.)':''}`,v.a)}}
   return out;
 }
 function repetidos(s){
@@ -280,7 +294,7 @@ function pintar(){
   const lh=lunes(hoyISO());
   let lista=S.slice();if(filtroS==='prox')lista=lista.filter(s=>s.semana>=masDias(lh,-7));
   let html=`<div class="barra"><select id="fS" style="width:auto"><option value="prox">Próximas semanas</option><option value="todo">Todas</option></select>
-    <span class="esp"></span><button class="btn" id="bNom">👤 Nombres</button><button class="btn" id="bS89">🖨 S-89 del mes</button><button class="btn p" id="bPeg">📋 Pegar semanas</button></div>
+    <span class="esp"></span><button class="btn" id="bNom">👤 Nombres</button><button class="btn" id="bS89">🖨 S-89 del mes</button><span class="ayudaW"><button class="btn p" id="bPeg">📋 Pegar semanas</button><span class="ayuda">${AYUDA_PEGAR}</span></span></div>
     <div class="semanas">${lista.map(s=>{const e=estadoReunion(s.semana),n=asignaciones(s).length,rp=repetidos(s).length;
       return `<button class="sv ${s.semana===SEL?'on':''} ${s.semana===lh?'hoy':''}" data-s="${s.semana}"><b>${fD(s.semana).getDate()} ${MESES[fD(s.semana).getMonth()].slice(0,3)}</b><span>${e.cancelada?'Sin reunión':(n?n+' asignados':'Sin asignar')}${rp?' · ⚠':''}</span></button>`}).join('')}</div>
     <div id="det"></div>`;
@@ -305,12 +319,12 @@ function detalle(){
       <div class="g"><label class="chk" style="margin:0 0 5px"><input type="checkbox" id="cAux" ${s.sala_aux?'checked':''}> Sala auxiliar · encargado</label>${s.sala_aux?campo('aux_encargado',a.aux_encargado,'Anciano a cargo'):''}</div></div>`;
   for(const [sec,nom] of SECC){
     const ps=(s.partes||[]).filter(p=>p.sec===sec);if(!ps.length)continue;
-    h+=`<div class="secV">${nom}</div>`;
+    h+=`<div class="secV ${sec}"><span class="ico">${ICO[sec]}</span>${nom}</div>`;
     for(const p of ps){
       const x=((a.p||{})[p.n])||{};const est=ES_ESTUDIANTE(p.tipo),ayu=p.tipo==='estudiante';
       h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${esc(p.titulo)}</b> <span class="sub">(${p.min} min.)${p.ref?' · '+esc(p.ref):''}</span></div><div class="salas">`;
       const sala=(k,lab)=>{const v=x[k]||{};return `<div class="sala"><div class="sl">${lab}</div>${campo(p.n+'.'+k+'.n',v.n,est?'Estudiante':(p.tipo==='estudio'?'Conductor':'Hermano'))}
-        ${ayu?campo(p.n+'.'+k+'.a',v.a,'Ayudante'):''}${p.tipo==='estudio'?campo(p.n+'.'+k+'.lector',v.lector,'Lector'):''}
+        ${ayu?campo(p.n+'.'+k+'.a',v.a,'Ayudante'):''}
         ${est&&v.n?`<button class="btn s s89" data-p="${p.n}" data-sala="${k}">🖨 S-89</button>`:''}</div>`};
       h+=sala('pri',est&&s.sala_aux?'Sala principal':'');
       if(est&&s.sala_aux)h+=sala('aux','Sala auxiliar');
@@ -342,7 +356,7 @@ function programarGuardado(s,repintar){
 function editarPartes(s){
   let ps=JSON.parse(JSON.stringify(s.partes||[]));
   const fila=(p,i)=>`<div class="card" style="padding:8px;margin-bottom:6px"><div class="fila"><div style="flex:0 0 54px"><input data-i="${i}" data-c="n" type="number" value="${p.n}"></div>
-    <div style="flex:0 0 130px"><select data-i="${i}" data-c="sec">${SECC.map(x=>`<option value="${x[0]}" ${x[0]===p.sec?'selected':''}>${x[1].slice(2)}</option>`).join('')}</select></div>
+    <div style="flex:0 0 130px"><select data-i="${i}" data-c="sec">${SECC.map(x=>`<option value="${x[0]}" ${x[0]===p.sec?'selected':''}>${x[1]}</option>`).join('')}</select></div>
     <div><input data-i="${i}" data-c="titulo" value="${esc(p.titulo)}"></div><div style="flex:0 0 64px"><input data-i="${i}" data-c="min" type="number" value="${p.min}"></div></div>
     <div class="fila" style="margin-top:6px"><div><select data-i="${i}" data-c="tipo">${TIPOS_P.map(t=>`<option value="${t[0]}" ${t[0]===p.tipo?'selected':''}>${t[1]}</option>`).join('')}</select></div>
     <div><input data-i="${i}" data-c="ref" value="${esc(p.ref||'')}" placeholder="Referencia / escenario"></div><div style="flex:0 0 40px"><button class="btn d s" data-q="${i}">✕</button></div></div></div>`;
@@ -360,6 +374,13 @@ function editarPartes(s){
   confirmarBorrar($('#epDel'),()=>{SEL=null;guardar(sb.from('vmc_semanas').delete().eq('semana',s.semana),'Semana borrada')});
 }
 // ---------- pegar semanas desde wol.jw.org ----------
+const AYUDA_PEGAR=`<b>Cómo cargar las semanas nuevas</b><ol>
+<li>Entrá a <b>wol.jw.org</b> → <b>Reuniones</b> y abrí la primera semana que falta.</li>
+<li>Hacé clic en el texto de la página y apretá <b>Ctrl + A</b> (seleccionar todo) y <b>Ctrl + C</b> (copiar).</li>
+<li>Acá tocá <b>📋 Pegar semanas</b>, hacé clic en el cuadro y apretá <b>Ctrl + V</b>.</li>
+<li>Tocá <b>Ver cómo queda</b>, revisá las partes y tocá <b>Guardar</b>.</li>
+<li>Repetí con cada semana (o pegá varias seguidas en el mismo cuadro).</li></ol>
+<div class="sub">Si la semana ya existía, se actualizan las partes y se conservan los nombres asignados.</div>`;
 const MES_N={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
 function tipoParte(sec,titulo,txt){
   const t=norm(titulo),r=norm(txt);
@@ -404,7 +425,7 @@ function partirSemanas(txt,anio){
 function pegar(){
   const y=new Date().getFullYear();
   modal(`<h2>📋 Pegar semanas de la Guía de actividades</h2>
-    <div class="sub">Abrí la semana en wol.jw.org (Reuniones), seleccioná todo el texto (Ctrl+A), copialo (Ctrl+C) y pegalo acá. Podés pegar varias semanas juntas.</div>
+    <div class="ayudaM">${AYUDA_PEGAR}</div>
     <label>Año de la primera semana</label><select id="pgA" style="width:auto">${[y,y+1].map(a=>`<option ${a===(new Date().getMonth()>=10?y+1:y)?'selected':''}>${a}</option>`).join('')}</select>
     <label>Texto</label><textarea id="pgT" style="min-height:200px" placeholder="4-10 DE ENERO&#10;EZEQUIEL 11, 12&#10;Canción 83 y oración…"></textarea>
     <div id="pgV"></div>
@@ -434,7 +455,7 @@ async function plantillaS89(){
   _plantilla=new Uint8Array(await data.arrayBuffer());return _plantilla;
 }
 async function llenarS89(it){
-  const {PDFDocument,StandardFonts}=PDFLib;const doc=await PDFDocument.load(await plantillaS89());const f=doc.getForm(),font=await doc.embedFont(StandardFonts.Helvetica);
+  const plantilla=await plantillaS89();const {PDFDocument,StandardFonts}=PDFLib;const doc=await PDFDocument.load(plantilla);const f=doc.getForm(),font=await doc.embedFont(StandardFonts.Helvetica);
   const d=fD(fechaReunion(it.s.semana));
   f.getTextField('900_1_Text_SanSerif').setText(it.n);f.getTextField('900_2_Text_SanSerif').setText(it.a||'');
   f.getTextField('900_3_Text_SanSerif').setText(`${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`);
@@ -449,9 +470,13 @@ async function llenarS89(it){
 function descargar(bytes,nombre){const b=new Blob([bytes],{type:'application/pdf'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return b}
 async function s89Uno(it){
   try{toast('Armando S-89…');const doc=await llenarS89(it);const bytes=await doc.save();const nombre=`S-89 ${it.n} ${it.s.semana}.pdf`;
+    const celular=matchMedia('(pointer:coarse)').matches;   // en el celular: compartir directo a WhatsApp
     const file=new File([bytes],nombre,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Asignación para la reunión'});return}catch(e){if(e.name==='AbortError')return}}
-    descargar(bytes,nombre)}catch(e){toast('No se pudo armar el S-89: '+(e.message||e))}
+    if(celular&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Asignación para la reunión'});return}catch(e){if(e.name==='AbortError')return}}
+    descargar(bytes,nombre);
+    if(!celular)modal(`<h2>✓ S-89 descargado</h2><div class="sub" style="font-size:14.5px;line-height:1.5">Se guardó <b>${esc(nombre)}</b> en la carpeta <b>Descargas</b>.<br><br>
+      Para mandarlo por <b>WhatsApp Web</b>: abrí el chat de ${esc(it.n)}, tocá el <b>📎 clip</b> → <b>Documento</b> y elegí el archivo; o arrastrá el archivo desde la barra de descargas del navegador hasta el chat.</div>
+      <div class="pie"><button class="btn p" data-x>Entendido</button></div>`)}catch(e){toast('No se pudo armar el S-89: '+(e.message||e))}
 }
 async function s89Lote(items,titulo){
   if(!items.length)return toast('No hay estudiantes asignados');
