@@ -515,7 +515,8 @@ async function actualizarDesdeDrive() {
       cargarTurnosPortal().then(()=>null).catch(() => fetchCSV(urlTurnos)),
     ]);
 
-    // Descargar las 12 pestañas de reunión en paralelo
+    // Vida y Ministerio: sale del portal (app Vida y Ministerio); la planilla completa las semanas anteriores
+    const vmcOk = await cargarVMCPortal().catch(() => false);
     const csvsMensuales = await Promise.all(urlsReunion.map(u =>
       fetchCSV(u).catch(() => '') // si una pestaña falla, devuelve vacío
     ));
@@ -523,7 +524,7 @@ async function actualizarDesdeDrive() {
     if (csv1) parsearDiscursos(csv1);
     if (csv2) parsearTurnos(csv2);
     // Parsear todas las pestañas y acumular
-    reuniones = [];
+    if (!vmcOk) reuniones = [];
     for (const csv of csvsMensuales) {
       if (csv) parsearReunion(csv);
     }
@@ -609,6 +610,28 @@ function parsearDiscursos(csv) {
     nuevos.push({d:fecha, titulo, conf, salen});
   }
   if (nuevos.length > 0) discursos = nuevos;
+}
+
+// Vida y Ministerio: desde la tabla vmc_semanas
+async function cargarVMCPortal(){
+  const sb=window.__sb; if(!sb) return false;
+  const {data,error}=await sb.from('vmc_semanas').select('semana,partes,asign,sala_aux').order('semana');
+  if(error||!data||!data.length) return false;
+  const E=__esc,EST=['lectura','estudiante','est_discurso'];
+  const par=(v,ayu)=>v?[v.n,ayu?v.a:''].filter(Boolean).join(' - '):'';
+  reuniones=data.map(w=>{const a=w.asign||{},ps=[];const add=(rol,q)=>ps.push({rol:E(rol),quien:E(q||'')});
+    add('Oración',a.oracion_ini);add('Palabras de introducción',a.presidente);
+    let sec='';const T={tesoros:'TESOROS DE LA BIBLIA',maestros:'SEAMOS MEJORES MAESTROS',vida:'NUESTRA VIDA CRISTIANA'};
+    for(const p of (w.partes||[])){
+      if(p.sec!==sec){sec=p.sec;ps.push({rol:'<b>'+T[sec]+'</b>',quien:''})}
+      const x=(a.p||{})[p.n]||{},rol=`${p.n}. ${p.min} mins. ${p.titulo}`;
+      if(EST.includes(p.tipo)){const ayu=p.tipo==='estudiante',pri=par(x.pri,ayu),aux=w.sala_aux?par(x.aux,ayu):'';add(rol,[pri,aux].filter(Boolean).join(' · '))}
+      else if(p.tipo==='estudio')add(rol,[x.pri&&x.pri.n,x.pri&&x.pri.lector?'Lector: '+x.pri.lector:''].filter(Boolean).join(' · '));
+      else add(rol,x.pri&&x.pri.n);
+    }
+    add('Palabras de conclusión',a.presidente);add('Oración',a.oracion_fin);
+    return {semana:w.semana,salaAux:w.sala_aux?E(a.aux_encargado||''):'',partes:ps}});
+  return true;
 }
 
 // Turnos: ahora salen del portal (app Turnos de servicio), no de la planilla
