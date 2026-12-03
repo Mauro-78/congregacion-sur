@@ -257,12 +257,12 @@ function portal(){
 async function proximos(){
   try{
     const h=new Date(),hoy=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');
-    const {data}=await sb.from('turnos_eventos').select('tipo,fecha,fecha_fin,titulo,solo_ancianos').gte('fecha',hoy).order('fecha').limit(4);
+    const {data}=await sb.from('turnos_eventos').select('tipo,fecha,fecha_fin,titulo,solo_ancianos,ver').gte('fecha',hoy).order('fecha').limit(4);
     if(!data||!data.length)return;
-    const N={visita:['🧳','Visita del superintendente'],asamblea_rep:['🏟','Asamblea de circuito (representante de la sucursal)'],asamblea_sc:['🏟','Asamblea de circuito'],asamblea_regional:['🏟','Asamblea regional'],conmemoracion:['🍷','Conmemoración'],discurso_especial:['🎤','Discurso especial'],reunion_ancianos:['👥','Reunión de ancianos'],campana:['📣','Campaña de predicación'],otro:['📌','Acontecimiento']};
+    const N={visita:['🧳','Visita del superintendente'],asamblea_rep:['🏟','Asamblea de circuito (representante de la sucursal)'],asamblea_sc:['🏟','Asamblea de circuito'],asamblea_regional:['🏟','Asamblea regional'],conmemoracion:['🍷','Conmemoración'],discurso_especial:['🎤','Discurso especial'],reunion_ancianos:['👥','Reunión de ancianos'],reunion_pr_ancianos:['🤝','Reunión anual de los ancianos con los precursores regulares'],reunion_pr_circuito:['🎒','Reunión con los precursores del circuito'],campana:['📣','Campaña de predicación'],otro:['📌','Acontecimiento']};
     const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
     $('#pProx').innerHTML=`<a class="prox" href="agenda.html"><b>📅 Próximamente</b>${data.map(e=>{const n=N[e.tipo]||N.otro,d=new Date(e.fecha+'T12:00:00');
-      return `<span>${n[0]} <b>${d.getDate()} ${M[d.getMonth()]}</b> ${esc(e.titulo&&['otro','campana','reunion_ancianos'].includes(e.tipo)?e.titulo:n[1])}${e.solo_ancianos?' 🔒':''}</span>`}).join('')}<i>Ver agenda y anuncios ›</i></a>`;
+      return `<span>${n[0]} <b>${d.getDate()} ${M[d.getMonth()]}</b> ${esc(e.titulo&&['otro','campana','reunion_ancianos'].includes(e.tipo)?e.titulo:n[1])}${(e.ver&&e.ver.length)||e.solo_ancianos?' 🔒':''}</span>`}).join('')}<i>Ver agenda y anuncios ›</i></a>`;
   }catch(e){}
 }
 // Apps externas (Gestión de Publicadores en Apps Script): se abren en otra pestaña y se les pasa la sesión al pedirla
