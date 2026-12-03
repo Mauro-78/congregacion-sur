@@ -114,6 +114,22 @@ document.addEventListener('DOMContentLoaded',__pintarBtnTema);
 </script>
 <style>.btnTema{cursor:pointer;font-size:16px;line-height:1;padding:5px 8px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff}</style>
 
+<!--cab-->
+<style id="cabComun">
+header{background:linear-gradient(135deg,#1565c0,#0d47a1 60%,#1a237e)!important;color:#fff!important}
+header h1,header h1 *,header .header-top h1{color:#fff!important}
+header h1 small,header h1 #quien{color:#d6e4ff!important}
+.btn-portal,.hdrPortal{order:-10;display:inline-flex!important;align-items:center;gap:4px;background:#fff!important;color:#0d47a1!important;font-weight:800!important;font-size:15px!important;line-height:1.1;padding:8px 14px!important;border-radius:999px!important;border:0!important;text-decoration:none!important;box-shadow:0 2px 8px #0005;white-space:nowrap;margin:0 4px 0 0!important;flex:none!important}
+.btn-portal:hover,.hdrPortal:hover{background:#e8f0ff!important}
+</style>
+<script>
+// el botón Portal siempre primero, a la izquierda
+document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('header');if(!h)return;
+  let a=document.querySelector('a.btn-portal,a.hdrPortal');
+  if(!a)return;
+  const fila=h.querySelector('.header-top')||h;if(fila.firstElementChild!==a)fila.insertBefore(a,fila.firstElementChild)});
+</script>
+<!--/cab-->
 </head>
 <body class="sin-sesion">
 <header>
@@ -349,10 +365,11 @@ function vLoc(){
   if(EDITA){$('#nuevoLoc').onclick=()=>editarLocal({nombre:'',bosquejos:[],no_usar:[],activo:true});document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>editarLocal(L.find(l=>l.id==b.dataset.l)))}
 }
 function vCon(){
-  let html=`<div class="barra"><span class="sub">Encargados de arreglos de otras congregaciones. Solo lo ve quien arregla conferencias.</span><span class="esp"></span><button class="btn p edita" id="nuevoCon">+ Contacto</button></div><div class="card"><table><tr><th>Congregación</th><th>Encargado</th><th>Teléfono</th></tr>`;
+  let html=`<div class="barra"><span class="sub">Encargados de arreglos de otras congregaciones. Solo lo ve quien arregla conferencias.</span><span class="esp"></span><button class="btn" id="compartirCon">📲 Compartir por WhatsApp</button><button class="btn p edita" id="nuevoCon">+ Contacto</button></div><div class="card"><table><tr><th>Congregación</th><th>Encargado</th><th>Teléfono</th></tr>`;
   for(const c of C){const tel=(c.telefono||'').replace(/[^\d]/g,'');html+=`<tr class="cl" data-c="${c.id}"><td>${esc(c.congregacion)}</td><td>${esc(c.encargado)}</td><td>${tel?`<a href="tel:${tel}" style="color:#8fb4ff" onclick="event.stopPropagation()">${esc(c.telefono)}</a>`:''}</td></tr>`}
   $('#vista').innerHTML=html+'</table></div>';
   $('#nuevoCon').onclick=()=>editarContacto({congregacion:'',encargado:'',telefono:''});
+  $('#compartirCon').onclick=compartirContactos;
   document.querySelectorAll('[data-c]').forEach(el=>el.onclick=()=>editarContacto(C.find(c=>c.id==el.dataset.c)));
 }
 function vAnu(){
@@ -391,13 +408,39 @@ function compartirLocales(){
     <label class="chk" style="margin:0"><input type="radio" name="wFmt" value="tit" checked> Número y título</label></div>
     <label>Así se va a ver <span class="sub">(lo podés retocar)</span></label><textarea id="wTxt" style="min-height:220px;font-size:14px"></textarea>
     <div class="pie"><button class="btn" data-x>Cerrar</button><button class="btn" id="wCopiar">📋 Copiar</button><button class="btn p" id="wAbrir">Abrir WhatsApp</button></div>`);
+  conectarCompartir(()=>{$('#wTxt').value=textoWhatsApp([...document.querySelectorAll('#wLista input')].filter(c=>c.checked).map(c=>c.value),document.querySelector('[name=wFmt]:checked').value==='tit')},'Elegí al menos un conferenciante');
+}
+
+function textoContactos(ids){
+  const cs=C.filter(c=>ids.includes(String(c.id))).sort((a,b)=>corto(a.congregacion).localeCompare(corto(b.congregacion),'es'));
+  const out=[cs.length===1?`📞 *Contacto de ${corto(cs[0].congregacion)}*`:'📞 *Encargados de conferencias*',''];
+  for(const c of cs){
+    out.push(`*${corto(c.congregacion)}*`);
+    if(c.encargado)out.push(c.encargado);
+    if(c.telefono)out.push('📱 '+c.telefono);
+    if(!c.encargado&&!c.telefono)out.push('_(sin datos cargados)_');
+    out.push('');
+  }
+  return out.join('\n').trim();
+}
+function compartirContactos(){
+  const cs=C.slice().sort((a,b)=>corto(a.congregacion).localeCompare(corto(b.congregacion),'es'));
+  modal(`<h2>📲 Compartir contactos por WhatsApp</h2>
+    <label>¿Qué congregaciones?</label>
+    <label class="chk" style="margin:4px 0"><input type="checkbox" id="wTodos" checked> <b>Todas</b></label>
+    <div class="chips" id="wLista">${cs.map(c=>`<label class="chip" style="cursor:pointer;display:inline-flex;gap:5px;align-items:center"><input type="checkbox" value="${c.id}" checked style="width:auto;margin:0"> ${esc(corto(c.congregacion))}</label>`).join('')}</div>
+    <label>Así se va a ver <span class="sub">(lo podés retocar)</span></label><textarea id="wTxt" style="min-height:220px;font-size:14px"></textarea>
+    <div class="pie"><button class="btn" data-x>Cerrar</button><button class="btn" id="wCopiar">📋 Copiar</button><button class="btn p" id="wAbrir">Abrir WhatsApp</button></div>`);
+  conectarCompartir(()=>{$('#wTxt').value=textoContactos([...document.querySelectorAll('#wLista input')].filter(c=>c.checked).map(c=>c.value))},'Elegí al menos una congregación');
+}
+// Comportamiento común de las ventanas de compartir
+function conectarCompartir(armar,msgVacio){
   const cajas=()=>[...document.querySelectorAll('#wLista input')];
-  const armar=()=>{$('#wTxt').value=textoWhatsApp(cajas().filter(c=>c.checked).map(c=>c.value),document.querySelector('[name=wFmt]:checked').value==='tit')};
   $('#wTodos').onchange=e=>{cajas().forEach(c=>c.checked=e.target.checked);armar()};
   cajas().forEach(c=>c.onchange=()=>{$('#wTodos').checked=cajas().every(x=>x.checked);armar()});
   document.querySelectorAll('[name=wFmt]').forEach(x=>x.onchange=armar);
   armar();
-  const vacio=()=>{if(!cajas().some(c=>c.checked)){toast('Elegí al menos un conferenciante');return true}};
+  const vacio=()=>{if(!cajas().some(c=>c.checked)){toast(msgVacio);return true}};
   $('#wCopiar').onclick=async()=>{if(vacio())return;const t=$('#wTxt').value;try{await navigator.clipboard.writeText(t)}catch(e){$('#wTxt').select();document.execCommand('copy')}toast('Copiado: pegalo en WhatsApp')};
   $('#wAbrir').onclick=()=>{if(vacio())return;window.open('https://wa.me/?text='+encodeURIComponent($('#wTxt').value),'_blank')};
 }
