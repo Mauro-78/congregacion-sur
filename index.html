@@ -65,6 +65,7 @@ th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--linea);verti
 th{color:var(--sub);font-weight:600}
 .chip{display:inline-block;padding:2px 8px;border-radius:10px;background:#1e6be633;color:#cfe0ff;font-size:12px;margin:2px 3px 2px 0}
 .chip.off{background:#5c242755;color:#ffb4b6}
+.chip.suave{background:transparent;border:1px solid #ffffff33;color:inherit;opacity:.8}[data-tema=claro] .chip.suave{border-color:#c9d3e3;color:#46546a}
 .catU{margin:18px 0 8px;font-size:17px}a.btn{text-decoration:none}tr.baja td{opacity:.55}
 .acc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid #ffffff1f;border-radius:12px;margin-bottom:6px;background:#0f1520f0}.acc.env{opacity:.6}.mono{font-family:ui-monospace,Consolas,monospace;letter-spacing:.5px}
 [data-tema=claro] .acc{background:#fff;border-color:#d8dee8}
@@ -181,7 +182,7 @@ const APPS=[
   {id:'vmc',ic:'📖',nom:'Vida y Ministerio',desc:'Asignaciones de la reunión de entre semana y formularios S-89',url:'vmc.html'},
   {id:'telefonica',ic:'📞',nom:'Predicación telefónica',desc:'Tu calle para llamar y, para los encargados, las calles del grupo',url:'telefonica.html',todos:true,conPermiso:true}
 ];
-const ROLES={publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['ver','Publicador (llama en la calle que le asignan)'],['admin','Administra todos los grupos']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['ver','Publicador (ve todo menos lo de ancianos)'],['admin','Anciano (edita y ve lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']],vmc:[['admin','Encargado'],['aux','Auxiliar']]};
+const ROLES={programa:[['','Publicador (ve el programa)']],publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['','Publicador (llama en la calle que le asignan)'],['admin','Administra todos los grupos']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['','Publicador (ve todo menos lo de ancianos)'],['admin','Anciano (edita y ve lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']],vmc:[['admin','Encargado'],['aux','Auxiliar']]};
 const GRUPOS=[['','Todos los grupos'],['1','Grupo 1'],['2','Grupo 2'],['3','Grupo 3'],['4','Grupo 4'],['5','Grupo 5'],['6','Grupo 6'],['7','Grupo 7'],['cong','Congregación']];
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,storageKey:'congsur-sesion'}});
 const $=s=>document.querySelector(s);
@@ -310,9 +311,9 @@ async function vUsuarios(){
   try{await cargarUsuarios()}catch(e){$('#pMain').innerHTML='<p class="error">'+esc(errEs(e.message))+'</p>';return}
   const {data:fl}=await sb.rpc('admin_faltan_usuarios');const nFal=(fl||[]).length;
   const pend=lista.filter(u=>CLAVES[u.id]&&u.activo).length;
-  const nomRol=(app,r)=>((ROLES[app]||[]).find(x=>x[0]===r)||[r,r])[1];
+  const nomRol=(app,r)=>((ROLES[app]||[]).find(x=>x[0]===r)||(r==='ver'&&(APPS.find(x=>x.id===app)||{}).todos?['','Publicador']:[r,r]))[1];
   const fila=u=>`<tr data-q="${esc((u.usuario+' '+u.nombre).toLowerCase())}" class="${u.activo?'':'baja'}"><td><b>${esc(u.usuario)}</b>${u.es_super?' <span class="chip">super</span>':''}</td><td>${esc(u.nombre)}${u.cargo?` <span class="chip">${esc(u.cargo)}</span>`:''}</td>
-   <td class="ocm">${u.es_super?'<span class="chip">Todo</span>':u.perm.map(p=>`<span class="chip">${esc(APPS.find(a=>a.id===p.app)?.nom||p.app)} · ${esc(nomRol(p.app,p.rol))}</span>`).join('')||'<span class="sub">Lo de todos</span>'}</td>
+   <td class="ocm">${u.es_super?'<span class="chip">Todo</span>':APPS.filter(a=>a.todos&&!u.perm.some(p=>p.app===a.id)).map(a=>`<span class="chip suave">${esc(a.nom)} · Publicador</span>`).join('')+u.perm.map(p=>`<span class="chip">${esc(APPS.find(a=>a.id===p.app)?.nom||p.app)} · ${esc(nomRol(p.app,p.rol))}</span>`).join('')}</td>
    <td>${u.activo?'':`<span class="chip off">${u.baja_auto?'Baja (inactivo en Gestión)':'Desactivado'}</span>`}${u.activo&&u.debe_cambiar_clave?'<span class="chip off">Todavía no entró</span>':''}${u.activo&&!u.debe_cambiar_clave?'<span class="sub">Activo</span>':''}</td>
    <td style="white-space:nowrap">${u.activo&&CLAVES[u.id]?`<button class="btn s" data-env="${u.id}" title="Mandar usuario y contraseña">📲</button>`:''}<button class="btn s" data-ed="${u.id}">Editar</button></td></tr>`;
   $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:14px;flex-wrap:wrap"><button class="btn" id="uVolver">← Volver</button><h2 style="flex:1;margin:0">Usuarios (${lista.filter(u=>u.activo).length} activos)</h2><input id="uBus" placeholder="Buscar…" style="width:180px" value="${esc(filtroU)}">
@@ -377,11 +378,10 @@ async function vAccesos(){
   document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const u=lista.find(x=>x.id===b.dataset.cp);navigator.clipboard.writeText(msgAcceso(u.nombre,u.usuario,CLAVES[u.id].clave)).then(()=>{toast('Mensaje copiado');marcar(u.id);setTimeout(vAccesos,600)},()=>toast('No se pudo copiar'))});
 }
 function bloquePermisos(u){
-  return APPS.filter(a=>!a.todos||a.conPermiso).map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const conG=false; /* los grupos no se usan en ninguna app */
-    return `<div class="perm" data-app="${a.id}"><div class="fila"><label><input type="checkbox" class="pOn" ${p?'checked':''}> ${a.ic} ${esc(a.nom)}</label></div>
-     <div class="fila pOpc" style="margin-top:8px;${p?'':'display:none'}"><select class="pRol" style="width:auto">${ROLES[a.id].map(r=>`<option value="${r[0]}" ${p&&p.rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>
-     ${conG?`<select class="pGr" style="width:auto">${GRUPOS.map(g=>`<option value="${g[0]}" ${p&&(p.grupo||'')===g[0]?'selected':''}>${g[1]}</option>`).join('')}</select>`:''}</div></div>`}).join('')}
-function leerPermisos(m){return [...m.querySelectorAll('.perm')].filter(d=>d.querySelector('.pOn').checked).map(d=>({app:d.dataset.app,rol:d.querySelector('.pRol').value,grupo:d.querySelector('.pGr')?.value||null}))}
+  return APPS.filter(a=>ROLES[a.id]).map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const def=!!a.todos;const on=!!p||def;const rol=p?p.rol:'';
+    return `<div class="perm" data-app="${a.id}"><div class="fila"><label><input type="checkbox" class="pOn" ${on?'checked':''} ${def?'disabled title="La ven todos"':''}> ${a.ic} ${esc(a.nom)}</label>${def?'<span class="sub" style="margin-left:8px">la ven todos</span>':''}</div>
+     <div class="fila pOpc" style="margin-top:8px;${on?'':'display:none'}"><select class="pRol" style="width:auto" ${ROLES[a.id].length<2?'disabled':''}>${ROLES[a.id].map(r=>`<option value="${r[0]}" ${rol===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select></div></div>`}).join('')}
+function leerPermisos(m){return [...m.querySelectorAll('.perm')].filter(d=>d.querySelector('.pOn').checked&&d.querySelector('.pRol').value).map(d=>({app:d.dataset.app,rol:d.querySelector('.pRol').value,grupo:null}))}
 async function guardarPermisos(uid,ps){
   let r=await sb.from('permisos').delete().eq('user_id',uid);if(r.error)throw r.error;
   if(ps.length){r=await sb.from('permisos').insert(ps.map(p=>({...p,user_id:uid})));if(r.error)throw r.error}}
@@ -392,7 +392,7 @@ function editarUsuario(u){
    <label>Nombre y apellido</label><input id="eN" value="${esc(u?u.nombre:'')}" style="text-transform:uppercase">
    <div class="fila" style="gap:10px"><div style="flex:1"><label>Categoría</label><select id="eCat">${[['anciano','Anciano'],['sm','Siervo ministerial'],['pub','Publicador']].map(c=>`<option value="${c[0]}" ${(u?u.categoria:'pub')===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select></div>
      <div style="flex:1"><label>Cargo (opcional)</label><input id="eCar" value="${esc(u&&u.cargo||'')}" placeholder="ej. Secretario"></div></div>
-   ${u&&u.es_super?'<div class="aviso">Es superusuario: ve y administra todo.</div>':`<label>¿A qué más puede entrar? <span class="sub">(Agenda, Programa y Predicación telefónica las ven todos como publicador aunque no estén tildadas; tildalas solo para dar más permisos)</span></label>${bloquePermisos(u)}`}
+   ${u&&u.es_super?'<div class="aviso">Es superusuario: ve y administra todo.</div>':`<label>¿A qué más puede entrar? <span class="sub">(Agenda, Programa y Predicación telefónica las ven todos como publicador)</span></label>${bloquePermisos(u)}`}
    ${u&&u.id!==yoId?`<div class="fila" style="margin-top:16px"><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="eAct" style="width:auto" ${u.activo?'checked':''}> Activo (si lo destildás no puede ingresar)</label></div>${u.baja_auto&&!u.activo?'<div class="sub">Se dio de baja sola porque en Gestión figura inactivo. Vuelve sola si en Gestión vuelve a estar activo.</div>':''}`:''}
    <div class="error" id="eErr"></div>
    <div class="acciones" style="justify-content:space-between;flex-wrap:wrap">
