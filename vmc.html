@@ -125,6 +125,10 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .ayudaW:hover .ayuda{display:block}
 .ayudaM{background:var(--card2);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin-top:6px}
 @media(pointer:coarse){.ayudaW:hover .ayuda{display:none}}
+.modal.ancha{width:min(1000px,96vw);max-height:92vh;overflow:auto;resize:both;min-width:min(420px,96vw)}
+h2.mover{cursor:move;user-select:none}
+.tag.ok{background:var(--gbg);color:var(--gtx)}
+.s89f.ok{opacity:.7}
 .parte{padding:10px 13px;margin-bottom:7px}.pt{margin-bottom:7px;font-size:14.5px}
 .salas{display:grid;grid-template-columns:1fr 1fr;gap:12px}.salas>.sala:only-child{grid-column:1/-1;max-width:420px}
 .sl{font-size:11.5px;font-weight:700;color:var(--sub);text-transform:uppercase;margin-bottom:3px}
@@ -195,7 +199,8 @@ async function iniciar(){
 }
 // ---------- Nombres de uso (compartido por las apps del portal) ----------
 // Gestión guarda "APELLIDO(S) NOMBRE(S)"; acá se usa el nombre con que lo conocen en la congregación.
-let NOMBRES=null;
+// nombres_uso: lo que ya se revisó (queda recordado). nombres_extra: personas que no están en Gestión.
+let NOMBRES=null,EXTRA=[];
 const _tc=s=>String(s||'').toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
 function usoPorDefecto(c){
   const t=_tc(c).split(/\s+/).filter(Boolean);if(!t.length)return '';
@@ -206,44 +211,82 @@ function usoPorDefecto(c){
 }
 async function cargarNombres(forzar){
   if(NOMBRES&&!forzar)return NOMBRES;
-  try{const {data}=await sb.rpc('nombres_portal');NOMBRES=(data||[]).map(x=>({...x,def:usoPorDefecto(x.completo),nombre:x.uso||usoPorDefecto(x.completo)}))
-    .sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'))}catch(e){NOMBRES=[]}
+  try{const [r,e]=await Promise.all([sb.rpc('nombres_portal'),sb.from('nombres_extra').select('*').order('nombre')]);
+    NOMBRES=(r.data||[]).map(x=>({...x,def:usoPorDefecto(x.completo),nombre:x.uso||usoPorDefecto(x.completo)})).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+    EXTRA=e.data||[]}catch(e){NOMBRES=[];EXTRA=[]}
   return NOMBRES;
+}
+const esConocido=v=>{const k=norm(v);return (NOMBRES||[]).some(n=>norm(n.nombre)===k)||EXTRA.some(n=>norm(n.nombre)===k)};
+async function agregarExtra(v){
+  v=String(v||'').trim();if(!v)return false;if(esConocido(v)){toast('Ya está en la lista');return false}
+  const {data,error}=await sb.from('nombres_extra').insert({nombre:v,por:yoNombre()}).select().maybeSingle();
+  if(error){toast('Error: '+error.message);return false}
+  EXTRA.push(data||{id:Date.now(),nombre:v});EXTRA.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Agregado a la lista: '+v);return true;
 }
 const _respCorta=r=>/anciano/i.test(r)?'Anciano':/minist/i.test(r)?'S. Ministerial':'';
 function datalistNombres(id,extra){
   const vistos=new Set(),ops=[];
   for(const n of (NOMBRES||[])){if(vistos.has(n.nombre))continue;vistos.add(n.nombre);ops.push(`<option value="${esc(n.nombre)}" label="${esc([_respCorta(n.resp),extra?extra(n.nombre):''].filter(Boolean).join(' · '))}">`)}
+  for(const n of EXTRA){if(vistos.has(n.nombre))continue;vistos.add(n.nombre);ops.push(`<option value="${esc(n.nombre)}" label="No está en Gestión">`)}
   return `<datalist id="${id}">${ops.join('')}</datalist>`;
 }
-// Ventana para elegir cómo se conoce a alguien (se recuerda para todas las apps)
+// Ventana más ancha, que se puede mover (arrastrando el título) y agrandar (desde la esquina)
+function ventanaAncha(){
+  const m=document.querySelector('#capa .modal');if(!m)return;m.classList.add('ancha');
+  const h=m.querySelector('h2');if(!h)return;h.classList.add('mover');h.title='Arrastrá para mover la ventana';
+  let x0,y0,dx=0,dy=0;
+  h.onpointerdown=e=>{if(e.button)return;x0=e.clientX-dx;y0=e.clientY-dy;h.setPointerCapture(e.pointerId);
+    h.onpointermove=ev=>{dx=ev.clientX-x0;dy=ev.clientY-y0;m.style.transform=`translate(${dx}px,${dy}px)`};
+    h.onpointerup=()=>{h.onpointermove=null}};
+}
+// Ventana para elegir cómo se conoce a cada uno (se recuerda para todas las aplicaciones)
 function ajustarNombres(alTerminar){
+  let vista='pend';
   modal(`<h2>👤 Cómo se conoce a cada hermano</h2>
-    <div class="sub">En Gestión figuran con el nombre completo. Elegí el nombre y el apellido con que lo conocen; queda guardado para todas las aplicaciones del portal.</div>
-    <input id="anB" placeholder="🔎 Buscar por nombre o apellido…" style="margin-top:10px">
+    <div class="sub">En Gestión figuran con el nombre completo. Revisá cada uno: si el nombre propuesto está bien tocá <b>✓ Está bien</b>; si no, tocalo y elegí el nombre y apellido con que lo conocen. Lo revisado queda guardado para todas las aplicaciones y deja de aparecer acá.</div>
+    <div class="chips" id="anTab" style="margin-top:10px"></div>
+    <input id="anB" placeholder="🔎 Buscar por nombre o apellido (busca en todos)…" style="margin-top:8px">
     <div id="anL" style="max-height:52vh;overflow:auto;margin-top:8px"></div>
     <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
+  ventanaAncha();
+  const guardarUso=async(n,v)=>{const {error}=await sb.from('nombres_uso').upsert({pub_id:n.id,uso:v,completo:n.completo,actualizado:new Date().toISOString(),por:yoNombre()},{onConflict:'pub_id'});
+    if(error){toast('Error: '+error.message);return false}n.uso=v;n.nombre=v;alTerminar&&alTerminar();return true};
   const pintarL=()=>{
+    const pend=(NOMBRES||[]).filter(n=>!n.uso),rev=(NOMBRES||[]).filter(n=>n.uso);
+    $('#anTab').innerHTML=[['pend',`Faltan revisar (${pend.length})`],['rev',`Ya revisados (${rev.length})`],['extra',`No están en Gestión (${EXTRA.length})`]]
+      .map(([k,t])=>`<button class="btn s ${vista===k?'p':''}" data-v="${k}">${t}</button>`).join(' ');
+    document.querySelectorAll('#anTab [data-v]').forEach(b=>b.onclick=()=>{vista=b.dataset.v;$('#anB').value='';pintarL()});
     const q=norm($('#anB').value.trim());
-    const l=(NOMBRES||[]).filter(n=>!q||norm(n.completo+' '+n.nombre).includes(q)).slice(0,60);
-    $('#anL').innerHTML=l.map(n=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;cursor:pointer" data-id="${n.id}"><b>${esc(n.nombre)}</b>${n.uso?' <span class="tag">ajustado</span>':''}<div class="sub">${esc(_tc(n.completo))}</div></div>`).join('')||'<div class="sub">Sin resultados</div>';
-    document.querySelectorAll('#anL [data-id]').forEach(d=>d.onclick=()=>elegir(NOMBRES.find(n=>n.id==d.dataset.id)));
+    if(vista==='extra'&&!q){
+      $('#anL').innerHTML=`<div class="sub" style="margin-bottom:8px">Personas que todavía no son publicadores (por ejemplo, estudiantes de la escuela). Solo se usan en el portal.</div>
+        <div class="fila" style="margin-bottom:8px"><div><input id="exN" placeholder="Nombre y apellido"></div><div style="flex:0 0 auto"><button class="btn p" id="exOk">+ Agregar</button></div></div>`+
+        (EXTRA.map(n=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px"><b style="flex:1">${esc(n.nombre)}</b><button class="btn s d" data-del="${n.id}">Quitar</button></div>`).join('')||'<div class="sub">Todavía no agregaste a nadie.</div>');
+      $('#exOk').onclick=async()=>{if(await agregarExtra($('#exN').value))pintarL()};$('#exN').onkeydown=e=>{if(e.key==='Enter')$('#exOk').click()};
+      document.querySelectorAll('#anL [data-del]').forEach(b=>confirmarBorrar(b,async()=>{const {error}=await sb.from('nombres_extra').delete().eq('id',b.dataset.del);if(error)return toast('Error: '+error.message);EXTRA=EXTRA.filter(x=>x.id!=b.dataset.del);pintarL()}));
+      return}
+    const base=q?(NOMBRES||[]):(vista==='pend'?pend:rev);
+    const l=base.filter(n=>!q||norm(n.completo+' '+n.nombre).includes(q)).slice(0,80);
+    $('#anL').innerHTML=l.map(n=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px">
+        <div style="flex:1;cursor:pointer" data-id="${n.id}"><b>${esc(n.nombre)}</b>${n.uso?' <span class="tag ok">✓ revisado</span>':''}<div class="sub">${esc(_tc(n.completo))}</div></div>
+        ${n.uso?'':`<button class="btn s p" data-ok="${n.id}">✓ Está bien</button>`}<button class="btn s" data-ed="${n.id}">Cambiar</button></div>`).join('')
+      ||`<div class="sub">${vista==='pend'&&!q?'🎉 No queda nadie por revisar.':'Sin resultados'}</div>`;
+    document.querySelectorAll('#anL [data-id],#anL [data-ed]').forEach(d=>d.onclick=()=>elegir(NOMBRES.find(n=>n.id==(d.dataset.id||d.dataset.ed))));
+    document.querySelectorAll('#anL [data-ok]').forEach(b=>b.onclick=async()=>{const n=NOMBRES.find(x=>x.id==b.dataset.ok);if(await guardarUso(n,n.nombre)){toast('✓ '+n.nombre);pintarL()}});
   };
   const elegir=n=>{
     const t=_tc(n.completo).split(/\s+/).filter(x=>x&&x.toLowerCase()!=='de');
-    let [nom,ape]=n.nombre.split(' ');
+    let [nom,...ap]=n.nombre.split(' ');let ape=ap.join(' ');
     const chips=(grp,sel)=>t.map(x=>`<button class="btn s ${x===sel?'p':''}" data-g="${grp}" data-v="${esc(x)}">${esc(x)}</button>`).join(' ');
-    const ver=()=>{$('#anE').innerHTML=`<div class="sub">${esc(_tc(n.completo))}</div>
+    const ver=()=>{$('#anE').innerHTML=`<div style="display:flex;align-items:center"><b style="flex:1">${esc(_tc(n.completo))}</b><button class="btn s" id="anX">✕</button></div>
       <label>Nombre</label><div class="chips">${chips('n',nom)}</div><label>Apellido</label><div class="chips">${chips('a',ape)}</div>
       <label>Así va a aparecer</label><input id="anV" value="${esc(nom+' '+ape)}">
-      <div class="pie"><button class="btn" id="anDef">Volver al de siempre (${esc(n.def)})</button><button class="btn p" id="anOk">Guardar</button></div>`;
+      <div class="pie">${n.uso?`<button class="btn izq" id="anDef">Volver a revisar (${esc(n.def)})</button>`:''}<button class="btn p" id="anOk">Guardar</button></div>`;
       document.querySelectorAll('#anE [data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g==='n')nom=b.dataset.v;else ape=b.dataset.v;ver()});
-      $('#anOk').onclick=async()=>{const v=$('#anV').value.trim();if(!v)return;
-        const {error}=await sb.from('nombres_uso').upsert({pub_id:n.id,uso:v,completo:n.completo,actualizado:new Date().toISOString(),por:yoNombre()});
-        if(error)return toast('Error: '+error.message);n.uso=v;n.nombre=v;toast('Guardado: '+v);$('#anE').innerHTML='';pintarL();alTerminar&&alTerminar()};
-      $('#anDef').onclick=async()=>{await sb.from('nombres_uso').delete().eq('pub_id',n.id);n.uso=null;n.nombre=n.def;toast('Vuelve a '+n.def);$('#anE').innerHTML='';pintarL();alTerminar&&alTerminar()};
+      $('#anX').onclick=()=>$('#anE').remove();
+      $('#anOk').onclick=async()=>{const v=$('#anV').value.trim();if(!v)return;if(await guardarUso(n,v)){toast('Guardado: '+v);$('#anE').remove();pintarL()}};
+      if($('#anDef'))$('#anDef').onclick=async()=>{await sb.from('nombres_uso').delete().eq('pub_id',n.id);n.uso=null;n.nombre=n.def;toast('Vuelve a “Faltan revisar”');$('#anE').remove();pintarL();alTerminar&&alTerminar()};
     };
-    if(!$('#anE'))$('#anL').insertAdjacentHTML('beforebegin','<div id="anE" class="card" style="padding:10px 12px;margin-top:8px"></div>');
+    if(!$('#anE'))$('#anL').insertAdjacentHTML('beforebegin','<div id="anE" class="card" style="padding:10px 12px;margin-top:8px;border-color:var(--azul)"></div>');
     ver();
   };
   $('#anB').oninput=pintarL;pintarL();
@@ -294,14 +337,14 @@ function pintar(){
   const lh=lunes(hoyISO());
   let lista=S.slice();if(filtroS==='prox')lista=lista.filter(s=>s.semana>=masDias(lh,-7));
   let html=`<div class="barra"><select id="fS" style="width:auto"><option value="prox">Próximas semanas</option><option value="todo">Todas</option></select>
-    <span class="esp"></span><button class="btn" id="bNom">👤 Nombres</button><button class="btn" id="bS89">🖨 S-89 del mes</button><span class="ayudaW"><button class="btn p" id="bPeg">📋 Pegar semanas</button><span class="ayuda">${AYUDA_PEGAR}</span></span></div>
+    <span class="esp"></span><button class="btn" id="bNom">👤 Nombres</button><button class="btn" id="bS89">🖨 Imprimir S-89 del mes</button><button class="btn" id="bS89i">📲 S-89 del mes (uno por persona)</button><span class="ayudaW"><button class="btn p" id="bPeg">📋 Pegar semanas</button><span class="ayuda">${AYUDA_PEGAR}</span></span></div>
     <div class="semanas">${lista.map(s=>{const e=estadoReunion(s.semana),n=asignaciones(s).length,rp=repetidos(s).length;
       return `<button class="sv ${s.semana===SEL?'on':''} ${s.semana===lh?'hoy':''}" data-s="${s.semana}"><b>${fD(s.semana).getDate()} ${MESES[fD(s.semana).getMonth()].slice(0,3)}</b><span>${e.cancelada?'Sin reunión':(n?n+' asignados':'Sin asignar')}${rp?' · ⚠':''}</span></button>`}).join('')}</div>
     <div id="det"></div>`;
   $('#vista').innerHTML=html;
   $('#fS').value=filtroS;$('#fS').onchange=e=>{filtroS=e.target.value;pintar()};
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SEL=b.dataset.s;pintar()});
-  $('#bPeg').onclick=pegar;$('#bNom').onclick=()=>ajustarNombres(()=>{});$('#bS89').onclick=s89Mes;
+  $('#bPeg').onclick=pegar;$('#bNom').onclick=()=>ajustarNombres(()=>{});$('#bS89').onclick=()=>s89Mes(false);$('#bS89i').onclick=()=>s89Mes(true);
   const on=document.querySelector('.sv.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
   detalle();
 }
@@ -313,7 +356,7 @@ function detalle(){
       <div class="sub">${[s.lectura,s.canciones&&s.canciones.length?'Canciones '+s.canciones.join(', '):'','Reunión: '+fLarga(f)].filter(Boolean).map(esc).join(' · ')}</div>
       ${e.cancelada?`<div class="av r" style="margin-top:6px">No hay reunión esta semana${e.motivo?': '+esc(e.motivo):''}</div>`:e.motivo?`<div class="av a" style="margin-top:6px">${esc(e.motivo)}</div>`:''}
       ${rep.length?`<div class="av r" style="margin-top:6px">⚠ Repetidos: ${rep.map(xs=>`<b>${esc(xs[0].nombre)}</b> (${xs.map(x=>esc(x.et)).join(', ')})`).join(' · ')}</div>`:''}</div>
-      <div class="acc"><span id="est" class="sub"></span><button class="btn s" id="bEst">✏️ Partes</button><button class="btn s" id="bS89s">🖨 S-89 de la semana</button></div></div>
+      <div class="acc"><span id="est" class="sub"></span><button class="btn s" id="bEst">✏️ Partes</button><button class="btn s" id="bS89s">🖨 Imprimir S-89 de la semana</button><button class="btn s" id="bS89si">📲 S-89 de la semana (uno por persona)</button></div></div>
     <div class="card gen"><div class="g"><label>Presidente</label>${campo('presidente',a.presidente)}</div><div class="g"><label>Oración inicial</label>${campo('oracion_ini',a.oracion_ini)}</div>
       <div class="g"><label>Oración final</label>${campo('oracion_fin',a.oracion_fin)}</div>
       <div class="g"><label class="chk" style="margin:0 0 5px"><input type="checkbox" id="cAux" ${s.sala_aux?'checked':''}> Sala auxiliar · encargado</label>${s.sala_aux?campo('aux_encargado',a.aux_encargado,'Anciano a cargo'):''}</div></div>`;
@@ -335,13 +378,14 @@ function detalle(){
   $('#det').innerHTML=h;
   document.querySelectorAll('input.asg').forEach(i=>{i.oninput=()=>{fijar(s,i.dataset.k,i.value);programarGuardado(s)};i.onfocus=()=>mostrarUlt(i,s);i.onchange=()=>{mostrarUlt(i,s);detalleSuave(s)}});
   $('#cAux').onchange=e=>{s.sala_aux=e.target.checked;programarGuardado(s,true)};
-  $('#bEst').onclick=()=>editarPartes(s);$('#bS89s').onclick=()=>s89Lote(S89de([s]),'S-89 semana '+s.semana);
+  $('#bEst').onclick=()=>editarPartes(s);$('#bS89s').onclick=()=>s89Lote(S89de([s]),'S-89 semana '+s.semana);$('#bS89si').onclick=()=>s89Individual(S89de([s]),'Semana del '+rangoSemana(s.semana));
   document.querySelectorAll('.s89').forEach(b=>b.onclick=()=>{const it=S89de([s]).find(x=>x.p.n==b.dataset.p&&x.sala===b.dataset.sala);if(it)s89Uno(it)});
 }
 function detalleSuave(s){const y=scrollY;detalle();scrollTo(0,y)}
 function mostrarUlt(i,s){const d=document.querySelector(`[data-u="${i.dataset.k}"]`);if(!d)return;const v=i.value.trim();if(!v){d.textContent='';return}
-  const u=ultimaVez(v,s.semana);const conocido=(NOMBRES||[]).some(n=>norm(n.nombre)===norm(v));
-  d.innerHTML=(u?`Última: ${fCorta(u.s)} · ${esc(u.et)}`:'Sin asignaciones anteriores')+(conocido||!NOMBRES||!NOMBRES.length?'':' · <span style="color:var(--atx)">no está en la lista de Gestión</span>')}
+  const u=ultimaVez(v,s.semana);const conocido=esConocido(v);
+  d.innerHTML=(u?`Última: ${fCorta(u.s)} · ${esc(u.et)}`:'Sin asignaciones anteriores')+(conocido||!NOMBRES||!NOMBRES.length?'':` · <span style="color:var(--atx)">no está en Gestión</span> <button class="btn s" data-agr>+ Agregar a la lista</button>`);
+  const ag=d.querySelector('[data-agr]');if(ag)ag.onmousedown=async e=>{e.preventDefault();if(await agregarExtra(v)){mostrarUlt(i,s);const dl=$('#dlN');if(dl)dl.outerHTML=datalistNombres('dlN')}}}
 function fijar(s,k,v){
   s.asign=s.asign||{};v=v.trim();
   if(!k.includes('.')){s.asign[k]=v;return}
@@ -356,7 +400,7 @@ function programarGuardado(s,repintar){
 function editarPartes(s){
   let ps=JSON.parse(JSON.stringify(s.partes||[]));
   const fila=(p,i)=>`<div class="card" style="padding:8px;margin-bottom:6px"><div class="fila"><div style="flex:0 0 54px"><input data-i="${i}" data-c="n" type="number" value="${p.n}"></div>
-    <div style="flex:0 0 130px"><select data-i="${i}" data-c="sec">${SECC.map(x=>`<option value="${x[0]}" ${x[0]===p.sec?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+    <div style="flex:0 0 215px"><select data-i="${i}" data-c="sec">${SECC.map(x=>`<option value="${x[0]}" ${x[0]===p.sec?'selected':''}>${x[1]}</option>`).join('')}</select></div>
     <div><input data-i="${i}" data-c="titulo" value="${esc(p.titulo)}"></div><div style="flex:0 0 64px"><input data-i="${i}" data-c="min" type="number" value="${p.min}"></div></div>
     <div class="fila" style="margin-top:6px"><div><select data-i="${i}" data-c="tipo">${TIPOS_P.map(t=>`<option value="${t[0]}" ${t[0]===p.tipo?'selected':''}>${t[1]}</option>`).join('')}</select></div>
     <div><input data-i="${i}" data-c="ref" value="${esc(p.ref||'')}" placeholder="Referencia / escenario"></div><div style="flex:0 0 40px"><button class="btn d s" data-q="${i}">✕</button></div></div></div>`;
@@ -368,7 +412,7 @@ function editarPartes(s){
     <div id="epL" style="margin-top:10px"></div><button class="btn s" id="epAdd">+ Parte</button>
     <label>Nota</label><input id="epNota" value="${esc(s.nota||'')}">
     <div class="pie"><button class="btn d izq" id="epDel">Borrar semana</button><button class="btn" data-x>Cancelar</button><button class="btn p" id="epOk">Guardar</button></div>`);
-  ver();
+  ventanaAncha();ver();
   $('#epAdd').onclick=()=>{ps.push({n:(ps.length?Math.max(...ps.map(p=>p.n)):0)+1,sec:'vida',titulo:'',min:5,ref:'',tipo:'vida'});ver()};
   $('#epOk').onclick=()=>{ps.sort((a,b)=>a.n-b.n);guardar(sb.from('vmc_semanas').update({partes:ps,lectura:$('#epLec').value.trim(),canciones:$('#epCan').value.split(/[^\d]+/).filter(Boolean).map(Number),nota:$('#epNota').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()}).eq('semana',s.semana))};
   confirmarBorrar($('#epDel'),()=>{SEL=null;guardar(sb.from('vmc_semanas').delete().eq('semana',s.semana),'Semana borrada')});
@@ -468,13 +512,13 @@ async function llenarS89(it){
   return doc;
 }
 function descargar(bytes,nombre){const b=new Blob([bytes],{type:'application/pdf'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return b}
-async function s89Uno(it){
-  try{toast('Armando S-89…');const doc=await llenarS89(it);const bytes=await doc.save();const nombre=`S-89 ${it.n} ${it.s.semana}.pdf`;
+async function s89Uno(it,silencioso){
+  try{if(!silencioso)toast('Armando S-89…');const doc=await llenarS89(it);const bytes=await doc.save();const nombre=`S-89 ${it.n} ${it.s.semana}.pdf`;
     const celular=matchMedia('(pointer:coarse)').matches;   // en el celular: compartir directo a WhatsApp
     const file=new File([bytes],nombre,{type:'application/pdf'});
     if(celular&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Asignación para la reunión'});return}catch(e){if(e.name==='AbortError')return}}
     descargar(bytes,nombre);
-    if(!celular)modal(`<h2>✓ S-89 descargado</h2><div class="sub" style="font-size:14.5px;line-height:1.5">Se guardó <b>${esc(nombre)}</b> en la carpeta <b>Descargas</b>.<br><br>
+    if(!celular&&!silencioso)modal(`<h2>✓ S-89 descargado</h2><div class="sub" style="font-size:14.5px;line-height:1.5">Se guardó <b>${esc(nombre)}</b> en la carpeta <b>Descargas</b>.<br><br>
       Para mandarlo por <b>WhatsApp Web</b>: abrí el chat de ${esc(it.n)}, tocá el <b>📎 clip</b> → <b>Documento</b> y elegí el archivo; o arrastrá el archivo desde la barra de descargas del navegador hasta el chat.</div>
       <div class="pie"><button class="btn p" data-x>Entendido</button></div>`)}catch(e){toast('No se pudo armar el S-89: '+(e.message||e))}
 }
@@ -487,12 +531,32 @@ async function s89Lote(items,titulo){
       pg.drawPage(emb,{x:40+col*270,y:841.89-60-(row+1)*340,width:241,height:320.3});i++}
     descargar(await out.save(),titulo+'.pdf');toast('Listo: '+items.length+' formularios (4 por hoja)')}catch(e){toast('No se pudo armar: '+(e.message||e))}
 }
-function s89Mes(){
-  const meses=[...new Set(S.map(s=>s.semana.slice(0,7)))];const act=hoyISO().slice(0,7);
-  modal(`<h2>🖨 Formularios S-89</h2><div class="sub">Se arman todos los S-89 de los estudiantes asignados, 4 por hoja, listos para imprimir.</div>
+function s89Mes(individual){
+  const meses=[...new Set(S.map(s=>fechaReunion(s.semana).slice(0,7)))];const act=hoyISO().slice(0,7);
+  modal(`<h2>${individual?'📲 S-89 del mes, uno por persona':'🖨 Imprimir S-89 del mes'}</h2><div class="sub">${individual?'Se arma un archivo PDF para cada estudiante, para mandarlo por WhatsApp.':'Se arman todos los S-89 de los estudiantes asignados, 4 por hoja, listos para imprimir.'}</div>
     <label>Mes</label><select id="smM">${meses.map(m=>`<option value="${m}" ${m===act?'selected':''}>${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>
-    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="smOk">Armar PDF</button></div>`);
-  $('#smOk').onclick=async()=>{await plantillaS89().catch(()=>{});const m=$('#smM').value;cerrar();s89Lote(S89de(S.filter(s=>fechaReunion(s.semana).startsWith(m))),'S-89 '+m)};
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="smOk">${individual?'Ver la lista':'Armar PDF'}</button></div>`);
+  $('#smOk').onclick=async()=>{const m=$('#smM').value,its=S89de(S.filter(s=>fechaReunion(s.semana).startsWith(m)));
+    if(individual)return s89Individual(its,MESES[+m.slice(5)-1]+' '+m.slice(0,4));
+    await plantillaS89().catch(()=>{});cerrar();s89Lote(its,'S-89 '+m)};
+}
+// un archivo por estudiante: lista para ir mandando uno por uno
+function s89Individual(items,titulo){
+  if(!items.length)return toast('No hay estudiantes asignados');
+  const cel=matchMedia('(pointer:coarse)').matches,hechos=new Set();
+  const fila=(it,i)=>`<div class="card s89f ${hechos.has(i)?'ok':''}" style="padding:8px 11px;margin-bottom:6px;display:flex;gap:10px;align-items:center">
+    <div style="flex:1"><b>${esc(it.n)}</b>${it.a?` <span class="sub">con ${esc(it.a)}</span>`:''}
+    <div class="sub">${fCorta(fechaReunion(it.s.semana))} · ${it.p.n}. ${esc(it.p.titulo)} · ${it.sala==='aux'?'Sala auxiliar':'Sala principal'}</div></div>
+    ${hechos.has(i)?'<span class="tag ok">✓ Listo</span>':''}<button class="btn s ${hechos.has(i)?'':'p'}" data-i="${i}">${cel?'📲 Enviar':'⬇ Descargar'}</button></div>`;
+  modal(`<h2>📲 S-89 uno por persona — ${esc(titulo)}</h2>
+    <div class="sub">${cel?'Tocá “Enviar” en cada uno y elegí WhatsApp.':'Cada botón descarga el PDF de esa persona. En WhatsApp Web, abrí su chat, tocá el 📎 clip → Documento y elegilo de la carpeta Descargas.'} Los que ya mandaste quedan marcados con ✓.</div>
+    <div id="s89L" style="margin-top:10px"></div>
+    <div class="pie">${cel?'':`<button class="btn izq" id="s89T">⬇ Descargar todos (${items.length} archivos)</button>`}<button class="btn" data-x>Cerrar</button></div>`);
+  ventanaAncha();
+  const ver=()=>{$('#s89L').innerHTML=items.map(fila).join('');document.querySelectorAll('#s89L [data-i]').forEach(b=>b.onclick=async()=>{b.disabled=true;await s89Uno(items[+b.dataset.i],true);hechos.add(+b.dataset.i);ver()})};ver();
+  if($('#s89T'))$('#s89T').onclick=async()=>{const b=$('#s89T');b.disabled=true;
+    for(let i=0;i<items.length;i++){b.textContent=`Descargando ${i+1} de ${items.length}…`;await s89Uno(items[i],true);hechos.add(i);await new Promise(r=>setTimeout(r,450))}
+    ver();b.textContent='✓ Descargados';toast('Si el navegador pregunta, permití “descargar varios archivos”')};
 }
 
 iniciar();
