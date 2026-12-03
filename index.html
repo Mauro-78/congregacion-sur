@@ -328,7 +328,7 @@ async function vUsuarios(){
 }
 // ---- alta masiva desde Gestión ----
 function sugerirUsuario(nombreUso,usados){
-  const t=nombreUso.split(/\s+/).filter(Boolean);const nom=sinAc(t[0]||''),ape=sinAc(t.slice(1).join(''))||nom;
+  const t=nombreUso.split(/\s+/).filter(Boolean);const nom=sinAc(t[0]||''),ape=sinAc(t.length>1?t[t.length-1]:'')||nom;
   const prue=[nom.slice(0,1)+ape,nom.slice(0,2)+ape,nom+ape];for(const p of prue)if(p.length>=3&&!usados.has(p))return p;
   for(let i=2;;i++){const p=nom.slice(0,1)+ape+i;if(!usados.has(p))return p}
 }
