@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestión de Publicadores · Congregación Sur</title>
+<link rel="icon" href="icono-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d47a1">
+<style>html,body{margin:0;height:100%;background:#0f1520;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}
+#msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#cfd8e6;font:16px system-ui,sans-serif;pointer-events:none}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head><body>
+<div id="msg">Abriendo Gestión de Publicadores…</div>
+<iframe id="app" title="Gestión de Publicadores" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+<script>
+// Gestión (Apps Script) se muestra adentro del portal: misma dirección que las demás apps y sin el cartel de Google.
+const GESTION='https://script.google.com/macros/s/AKfycbxkDXem92jCASMPX3wBhTZQ_Uw-tnhCPFYZjSjG7VJIYQW9wGCEGzwYaMM9nodwJYQe/exec';
+const sb=supabase.createClient('https://bdqctkzdysvkpqpfzbmx.supabase.co','sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4',{auth:{storageKey:'congsur-sesion',persistSession:true,autoRefreshToken:true}});
+(async()=>{
+  const {data}=await sb.auth.getSession();
+  if(!data.session){location.href='./';return}
+  const f=document.getElementById('app');f.onload=()=>{document.getElementById('msg').style.display='none'};f.src=GESTION;
+})();
+// Gestión pide la sesión del portal (solo el token de acceso, vence en 1 hora)
+window.addEventListener('message',async ev=>{
+  if(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(ev.origin))return;
+  if(!ev.data||ev.data.tipo!=='pedirSesion')return;
+  let top=null;try{top=ev.source.top}catch(e){return}
+  if(top!==window)return;
+  const {data}=await sb.auth.getSession();if(!data.session)return;
+  let tema='oscuro';try{tema=localStorage.getItem('congsur-tema')||'oscuro'}catch(e){}
+  ev.source.postMessage({tipo:'sesionPortal',tema,sesion:{access_token:data.session.access_token,expires_at:data.session.expires_at}},ev.origin);
+});
+</script>
+</body></html>
