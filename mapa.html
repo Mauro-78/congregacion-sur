@@ -108,9 +108,8 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
 
 
-html,body{height:100%}body{overflow:hidden;display:flex;flex-direction:column;height:100dvh;margin:0}
-body>header{flex:0 0 auto}
-#vista{position:relative;flex:1 1 auto;min-height:0;padding:0!important;margin:0!important;max-width:none!important;width:100%}
+body{overflow:hidden}
+#vista{position:fixed;left:0;right:0;bottom:0;top:var(--hdrH,64px);padding:0!important;margin:0!important;max-width:none!important;width:auto}
 #mapa{position:absolute;inset:0;background:#dde3ea}
 .barraM{position:absolute;top:10px;left:56px;right:10px;z-index:500;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
 .barraM>*{pointer-events:auto;box-shadow:0 2px 8px #0003}
@@ -285,8 +284,8 @@ function dondeEstoy(){
    e=>toast(e.code===1?'Tenés que permitir la ubicación para usar esto':'No se pudo obtener tu ubicación'),{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
 }
 
-function altoCab(){if(typeof MP!=='undefined'&&MP)MP.invalidateSize()}
-window.addEventListener('resize',altoCab);try{new ResizeObserver(altoCab).observe(document.querySelector('header'))}catch(e){}setTimeout(altoCab,800);
+function altoCab(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hdrH',Math.round(h.getBoundingClientRect().bottom)+'px');if(typeof MP!=='undefined'&&MP)MP.invalidateSize()}
+window.addEventListener('resize',altoCab);try{new ResizeObserver(altoCab).observe(document.querySelector('header'))}catch(e){}setTimeout(altoCab,0);setTimeout(altoCab,800);setTimeout(altoCab,2500);
 iniciar();
 </script>
 </body>
