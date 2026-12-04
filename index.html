@@ -311,7 +311,7 @@ async function cargarUsuarios(){
 async function vUsuarios(){
   $('#pMain').innerHTML='<p class="sub">Cargando…</p>';
   try{await cargarUsuarios()}catch(e){$('#pMain').innerHTML='<p class="error">'+esc(errEs(e.message))+'</p>';return}
-  const {data:fl}=await sb.rpc('admin_faltan_usuarios');const nFal=(fl||[]).length;
+  const [{data:fl},{data:sinU}]=await Promise.all([sb.rpc('admin_faltan_usuarios'),sb.rpc('admin_sin_usuario')]);const nFal=(fl||[]).length,nSin=(sinU||[]).length;
   const pend=lista.filter(u=>CLAVES[u.id]&&u.activo).length;
   const nomRol=(app,r)=>((ROLES[app]||[]).find(x=>x[0]===r)||(r==='ver'&&(APPS.find(x=>x.id===app)||{}).todos?['','Publicador']:[r,r]))[1];
   const fila=u=>`<tr data-q="${esc((u.usuario+' '+u.nombre).toLowerCase())}" class="${u.activo?'':'baja'}"><td><b>${esc(u.usuario)}</b>${u.es_super?' <span class="chip">super</span>':''}</td><td>${esc(u.nombre)}${u.cargo?` <span class="chip">${esc(u.cargo)}</span>`:''}</td>
@@ -319,11 +319,11 @@ async function vUsuarios(){
    <td>${u.activo?'':`<span class="chip off">${u.baja_auto?'Baja (inactivo en Gestión)':'Desactivado'}</span>`}${u.activo&&u.debe_cambiar_clave?'<span class="chip off">Todavía no entró</span>':''}${u.activo&&!u.debe_cambiar_clave?'<span class="sub">Activo</span>':''}</td>
    <td style="white-space:nowrap">${u.activo&&CLAVES[u.id]?`<button class="btn s" data-env="${u.id}" title="Mandar usuario y contraseña">📲</button>`:''}<button class="btn s" data-ed="${u.id}">Editar</button></td></tr>`;
   $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:14px;flex-wrap:wrap"><h2 style="flex:1;margin:0">Usuarios (${lista.filter(u=>u.activo).length} activos)</h2><input id="uBus" placeholder="Buscar…" style="width:180px" value="${esc(filtroU)}">
-    ${nFal?`<button class="btn p" id="uFal">👥 Crear usuarios que faltan (${nFal})</button>`:''}${pend?`<button class="btn p" id="uEnv">📲 Mandar accesos (${pend})</button>`:''}<button class="btn" id="uNuevo">＋ Usuario a mano</button></div>
+    ${nFal?`<button class="btn p" id="uFal">👥 Crear usuarios que faltan (${nFal})</button>`:''}${pend?`<button class="btn p" id="uEnv">📲 Mandar accesos (${pend})</button>`:''}${nSin?`<button class="btn" id="uSin">🚫 Sin usuario (${nSin})</button>`:''}<button class="btn" id="uNuevo">＋ Usuario a mano</button></div>
    ${CATS.map(([k,t])=>{const xs=lista.filter(u=>(u.categoria||'pub')===k).sort((a,b)=>(b.activo-a.activo)||a.nombre.localeCompare(b.nombre,'es'));
      return `<h3 class="catU">${t} <span class="sub">(${xs.filter(u=>u.activo).length})</span></h3><div class="panel" style="padding:8px 14px"><table><tr><th>Usuario</th><th>Nombre</th><th class="ocm">Permisos</th><th>Estado</th><th></th></tr>${xs.map(fila).join('')||'<tr><td colspan="5" class="sub">Nadie</td></tr>'}</table></div>`}).join('')}`;
   modoUsuarios(true);$('#uNuevo').onclick=()=>editarUsuario(null);
-  if($('#uFal'))$('#uFal').onclick=()=>vFaltan(fl);if($('#uEnv'))$('#uEnv').onclick=vAccesos;
+  if($('#uFal'))$('#uFal').onclick=()=>vFaltan(fl);if($('#uEnv'))$('#uEnv').onclick=vAccesos;if($('#uSin'))$('#uSin').onclick=vSinUsuario;
   const filtrar=()=>{const q=filtroU.toLowerCase();document.querySelectorAll('tr[data-q]').forEach(t=>t.style.display=t.dataset.q.includes(q)?'':'none')};
   $('#uBus').oninput=e=>{filtroU=e.target.value;filtrar()};filtrar();
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarUsuario(lista.find(u=>u.id===b.dataset.ed)));
@@ -340,12 +340,13 @@ function vFaltan(fl){
   const filas=(fl||[]).map(p=>{const n=p.uso||usoDef(p.completo);const u=sugerirUsuario(n,usados);usados.add(u);return {...p,nom:n,usr:u,ok:true}});
   const catN=k=>({anciano:'Anciano',sm:'Siervo ministerial',pub:'Publicador'})[k]||'Publicador';
   $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:10px"><button class="btn" id="fVolver">← Usuarios</button><h2 style="flex:1;margin:0">Crear usuarios desde Gestión</h2></div>
-   <div class="aviso" style="margin:0 0 12px">Son los publicadores activos de Gestión que todavía no tienen usuario. Revisá el usuario sugerido (podés cambiarlo) y destildá a quien no quieras crearle. Cada uno recibe una contraseña inicial fácil, como <b>sur4827</b>; la primera vez que entra elige la suya.</div>
-   <div class="panel" style="padding:8px 14px"><table><tr><th><input type="checkbox" id="fTodos" checked style="width:auto"></th><th>Nombre</th><th>Usuario</th><th class="ocm">Categoría</th><th class="ocm">Grupo</th></tr>
+   <div class="aviso" style="margin:0 0 12px">Son los publicadores activos de Gestión que todavía no tienen usuario. Revisá el usuario sugerido (podés cambiarlo) y destildá a quien no quieras crearle ahora, o tocá <b>🚫 No crearle</b> para que no vuelva a aparecer acá (queda en la lista <b>Sin usuario</b>). Cada uno recibe una contraseña inicial fácil, como <b>sur4827</b>; la primera vez que entra elige la suya.</div>
+   <div class="panel" style="padding:8px 14px"><table><tr><th><input type="checkbox" id="fTodos" checked style="width:auto"></th><th>Nombre</th><th>Usuario</th><th class="ocm">Categoría</th><th class="ocm">Grupo</th><th></th></tr>
    ${filas.map((p,i)=>`<tr><td><input type="checkbox" class="fOk" data-i="${i}" checked style="width:auto"></td><td><b>${esc(p.nom)}</b><div class="sub">${esc(tcN(p.completo))}</div></td>
-     <td><input class="fUsr" data-i="${i}" value="${esc(p.usr)}" style="width:150px" autocapitalize="none"></td><td class="ocm">${esc(catN(p.resp))}</td><td class="ocm">${p.grupo?'Grupo '+p.grupo:''}</td></tr>`).join('')}</table></div>
+     <td><input class="fUsr" data-i="${i}" value="${esc(p.usr)}" style="width:150px" autocapitalize="none"></td><td class="ocm">${esc(catN(p.resp))}</td><td class="ocm">${p.grupo?'Grupo '+p.grupo:''}</td><td><button class="btn s" data-nc="${i}" title="No crearle usuario por ahora">🚫 No crearle</button></td></tr>`).join('')}</table></div>
    <div class="error" id="fErr"></div><div class="acciones"><button class="btn p" id="fCrear">Crear ${filas.length} usuarios</button></div>`;
   $('#fVolver').onclick=vUsuarios;
+  document.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>{const p=filas[+b.dataset.nc];pedirMotivo(`No crearle usuario a ${p.nom}`,'Queda en Gestión como siempre. No va a aparecer más en "Crear usuarios que faltan"; si más adelante querés crearle uno, está en la lista <b>Sin usuario</b>.','No crearle',async m=>{const {error}=await sb.rpc('admin_no_crear',{p_pub:p.id,p_motivo:m});if(error)return errEs(error.message);toast('Listo: '+p.nom+' sin usuario');const {data}=await sb.rpc('admin_faltan_usuarios');if((data||[]).length)vFaltan(data);else vUsuarios()})});
   const cuenta=()=>{const n=[...document.querySelectorAll('.fOk')].filter(c=>c.checked).length;$('#fCrear').textContent=`Crear ${n} usuario${n===1?'':'s'}`;$('#fCrear').disabled=!n};
   $('#fTodos').onchange=e=>{document.querySelectorAll('.fOk').forEach(c=>c.checked=e.target.checked);cuenta()};
   document.querySelectorAll('.fOk').forEach(c=>c.onchange=cuenta);
@@ -370,14 +371,43 @@ async function vAccesos(){
     return `<div class="acc ${c.enviada?'env':''}"><div style="flex:1;min-width:200px"><b>${esc(tcN(u.nombre))}</b> ${c.enviada?'<span class="chip">✓ enviado</span>':''}
       <div class="sub">Usuario <b>${esc(u.usuario)}</b> · Contraseña <b class="mono">${esc(c.clave)}</b>${n?' · 📱 '+esc(fmtWA(n)):' · <span style="color:#e0a400">sin celular en Gestión</span>'}</div></div>
       <a class="btn p s" target="_blank" rel="noopener" data-wa="${u.id}" href="https://wa.me/${n}?text=${encodeURIComponent(msgAcceso(u.nombre,u.usuario,c.clave))}">📲 WhatsApp</a>
-      <button class="btn s" data-cp="${u.id}">📋 Copiar</button></div>`};
+      <button class="btn s" data-cp="${u.id}">📋 Copiar</button>${u.debe_cambiar_clave?`<button class="btn s" data-qu="${u.id}" title="Quitarle el usuario (sigue en Gestión)">🗑 Quitar usuario</button>`:''}</div>`};
   $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:10px"><button class="btn" id="aVolver">← Usuarios</button><h2 style="flex:1;margin:0">Mandar accesos (${xs.length})</h2></div>
-   <div class="aviso" style="margin:0 0 12px">Tocá <b>📲 WhatsApp</b> para abrir el chat con el mensaje ya escrito (usuario, contraseña y el enlace al portal) y solo tocás enviar. Si no tiene celular cargado, se abre WhatsApp para que elijas el contacto. Los que ya mandaste quedan abajo marcados. Cuando la persona entra y elige su contraseña, desaparece de esta lista.</div>
+   <div class="aviso" style="margin:0 0 12px">Tocá <b>📲 WhatsApp</b> para abrir el chat con el mensaje ya escrito (usuario, contraseña y el enlace al portal) y solo tocás enviar. Si no tiene celular cargado, se abre WhatsApp para que elijas el contacto. Los que ya mandaste quedan abajo marcados. Cuando la persona entra y elige su contraseña, desaparece de esta lista. Si todavía no entró y decidís no darle acceso (por ejemplo, un menor sin autorización de los padres), tocá <b>🗑 Quitar usuario</b>.</div>
    <div id="aL">${xs.map(fila).join('')||'<p class="sub">No hay accesos pendientes.</p>'}</div>`;
   $('#aVolver').onclick=vUsuarios;
+  document.querySelectorAll('[data-qu]').forEach(b=>b.onclick=()=>{const u=lista.find(x=>x.id===b.dataset.qu);pedirMotivo(`Quitarle el usuario a ${tcN(u.nombre)}`,`Se borra el usuario <b>${esc(u.usuario)}</b> y su contraseña inicial: si ya le mandaste el mensaje, no le va a funcionar. En Gestión no cambia nada. Pasa a la lista <b>Sin usuario</b>, desde donde se lo podés volver a crear.`,'🗑 Quitar usuario',async m=>{const {error}=await sb.rpc('admin_quitar_sin_entrar',{p_user:u.id,p_motivo:m});if(error)return errEs(error.message);toast('Se quitó el usuario de '+tcN(u.nombre));vAccesos()},true)});
   const marcar=async id=>{if(CLAVES[id].enviada)return;const t=new Date().toISOString();CLAVES[id].enviada=t;await sb.from('claves_provisorias').update({enviada:t}).eq('user_id',id)};
   document.querySelectorAll('[data-wa]').forEach(a=>a.addEventListener('click',()=>{marcar(a.dataset.wa);setTimeout(vAccesos,800)}));
   document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const u=lista.find(x=>x.id===b.dataset.cp);navigator.clipboard.writeText(msgAcceso(u.nombre,u.usuario,CLAVES[u.id].clave)).then(()=>{toast('Mensaje copiado');marcar(u.id);setTimeout(vAccesos,600)},()=>toast('No se pudo copiar'))});
+}
+// ---- motivo (no crear / quitar) ----
+const MOTIVOS=['Menor: falta autorización de los padres','Persona mayor: depende de otros','No usa celular'];
+function pedirMotivo(titulo,texto,boton,fn,peligro){
+  modal(`<h2>${esc(titulo)}</h2><p class="sub">${texto}</p><label>Motivo (opcional, solo lo ves vos)</label>
+   <div class="fila" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">${MOTIVOS.map(m=>`<button class="btn s" data-mo="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+   <input id="moT" maxlength="120" placeholder="Escribí o elegí un motivo"><div class="error" id="moErr"></div>
+   <div class="acciones"><button class="btn" id="moNo">Cancelar</button><button class="btn ${peligro?'d':'p'}" id="moSi">${boton}</button></div>`);
+  document.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{$('#moT').value=b.dataset.mo});
+  $('#moNo').onclick=cerrarModal;
+  $('#moSi').onclick=async()=>{const b=$('#moSi');b.disabled=true;const e=await fn($('#moT').value.trim());if(e){$('#moErr').textContent=e;b.disabled=false}else cerrarModal()};
+}
+// ---- publicadores activos de Gestión sin usuario ----
+async function vSinUsuario(){
+  $('#pMain').innerHTML='<p class="sub">Cargando…</p>';
+  const {data,error}=await sb.rpc('admin_sin_usuario');if(error){$('#pMain').innerHTML='<p class="error">'+esc(errEs(error.message))+'</p>';return}
+  const xs=(data||[]).sort((a,b)=>(b.marcado-a.marcado)||a.completo.localeCompare(b.completo,'es'));
+  const fecha=t=>t?new Date(t).toLocaleDateString('es-AR'):'';
+  $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:10px"><button class="btn" id="sVolver">← Usuarios</button><h2 style="flex:1;margin:0">Activos en Gestión sin usuario (${xs.length})</h2></div>
+   <div class="aviso" style="margin:0 0 12px">Son los publicadores activos de Gestión que no tienen usuario en el portal. Los que marcaste para <b>no crearles</b> usuario (o a los que se lo quitaste) quedan arriba con el motivo. Si más adelante querés darle acceso a alguien, tocá <b>Crearle usuario</b>: pasa a "Crear usuarios que faltan".</div>
+   <div id="sL">${xs.map(p=>`<div class="acc"><div style="flex:1;min-width:200px"><b>${esc(p.uso||usoDef(p.completo))}</b> ${p.marcado?'<span class="chip off">No crearle</span>':'<span class="chip suave">Falta crear</span>'}
+      <div class="sub">${esc(tcN(p.completo))}${p.grupo?' · Grupo '+p.grupo:''}${p.servicio?' · '+esc(p.servicio):''}${p.marcado?' · desde '+fecha(p.creado)+(p.motivo?' · <i>'+esc(p.motivo)+'</i>':''):''}</div></div>
+      ${p.marcado?`<button class="btn p s" data-sc="${p.id}">＋ Crearle usuario</button>`:`<button class="btn s" data-nc2="${p.id}">🚫 No crearle</button>`}</div>`).join('')||'<p class="sub">Todos los activos de Gestión tienen usuario.</p>'}</div>`;
+  $('#sVolver').onclick=vUsuarios;
+  document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await sb.rpc('admin_si_crear',{p_pub:+b.dataset.sc});if(error){b.disabled=false;return toast(errEs(error.message))}
+    const {data:fl}=await sb.rpc('admin_faltan_usuarios');toast('Ahora está en "Crear usuarios que faltan"');vFaltan(fl)});
+  document.querySelectorAll('[data-nc2]').forEach(b=>b.onclick=()=>{const p=xs.find(x=>x.id===+b.dataset.nc2);const n=p.uso||usoDef(p.completo);
+    pedirMotivo(`No crearle usuario a ${n}`,'Queda en Gestión como siempre. No va a aparecer más en "Crear usuarios que faltan".','No crearle',async m=>{const {error}=await sb.rpc('admin_no_crear',{p_pub:p.id,p_motivo:m});if(error)return errEs(error.message);toast('Listo');vSinUsuario()})});
 }
 function bloquePermisos(u){
   return APPS.filter(a=>ROLES[a.id]).map(a=>{const ps=u?u.perm.filter(p=>p.app===a.id):[];const p=ps[0];const def=!!a.todos;const on=!!p||def;const rol=p?p.rol:'';
