@@ -108,8 +108,9 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
 
 
-body{overflow:hidden}
-#vista{position:fixed;left:0;right:0;bottom:0;top:var(--hdrH,58px);padding:0!important;margin:0!important;max-width:none!important}
+html,body{height:100%}body{overflow:hidden;display:flex;flex-direction:column;height:100dvh;margin:0}
+body>header{flex:0 0 auto}
+#vista{position:relative;flex:1 1 auto;min-height:0;padding:0!important;margin:0!important;max-width:none!important;width:100%}
 #mapa{position:absolute;inset:0;background:#dde3ea}
 .barraM{position:absolute;top:10px;left:56px;right:10px;z-index:500;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
 .barraM>*{pointer-events:auto;box-shadow:0 2px 8px #0003}
@@ -121,7 +122,7 @@ body{overflow:hidden}
 .infoM.on{display:flex}.xI{border:0;background:var(--card2);color:var(--txt);border-radius:50%;width:28px;height:28px;cursor:pointer;margin-left:6px}
 .nT span{display:inline-block;transform:translate(-50%,-50%);background:#fff;color:#111;font-weight:800;font-size:12px;border:2px solid;border-radius:8px;padding:0 5px;white-space:nowrap;box-shadow:0 1px 3px #0004}
 .leaflet-container{font:inherit}
-@media(max-width:640px){.barraM{left:52px}.busc input{width:110px}.barraM .btn{padding:8px 10px;font-size:13.5px}.lg{font-size:12px;padding:5px 8px}}
+@media(max-width:640px){.barraM{left:52px;flex-wrap:nowrap}.busc input{width:92px;padding:8px}.barraM .btn{padding:8px 11px;font-size:15px}.barraM .tx{display:none}.lg{font-size:12px;padding:5px 8px}}
 
 </style>
 <script>
@@ -229,10 +230,10 @@ function pintar(){
   const gs=MAPA.grupos.filter(g=>MAPA.territorios.some(t=>t.grupo===g.id));
   $('#vista').innerHTML=`<div id="mapa"></div>
    <div class="barraM">
-     <div class="busc"><input id="bT" inputmode="numeric" placeholder="Nº de territorio"><button class="btn p" id="bIr">Ver</button></div>
-     <button class="btn" id="bYo" title="Mostrar dónde estoy">📍 Dónde estoy</button>
-     ${gs.some(esMiGrupo)?'<button class="btn" id="bMi">⭐ Mi grupo</button>':''}
-     <button class="btn" id="bTodo">🔎 Todo</button>
+     <div class="busc"><input id="bT" inputmode="numeric" placeholder="Nº terr."><button class="btn p" id="bIr">Ver</button></div>
+     <button class="btn" id="bYo" title="Mostrar dónde estoy">📍<span class="tx"> Dónde estoy</span></button>
+     ${gs.some(esMiGrupo)?'<button class="btn" id="bMi" title="Mi grupo">⭐<span class="tx"> Mi grupo</span></button>':''}
+     <button class="btn" id="bTodo" title="Ver todo">🔎<span class="tx"> Todo</span></button>
    </div>
    <div class="leyenda" id="ley">${gs.map((g,i)=>`<button class="lg ${OCULTOS.has(g.id)?'off':''}" data-g="${esc(g.id)}"><i style="background:${esc(colorG(g,MAPA.grupos.indexOf(g)))}"></i>${esc(g.nombre)}${esMiGrupo(g)?' ⭐':''}</button>`).join('')}</div>
    <div class="infoM" id="info"></div>`;
@@ -281,8 +282,8 @@ function dondeEstoy(){
    e=>toast(e.code===1?'Tenés que permitir la ubicación para usar esto':'No se pudo obtener tu ubicación'),{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
 }
 
-function altoCab(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hdrH',h.offsetHeight+'px');if(typeof MP!=='undefined'&&MP)MP.invalidateSize()}
-window.addEventListener('resize',altoCab);setTimeout(altoCab,50);setTimeout(altoCab,800);
+function altoCab(){if(typeof MP!=='undefined'&&MP)MP.invalidateSize()}
+window.addEventListener('resize',altoCab);try{new ResizeObserver(altoCab).observe(document.querySelector('header'))}catch(e){}setTimeout(altoCab,800);
 iniciar();
 </script>
 </body>
