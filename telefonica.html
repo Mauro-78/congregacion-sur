@@ -424,7 +424,7 @@ function tarjetaCalle(c){
   const e=estado(NUMS[c.id]||[]);
   const prog=c.asignado_pub?`<div class="prog"><span>1º ${e.v1}/${e.t}</span><span>2º ${e.v2}/${e.t}</span>${e.ronda===3?'<span class="tag ok">✓ completa</span>':''}</div>`:'';
   return `<div class="card ct" data-id="${c.id}"><div style="flex:1"><b>${esc(c.nombre)}</b>${c.cong?' <span class="tag">congregación</span>':''}
-    <div class="sub">${e.t} teléfonos · ${c.asignado_pub?`👤 ${esc(c.asignado_nombre||nomPub(c.asignado_pub))} desde ${fechaC(c.asignado_desde)}`:(c.ultima_vez?`Última vez terminada: ${fechaC(c.ultima_vez)}`:'Nunca se trabajó')}</div>${prog}</div>
+    <div class="sub">${e.t} teléfonos · ${c.asignado_pub?`👤 ${esc(c.asignado_nombre||nomPub(c.asignado_pub))}${PUBS.some(p=>p.id===c.asignado_pub)?'':' <span class="tag">de otro grupo</span>'} desde ${fechaC(c.asignado_desde)}`:(c.ultima_vez?`Última vez terminada: ${fechaC(c.ultima_vez)}`:'Nunca se trabajó')}</div>${prog}</div>
     ${e.nl?`<span class="tag r" title="Pidieron no ser llamados">🚫 ${e.nl}</span>`:''}</div>`;
 }
 function pintarAdmin(){
@@ -478,12 +478,12 @@ function detalleCalle(c){
     ${c.asignado_pub?`<div class="card" style="padding:10px 12px;margin-top:10px"><b>👤 ${esc(c.asignado_nombre||nomPub(c.asignado_pub))}</b> desde ${fechaC(c.asignado_desde)}<div class="prog"><span>1º llamado: ${e.v1}/${e.t}</span><span>2º llamado: ${e.v2}/${e.t}</span>${e.ronda===3?'<span class="tag ok">✓ completa</span>':''}</div>
       <div class="acc2" style="margin-top:8px;flex-wrap:wrap"><button class="btn p" id="dTerm">✓ Terminada: limpiar y liberar</button><button class="btn" id="dSolt">Quitar asignación (sin borrar el avance)</button></div>
       <div class="sub" style="margin-top:6px">“Terminada” borra las fechas y las observaciones de todos los teléfonos y deja la calle libre para asignarla a otro.</div></div>`
-    :`<div style="margin-top:10px"><label>Asignar a</label><select id="dPub"><option value="">Elegí un publicador…</option>${PUBS.map(p=>`<option value="${p.id}">${esc(p.nombre)}${p.user_id?'':' (sin usuario)'}</option>`).join('')}</select></div>`}
+    :`<div style="margin-top:10px"><label>Asignar a</label><select id="dPub"><option value="">Elegí un publicador…</option>${PUBS.map(p=>`<option value="${p.id}">${esc(p.nombre)}${p.user_id?'':' (sin usuario)'}</option>`).join('')}<option value="__otro">➕ Alguien de otro grupo…</option></select></div>`}
     ${GRUPOS.length>1?`<details style="margin-top:8px"><summary class="sub">Pasar la calle a otro grupo</summary><select id="dGr" style="width:auto;margin-top:6px">${GRUPOS.map(g=>`<option ${g===c.grupo?'selected':''}>${esc(g)}</option>`).join('')}</select></details>`:''}
     <div class="secT">Teléfonos</div><div class="lista">${nums.map(fila).join('')}</div>
     <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
   ventanaAncha();
-  if($('#dPub'))$('#dPub').onchange=e=>{const p=PUBS.find(x=>x.id==e.target.value);if(p)asignar(c,p)};
+  if($('#dPub'))$('#dPub').onchange=e=>{if(e.target.value==='__otro')return elegirOtroGrupo(c);const p=PUBS.find(x=>x.id==e.target.value);if(p)asignar(c,p)};
   if($('#dTerm'))confirmarBorrar($('#dTerm'),()=>liberar(c,true));
   if($('#dSolt'))$('#dSolt').onclick=()=>liberar(c,false);
   if($('#dGr'))$('#dGr').onchange=async e=>{const {error}=await sb.from('tel_calles').update({grupo:e.target.value}).eq('id',c.id);if(error)return toast('Error: '+error.message);c.grupo=e.target.value;cerrar();toast('Calle pasada al '+c.grupo);pintarAdmin()};
@@ -513,6 +513,25 @@ async function vincularPub(p){
     <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
   if($('#vU'))$('#vU').onchange=async e=>{if(!e.target.value)return;const {error}=await sb.rpc('tel_vincular',{p_pub:p.id,p_user:e.target.value});if(error)return toast('Error: '+error.message);toast('Vinculado');cerrar();admin()};
   if($('#vQ'))$('#vQ').onclick=async()=>{const {error}=await sb.rpc('tel_vincular',{p_pub:p.id,p_user:null});if(error)return toast('Error: '+error.message);toast('Desvinculado');cerrar();admin()};
+}
+
+// Asignar una calle de este grupo a un publicador de otro grupo (la calle sigue siendo de este grupo)
+let TODOS_PUBS=null;
+async function elegirOtroGrupo(c){
+  if(!TODOS_PUBS){const {data,error}=await sb.rpc('tel_publicadores_todos');if(error)return toast('Error: '+error.message);
+    TODOS_PUBS=(data||[]).map(p=>({...p,nombre:p.uso||usoPorDefecto(p.completo)}))}
+  const g=Number(String(c.grupo).replace(/\D/g,''));
+  const otros=TODOS_PUBS.filter(p=>p.grupo!==g).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  modal(`<h2>${esc(c.nombre)}: asignar a alguien de otro grupo</h2>
+    <div class="sub">La calle sigue siendo del ${esc(c.grupo)}; solo la predica esta persona.</div>
+    <input id="ogB" placeholder="🔎 Buscar por nombre…" style="margin-top:10px">
+    <div id="ogL" style="max-height:58vh;overflow:auto;margin-top:8px"></div>
+    <div class="pie"><button class="btn" data-x>Cancelar</button></div>`);
+  ventanaAncha();
+  const pintarL=()=>{const q=norm($('#ogB').value.trim());
+    $('#ogL').innerHTML=otros.filter(p=>!q||norm(p.nombre+' '+p.completo).includes(q)).slice(0,80).map(p=>`<div class="card ct" data-og="${p.id}"><div style="flex:1"><b>${esc(p.nombre)}</b> <span class="sub">Grupo ${p.grupo||'?'} · ${esc(p.servicio)}</span></div>${p.user_id?'':'<span class="tag r">sin usuario</span>'}</div>`).join('')||'<div class="sub">Sin resultados</div>';
+    document.querySelectorAll('[data-og]').forEach(d=>d.onclick=()=>asignar(c,otros.find(p=>p.id==d.dataset.og)))};
+  $('#ogB').oninput=pintarL;pintarL();setTimeout(()=>$('#ogB').focus(),50);
 }
 
 iniciar();
