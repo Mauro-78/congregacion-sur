@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#0d47a1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
+.xCerrar{position:sticky;top:0;float:right;margin:-6px -6px 4px 10px;width:40px;height:40px;border-radius:50%;border:1px solid var(--linea);background:var(--card2);color:var(--txt);font-size:19px;line-height:1;cursor:pointer;z-index:5;box-shadow:0 2px 6px #0003}.xCerrar:hover{background:#c62828;color:#fff;border-color:#c62828}
 
 :root,[data-tema=oscuro]{--azul:#1e6be6;--fondo:#0f1115;--card:#17191f;--card2:#1d2027;--inp:#16181d;--modal:#121317;--nav:#12141a;--hover:#1a1d24;--chip:#232733;--linea:#2a2e37;--txt:#e9edf3;--sub:#9aa4b2;--ok:#1f9d55;--mal:#e5484d;--ama:#e0a526;--cel:#3b82f6;
  --nbg:#24324a;--ntx:#a9c6ff;--mes:#8fb4ff;--sal:#b6e3c5;--salb:#7ee2a0;--qui:#c5ccd6;--lab:#c5ccd6;
@@ -201,7 +202,7 @@ const fCorta=iso=>{const d=fD(iso);return d.getDate()+'/'+(d.getMonth()+1)+'/'+S
 const fLarga=iso=>{const d=fD(iso);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear()};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
-function modal(html){$('#capa').innerHTML=`<div class="fondoM"><div class="modal">${html}</div></div>`;const f=$('#capa .fondoM');f.onclick=e=>{if(e.target===f)cerrar()};f.querySelectorAll('[data-x]').forEach(b=>b.onclick=cerrar);return f}
+function modal(html){$('#capa').innerHTML=`<div class="fondoM"><div class="modal"><button class="xCerrar" data-x title="Cerrar" aria-label="Cerrar">✕</button>${html}</div></div>`;const f=$('#capa .fondoM');f.onclick=e=>{if(e.target===f)cerrar()};f.querySelectorAll('[data-x]').forEach(b=>b.onclick=cerrar);return f}
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
 function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
