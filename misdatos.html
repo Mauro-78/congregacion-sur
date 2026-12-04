@@ -118,7 +118,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .aviso2{padding:12px 14px;margin-bottom:12px;font-size:15px;line-height:1.45}.aviso2.amar{border-color:#e0a526;background:var(--abg);color:var(--atx)}.aviso2.verde{border-color:#2e7d32;background:var(--gbg);color:var(--gtx)}
 .g1,.g2,.g3{display:grid;gap:0 12px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1.2fr 1.2fr 1fr}
 input.mayus{text-transform:uppercase}input,select,textarea{font-size:16px}
-.bajar{margin-top:6px}
+.bajar{margin-top:6px}.cont label small{display:block;font-weight:400;color:var(--sub);font-size:12.5px;margin-top:2px}.ayS{font-size:12.5px;color:var(--sub);margin-top:4px;line-height:1.35}.g2{align-items:start}
 .pregF{margin:18px 0 4px;padding:10px 12px;border-left:4px solid var(--azul);background:var(--card2);border-radius:8px;font-size:14.5px;line-height:1.4;font-weight:600}
 .fam{margin-top:8px}.famT{font-weight:800;font-size:14.5px;margin-top:10px}
 .acc{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}.acc .btn{min-width:130px;font-size:16px;padding:12px 18px}
@@ -261,8 +261,9 @@ function formHTML(vals,pref){
   return `<div class="g2">${f('celular')}${f('telefono')}</div>
    <div class="g1">${f('direccion')}</div>
    <div class="g1">${f('correo')}</div>
-   <div class="g2">${f('dpa')}<div><label for="${pref}s290">${c('s290')[1]}</label>${campoHTML('s290','', 'sino',vals.s290,pref+'s290')}
-     <button type="button" class="btn s bajar" data-s290>⬇️ Bajar el formulario S-290</button></div></div>
+   <div class="g2"><div><label for="${pref}dpa">¿Tiene el DPA completo y certificado?<small>DPA: Directivas anticipadas de salud</small></label>${campoHTML('dpa','','sino',vals.dpa,pref+'dpa')}</div>
+     <div><label for="${pref}s290">¿Completó y entregó el S-290 a su superintendente de grupo?<small>S-290: Notificación y consentimiento de uso de datos personales</small></label>${campoHTML('s290','','sino',vals.s290,pref+'s290')}
+     <button type="button" class="btn s bajar" data-s290>⬇️ Bajar el formulario S-290</button><div class="ayS">Si todavía no lo hizo: bájelo, complételo, fírmelo y entrégueselo a su superintendente de grupo.</div></div></div>
    <div class="pregF">${PREG_FAM}</div>
    <div class="fam"><div class="famT">Familiar o amigo 1</div><div class="g3">${f('familiar1','Nombre / parentesco')}${f('direccion1','Dirección')}${f('telefono1','Teléfono')}</div></div>
    <div class="fam"><div class="famT">Familiar o amigo 2</div><div class="g3">${f('familiar2','Nombre / parentesco')}${f('direccion2','Dirección')}${f('telefono2','Teléfono')}</div></div>`;
