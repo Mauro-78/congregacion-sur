@@ -111,6 +111,8 @@ th{color:var(--sub);font-weight:600}
 [data-tema=claro] .error{color:#c0262d}
 [data-tema=claro] .clave button{color:#5d6878}
 .temaLogin{position:fixed;top:12px;right:12px;z-index:6}
+
+.xAuto{position:sticky;top:0;float:right;margin:-6px -6px 4px 10px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(128,128,128,.45);background:rgba(128,128,128,.14);color:inherit;font-size:19px;line-height:1;cursor:pointer;z-index:50;box-shadow:0 2px 6px #0003}.xAuto:hover{background:#c62828;color:#fff;border-color:#c62828}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -195,7 +197,7 @@ let yo=null;
 
 function ver(id){['vLogin','vCambio','vPortal'].forEach(v=>$('#'+v).classList.toggle('oculto',v!==id))}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
-function modal(html){$('#mod').innerHTML=html;$('#velo').classList.remove('oculto');return $('#mod')}
+function modal(html){$('#mod').innerHTML='<button type="button" class="xAuto" title="Cerrar" aria-label="Cerrar" onclick="cerrarModal()">✕</button>'+html;$('#velo').classList.remove('oculto');return $('#mod')}
 function cerrarModal(){$('#velo').classList.add('oculto');$('#mod').innerHTML=''}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ver]');if(b){const i=document.getElementById(b.dataset.ver);i.type=i.type==='password'?'text':'password'}});
 function errEs(m){m=String(m||'');

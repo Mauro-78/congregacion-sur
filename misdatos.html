@@ -173,6 +173,24 @@ async function __nombreDer(){if(/territorios\.html/.test(location.pathname))retu
     const sp=document.createElement('span');sp.id='nomDer';sp.textContent=d.nombre||d.usuario||'';b.parentNode.insertBefore(sp,b);
     document.querySelectorAll('#quien').forEach(q=>q.style.display='none')}catch(e){}}
 window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nombreDer,2500)});
+// botón ✕ para cerrar en todas las ventanas (en el celular no hay tecla Escape)
+(function(){
+  const CSSX='.xAuto{position:sticky;top:0;float:right;margin:-6px -6px 4px 10px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(128,128,128,.45);background:rgba(128,128,128,.14);color:inherit;font-size:19px;line-height:1;cursor:pointer;z-index:50;box-shadow:0 2px 6px #0003}.xAuto:hover{background:#c62828;color:#fff;border-color:#c62828}';
+  function cerrarCaja(box){
+    if(box.closest('.fondoM')&&typeof cerrar==='function')return cerrar();
+    if(box.id==='mod'&&typeof cerrarModal==='function')return cerrarModal();
+    const c=box.querySelector('#mcan,[data-x]');if(c&&c.offsetParent!==null&&c!==box.querySelector('.xAuto'))return c.click();
+    if(box.id==='mbox'){const m=document.getElementById('modal');if(m)m.style.display='none';if(typeof quitarResaltado==='function')try{quitarResaltado()}catch(e){}return}
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  }
+  function revisar(){document.querySelectorAll('.fondoM .modal, #mod, #mbox').forEach(box=>{
+    if(!box.offsetParent&&getComputedStyle(box).position!=='fixed')return;
+    if(box.querySelector(':scope > .xCerrar, :scope > .xAuto'))return;
+    const b=document.createElement('button');b.type='button';b.className='xAuto';b.title='Cerrar';b.setAttribute('aria-label','Cerrar');b.textContent='✕';
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cerrarCaja(box)});box.insertBefore(b,box.firstChild)})}
+  document.addEventListener('DOMContentLoaded',()=>{const st=document.createElement('style');st.textContent=CSSX;document.head.appendChild(st);
+    new MutationObserver(()=>revisar()).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});revisar()});
+})();
 </script>
 <!--/cab-->
 </head>
@@ -251,7 +269,7 @@ function pintar(){
 
 // ---------- vista del publicador ----------
 function campoHTML(k,lab,tipo,val,id){
-  const v=val==null?'':val;
+  const v=tipo==='sino'?sino(val):(val==null?'':val);
   if(tipo==='sino')return `<select id="${id}" data-k="${k}"><option value="">— Sin indicar —</option><option ${v==='Sí'?'selected':''}>Sí</option><option ${v==='No'?'selected':''}>No</option></select>`;
   return `<input id="${id}" data-k="${k}" type="${tipo==='tel'?'tel':tipo==='email'?'email':'text'}" value="${esc(v)}" ${tipo==='email'?'autocapitalize="none" class="minus"':'class="mayus"'} maxlength="${k.startsWith('dir')?120:80}">`;
 }
