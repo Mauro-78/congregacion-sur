@@ -124,6 +124,7 @@ body{overflow:hidden}
 .infoM.on{display:flex}.xI{border:0;background:var(--card2);color:var(--txt);border-radius:50%;width:28px;height:28px;cursor:pointer;margin-left:6px}
 .nT span{display:inline-block;transform:translate(-50%,-50%);background:#fff;color:#111;font-weight:800;font-size:12px;border:2px solid;border-radius:8px;padding:0 5px;white-space:nowrap;box-shadow:0 1px 3px #0004}
 .leaflet-container{font:inherit}
+.nM span{display:inline-block;transform:translate(-50%,-50%);color:#333;font-weight:700;font-size:10.5px;background:rgba(255,255,255,.75);border-radius:4px;padding:0 3px}
 @media(max-width:640px){.barraM{left:52px;flex-wrap:nowrap}.busc input{width:92px;padding:8px}.barraM .btn{padding:8px 11px;font-size:15px}.barraM .tx{display:none}.lg{font-size:12px;padding:5px 8px}}
 
 </style>
@@ -234,7 +235,8 @@ async function iniciar(){
   await cargar();pintar();
 }
 // ===== Mapa de territorios (solo ver) =====
-let MAPA=null,MP=null,CAPAS={},OCULTOS=new Set(),ETIQ=null,YO_MK=null,RES=null;
+let MAPA=null,MP=null,CAPAS={},OCULTOS=new Set(),ETIQ=null,YO_MK=null,RES=null,MZ=null,MZ_CARGANDO=false,CAPA_MZ=null;
+const ZOOM_MZ=16;
 const PALETA=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00897b','#6d4c41','#d81b60','#3949ab'];
 const nG=s=>norm(s).replace(/[^a-z0-9]/g,'');
 function colorG(g,i){return (g&&g.color)||PALETA[i%PALETA.length]}
@@ -259,6 +261,7 @@ function pintar(){
    <div class="infoM" id="info"></div>`;
   MP=L.map('mapa',{zoomControl:true,attributionControl:true,preferCanvas:true});
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(MP);
+  CAPA_MZ=L.layerGroup().addTo(MP);
   ETIQ=L.layerGroup().addTo(MP);
   MAPA.territorios.forEach(t=>{
     const g=grupoDe(t),c=colorG(g,MAPA.grupos.indexOf(g));
@@ -270,7 +273,7 @@ function pintar(){
   OCULTOS.forEach(id=>{if(CAPAS[id])MP.removeLayer(CAPAS[id])});
   const mi=gs.find(esMiGrupo);
   encuadrar(mi&&!OCULTOS.has(mi.id)?mi.id:null);
-  MP.on('zoomend moveend',etiquetas);etiquetas();
+  MP.on('zoomend moveend',()=>{etiquetas();manzanas()});etiquetas();manzanas();
   document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const id=b.dataset.g;
     if(OCULTOS.has(id)){OCULTOS.delete(id);MP.addLayer(CAPAS[id]);b.classList.remove('off')}else{OCULTOS.add(id);MP.removeLayer(CAPAS[id]);b.classList.add('off')}etiquetas()});
   $('#bTodo').onclick=()=>encuadrar(null);
@@ -283,6 +286,26 @@ function pintar(){
 }
 function encuadrar(gid){const ts=MAPA.territorios.filter(t=>gid?t.grupo===gid:!OCULTOS.has(t.grupo));if(!ts.length)return;
   MP.fitBounds(L.featureGroup(ts.map(t=>t._pol)).getBounds(),{padding:[16,16]})}
+// manzanas: solo de cerca, y se bajan una sola vez (unos 33 KB)
+async function manzanas(){
+  if(!CAPA_MZ)return;CAPA_MZ.clearLayers();
+  if(MP.getZoom()<ZOOM_MZ)return;
+  if(!MZ){if(MZ_CARGANDO)return;MZ_CARGANDO=true;
+    const {data,error}=await sb.rpc('mapa_manzanas');MZ_CARGANDO=false;
+    if(error){toast('No se pudieron cargar las manzanas');return}
+    MZ={};(data||[]).forEach(x=>MZ[x.t]=x.mz||[]);
+    if(MP.getZoom()<ZOOM_MZ)return;}
+  const b=MP.getBounds().pad(.15),conLetra=MP.getZoom()>=17;
+  MAPA.territorios.forEach(t=>{
+    if(OCULTOS.has(t.grupo)||!MZ[t.id]||!b.intersects(t._pol.getBounds()))return;
+    const g=grupoDe(t),c=colorG(g,MAPA.grupos.indexOf(g));
+    MZ[t.id].forEach(m=>{if(!Array.isArray(m.poly)||m.poly.length<3)return;
+      const p=L.polygon(m.poly,{color:c,weight:1,opacity:.9,fillColor:c,fillOpacity:.08,dashArray:'3 3',interactive:false});
+      CAPA_MZ.addLayer(p);
+      if(conLetra&&m.l)CAPA_MZ.addLayer(L.marker(p.getBounds().getCenter(),{interactive:false,icon:L.divIcon({className:'nM',html:`<span>${esc(m.l)}</span>`,iconSize:null})}));
+    });
+  });
+}
 function etiquetas(){ETIQ.clearLayers();if(MP.getZoom()<14)return;const b=MP.getBounds().pad(.2);
   MAPA.territorios.forEach(t=>{if(!OCULTOS.has(t.grupo)&&b.contains(t._lbl.getLatLng()))ETIQ.addLayer(t._lbl)})}
 function elegir(t){
