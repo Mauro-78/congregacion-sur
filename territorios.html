@@ -329,7 +329,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
     <button data-t="salida">Salida</button>
     <button data-t="grupos">Grupos</button>
     <button data-t="s13">S-13</button>
-    <button data-t="ajustes">Ajustes</button>
+    <button data-t="ajustes" style="display:none">Ajustes</button>
   </nav>
   <div id="content"></div>
 </aside>
@@ -764,7 +764,9 @@ function encuadrar(){const b=L.featureGroup(Object.values(capas).filter(l=>capaT
 /* ---------- pestañas ---------- */
 let tab='terr',filtroSem='';
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;sel=null;formS=null;render()});
+function esSuperT(){try{return !!(CTX&&CTX.yo&&CTX.yo.es_super)}catch(e){return false}}
 function render(){
+  {const bA=document.querySelector('#tabs [data-t="ajustes"]');if(bA)bA.style.display=esSuperT()?'':'none';if(tab==='ajustes'&&!esSuperT())tab='terr';}
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#s13view').classList.toggle('on',tab==='s13'&&!esMovil());
   ({terr:vTerr,salida:vSalida,grupos:vGrupos,s13:vS13,ajustes:vAjustes})[tab]();
