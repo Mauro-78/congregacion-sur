@@ -137,7 +137,13 @@ ol.temas li{display:list-item}.tt{display:inline}.tb{float:right;display:inline-
 .filtros .segV{display:inline-flex;margin-bottom:10px;flex-wrap:wrap}.filaF{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.filaF>div{min-width:140px}.filaF label{font-size:13px;margin:0 0 4px;display:block}.fBus{flex:1}
 .chkL input{width:auto;margin:0}.f13 th{text-transform:none;letter-spacing:0;color:#000;background:none;font-size:7.5pt}
 .chkL{display:flex!important;gap:8px;align-items:center;margin:10px 0 4px;font-size:14.5px}
-h3.secS21{font-size:16px;margin:18px 0 8px;padding:6px 10px;border-radius:8px;background:var(--card2)}h3.secS21 span{font-weight:400;color:var(--sub);font-size:13px}
+h3.secS21{font-size:16px;margin:22px 0 10px;padding:9px 12px;border-radius:10px;background:var(--card2);border-left:6px solid var(--linea)}
+h3.secS21.cA{background:#dbeafe;border-color:#7aa7e8;color:#1e3a6e}h3.secS21.cS{background:#dcfce7;border-color:#74c48f;color:#1d5a33}h3.secS21.cP{background:#ede4fb;border-color:#a98ad9;color:#4a2c7d}
+h3.secS21.cU{background:#fdebd3;border-color:#e3a75f;color:#6e4313}h3.secS21.cX{background:#fbe3ec;border-color:#dc8fab;color:#74213f}h3.secS21.cG{background:#e2e8f0;border-color:#94a3b8;color:#1e293b}
+h3.secS21[class*=" c"] span{color:inherit;opacity:.7}
+.ficha.cA{border-left:5px solid #7aa7e8}.ficha.cS{border-left:5px solid #74c48f}.ficha.cP{border-left:5px solid #a98ad9}.ficha.cU{border-left:5px solid #e3a75f}.ficha.cX{border-left:5px solid #dc8fab}
+[data-tema=oscuro] h3.secS21.cA{background:#1c2b45;color:#bcd3f7}[data-tema=oscuro] h3.secS21.cS{background:#173323;color:#b4e6c5}[data-tema=oscuro] h3.secS21.cP{background:#2b2142;color:#d8c8f3}
+[data-tema=oscuro] h3.secS21.cU{background:#3a2a17;color:#f3d3a9}[data-tema=oscuro] h3.secS21.cX{background:#3d1f2b;color:#f2c0d2}[data-tema=oscuro] h3.secS21.cG{background:#232a36;color:#dbe2ec}h3.secS21 span{font-weight:400;color:var(--sub);font-size:13px}
 .ficha{border:1px solid var(--linea);border-radius:12px;background:var(--card);padding:10px 12px;margin-bottom:10px;break-inside:avoid}
 .fCab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.fNom{font-weight:800;font-size:15.5px}.fTag{font-size:12.5px;color:var(--sub)}
 .fDat{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--sub);margin:4px 0 6px}.fDat b{color:var(--txt);font-weight:600}
@@ -462,7 +468,7 @@ async function vS21(){
   const c=s21cfg;
   $('#cuerpo').innerHTML=`${barraTab('S-21 · Registro de publicador de la congregación')}
     <div class="card bloque noPrint filtros">
-      <div class="seg segV">${[['resp','Por responsabilidad'],['grupo','Por grupo'],['cong','Toda la congregación']].map(o=>`<button data-v="${o[0]}" class="${c.vista===o[0]?'on si':''}">${o[1]}</button>`).join('')}</div>
+      <div class="seg segV">${[['resp','Por servicio'],['grupo','Por grupo'],['cong','Toda la congregación'],['pr','Precursores regulares'],['pa','Precursores auxiliares']].map(o=>`<button data-v="${o[0]}" class="${c.vista===o[0]?'on si':''}">${o[1]}</button>`).join('')}</div>
       <div class="filaF"><div><label>Desde</label><input type="month" id="s21d" value="${c.desde}"></div><div><label>Hasta</label><input type="month" id="s21h" value="${c.hasta}"></div>
       <div id="s21gW" style="${c.vista==='grupo'?'':'display:none'}"><label>Grupo</label><select id="s21g"></select></div>
       <div class="fBus"><label>Buscar</label><input id="s21q" placeholder="Nombre…" value="${esc(c.q)}"></div></div>
@@ -482,7 +488,7 @@ async function vS21(){
   $('#s21g').onchange=e=>{c.grupo=e.target.value;pintarS21()};
   pintarS21();
 }
-function fichaS21(p){
+function fichaS21(p,cl){
   const ms=[];let m=s21cfg.desde;while(m<=s21cfg.hasta){ms.push(m);m=mesAnt(m,-1)}
   const por={};p.meses.forEach(x=>por[x.p]=x);
   let tot=0,hayN=false;
@@ -491,9 +497,9 @@ function fichaS21(p){
     const n=parseFloat(String(x.h).replace(',','.'));if(!isNaN(n)){tot+=n;hayN=true}
     const part=isNaN(n)?(x.h==='Sí'?'✓ Sí':x.h==='No'?'✗ No':esc(x.h||'')):n+' h';
     const cls=/regular/i.test(x.s)&&!/irreg/i.test(x.s)?'pr':/auxiliar/i.test(x.s)?'pa':/irreg|inact/i.test(x.s)||x.h==='No'?'irr':'';
-    return `<tr class="${cls}"><td>${mesCorto(k)}</td><td>${esc(x.s||'')}</td><td class="num">${part}${x.ho?` <small>(+${esc(x.ho)} otros)</small>`:''}</td><td class="num">${esc(x.e||'')}</td><td class="obs">${esc(x.o||'')}</td></tr>`}).join('');
+    return `<tr class="${cls}"><td>${mesCorto(k)}</td><td>${esc(x.s||'')}</td><td class="num">${part}${x.ho&&parseFloat(x.ho)?` <small>(+${esc(x.ho)} otros)</small>`:''}</td><td class="num">${esc(x.e||'')}</td><td class="obs">${esc(x.o||'')}</td></tr>`}).join('');
   const etiq=[p.resp,p.servicio].filter(Boolean).map(esc).join(' · ');
-  return `<div class="ficha"><div class="fCab"><div class="fNom">${esc(p.nombre)}</div><div class="fTag">${etiq} · Grupo ${esc(p.grupo||'—')}</div></div>
+  return `<div class="ficha ${cl||''}"><div class="fCab"><div class="fNom">${esc(p.nombre)}</div><div class="fTag">${etiq} · Grupo ${esc(p.grupo||'—')}</div></div>
     <div class="fDat"><span><b>Nac.:</b> ${esc(p.nac||'—')}</span><span><b>Bautismo:</b> ${esc(p.bau||'—')}</span><span><b>Cel.:</b> ${esc(p.cel||'—')}</span>${p.tel?`<span><b>Tel.:</b> ${esc(p.tel)}</span>`:''}</div>
     <div class="tw"><table class="tS21"><thead><tr><th>Mes</th><th>Servicio</th><th>Participó / horas</th><th>Cursos</th><th>Notas</th></tr></thead><tbody>${filas}</tbody>
     ${hayN?`<tfoot><tr><td colspan="2">Total</td><td class="num">${Math.round(tot*10)/10} h</td><td colspan="2"></td></tr></tfoot>`:''}</table></div></div>`;
@@ -502,12 +508,16 @@ function pintarS21(){
   const c=s21cfg;if(!S21.d)return;const q=c.q.trim().toUpperCase();
   let ps=S21.d.filter(p=>!q||p.nombre.toUpperCase().includes(q));
   let html='';
+  const esPR=x=>/regular/i.test(x.s||'')&&!/irreg/i.test(x.s||''),esPA=x=>/auxiliar/i.test(x.s||'');
+  const sec=(t,cl,l)=>`<h3 class="secS21 ${cl}">${t} <span>${l.length}</span></h3>`+l.map(p=>fichaS21(p,cl)).join('');
   if(c.vista==='resp'){
-    [['Ancianos',1],['Siervos ministeriales',2],['Precursores regulares',3],['Publicadores',4]].forEach(([t,n])=>{const l=ps.filter(p=>RESP(p)===n);
-      if(l.length)html+=`<h3 class="secS21">${t} <span>${l.length}</span></h3>`+l.map(fichaS21).join('')});
+    [['Ancianos',1,'cA'],['Siervos ministeriales',2,'cS'],['Precursores regulares',3,'cP'],['Publicadores',4,'cU']].forEach(([t,n,cl])=>{const l=ps.filter(p=>RESP(p)===n);if(l.length)html+=sec(t,cl,l)});
+  }else if(c.vista==='pr'||c.vista==='pa'){const f=c.vista==='pr'?esPR:esPA;
+    const l=ps.filter(p=>p.meses.some(f));html=l.length?sec(c.vista==='pr'?'Precursores regulares':'Precursores auxiliares (15 y 30 horas)',c.vista==='pr'?'cP':'cX',l):'';
   }else{if(c.vista==='grupo')ps=ps.filter(p=>p.grupo===c.grupo).sort((a,b)=>RESP(a)-RESP(b)||(a.nombre<b.nombre?-1:1));
-    html=`<h3 class="secS21">${c.vista==='grupo'?'Grupo '+esc(c.grupo):'Congregación'} <span>${ps.length}</span></h3>`+ps.map(fichaS21).join('')}
-  const titulo=`<div class="soloPrint tImp">S-21 · ${c.vista==='grupo'?'Grupo '+esc(c.grupo):c.vista==='resp'?'Por responsabilidad':'Congregación'} · ${mesCorto(c.desde.slice(5)+'-'+c.desde.slice(0,4))} a ${mesCorto(c.hasta.slice(5)+'-'+c.hasta.slice(0,4))}</div>`;
+    const cls=p=>['','cA','cS','cP','cU'][RESP(p)];
+    html=`<h3 class="secS21 cG">${c.vista==='grupo'?'Grupo '+esc(c.grupo):'Congregación'} <span>${ps.length}</span></h3>`+ps.map(p=>fichaS21(p,cls(p))).join('')}
+  const titulo=`<div class="soloPrint tImp">S-21 · ${c.vista==='grupo'?'Grupo '+esc(c.grupo):({resp:'Por servicio',cong:'Congregación',pr:'Precursores regulares',pa:'Precursores auxiliares'})[c.vista]} · ${mesCorto(c.desde.slice(5)+'-'+c.desde.slice(0,4))} a ${mesCorto(c.hasta.slice(5)+'-'+c.hasta.slice(0,4))}</div>`;
   $('#s21r').innerHTML=titulo+(html||'<div class="vacio">No hay publicadores para mostrar.</div>');
 }
 
