@@ -132,7 +132,7 @@ h3.grp{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--
 ol.temas{margin:0;padding-left:24px}ol.temas li{padding:8px 0;border-bottom:1px solid var(--linea);font-size:15px}ol.temas li::marker{font-weight:800}
 ol.temas li{display:list-item}.tt{display:inline}.tb{float:right;display:inline-flex;gap:4px;margin-left:8px}.tb .btn{padding:3px 8px;min-width:0}
 .btn.d{color:#c62828}
-@media(max-width:640px){.dos88{grid-template-columns:1fr}.hojas{padding:6px}.hojas .hoja{zoom:.4;margin-bottom:10px}.filtros .segV{display:flex}.filtros .segV button{flex:1 1 auto}.filaF>div{flex:1 1 130px;min-width:0}.cont{padding:10px 10px 40px}.preg{flex-direction:column;align-items:stretch}.seg{align-self:flex-end}.docD .btn{padding:6px 10px}.docD .est{display:none}.tVis{font-size:15.5px}.tb{float:none;display:flex;margin:6px 0 0}}
+@media(max-width:640px){.g2f{grid-template-columns:1fr}.dos88{grid-template-columns:1fr}.hojas{padding:6px}.hojas .hoja{zoom:.4;margin-bottom:10px}.filtros .segV{display:flex}.filtros .segV button{flex:1 1 auto}.filaF>div{flex:1 1 130px;min-width:0}.cont{padding:10px 10px 40px}.preg{flex-direction:column;align-items:stretch}.seg{align-self:flex-end}.docD .btn{padding:6px 10px}.docD .est{display:none}.tVis{font-size:15.5px}.tb{float:none;display:flex;margin:6px 0 0}}
 
 .filtros .segV{display:inline-flex;margin-bottom:10px;flex-wrap:wrap}.filaF{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.filaF>div{min-width:140px}.filaF label{font-size:13px;margin:0 0 4px;display:block}.fBus{flex:1}
 .chkL input{width:auto;margin:0}.f13 th{text-transform:none;letter-spacing:0;color:#000;background:none;font-size:7.5pt}
@@ -145,6 +145,14 @@ h3.secS21{font-size:16px;margin:18px 0 8px;padding:6px 10px;border-radius:8px;ba
 .tS21 td{padding:4px 6px;border-bottom:1px solid var(--linea)}.tS21 td.num{white-space:nowrap}.tS21 td.obs{font-size:12px;color:var(--sub)}.tS21 tfoot td{font-weight:800;border-bottom:0}
 .tS21 tr.pr td:first-child{box-shadow:inset 3px 0 #2e7d32}.tS21 tr.pa td:first-child{box-shadow:inset 3px 0 #1e6be6}.tS21 tr.irr td{color:#c62828}.tS21 tr.sinI td{color:var(--sub);font-style:italic}
 .soloPrint{display:none}
+.lSC{margin-top:3px;font-size:13.5px}.lnk{font:inherit;background:none;border:0;padding:0;color:var(--azul);cursor:pointer;font-weight:600;text-align:left}
+.kvC{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:8px 0}.g2f{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.rec{border:1px solid var(--linea);border-radius:10px;padding:8px 12px;margin-bottom:8px}.recN{font-weight:800}.recD{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--sub);margin-top:2px}.recB{display:flex;gap:6px;margin-top:6px}
+.secH{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.secH h3{margin:0;font-size:16px}
+.diaS{margin-bottom:6px}.diaT{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--sub);margin:8px 0 2px}
+.it{padding:7px 2px;border-bottom:1px solid var(--linea);font-size:14.5px;position:relative;padding-right:84px}.it:last-child{border-bottom:0}.itD{font-size:13px;color:var(--sub)}.itDs{font-size:13.5px;margin-top:2px;white-space:pre-wrap}
+.itB{position:absolute;right:0;top:6px;display:flex;gap:4px}.itB .btn{padding:3px 8px;min-width:0}.it.vacioD b{color:var(--sub)}
+.diaS .it{padding-right:2px}
 .dos88{display:grid;grid-template-columns:1fr 1fr;gap:18px}.t88{width:100%;border-collapse:collapse;font-size:13.5px}.t88 thead th:first-child{text-align:left}.t88 th{font-size:11.5px;color:var(--sub);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--linea);text-align:center}
 .t88 td{padding:5px 6px;border-bottom:1px solid var(--linea);text-align:center}.t88 td:first-child{text-align:left}.t88 .ya{border-left:2px solid var(--linea)}.t88 tfoot td{font-weight:700;border-bottom:0}
 .cto{border:1px solid var(--linea);border-radius:10px;background:var(--card);padding:8px 12px;margin-bottom:8px;break-inside:avoid}.cto.jefe{border-color:#1e6be6}
@@ -342,15 +350,15 @@ function pintar(){
     if($('#nVis'))$('#nVis').onclick=nuevaVisita;return}
   const opts=VISITAS.map(v=>`<option value="${v.id}" ${v.id===V.id?'selected':''}>${fDia(v.inicio).getDate()} de ${MESES[fDia(v.inicio).getMonth()]} de ${fDia(v.inicio).getFullYear()}</option>`).join('');
   $('#vista').innerHTML=`<div class="cabV noPrint"><div class="cabI">
-      <div><div class="tVis">Visita ${rangoTxt(V.inicio)}</div><div class="sub">${faltan(V.inicio)}${EDITA?' · <span id="estG"></span>':' · Solo lectura'}</div></div>
+      <div><div class="tVis">Visita ${rangoTxt(V.inicio)}</div><div class="sub">${faltan(V.inicio)}${EDITA?' · <span id="estG"></span>':' · Solo lectura'}</div><div class="lSC">${EDITA?`<button class="lnk" id="bSC">${lineaSC()} ✏️</button>`:lineaSC()}</div></div>
       <div class="selV">${VISITAS.length>1?`<select id="selV">${opts}</select>`:''}${EDITA?'<button class="btn s" id="nVis">+ Nueva</button>':''}</div></div>
     <nav class="tabsV" id="tabsV">${TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===TAB?'on':''}">${t[1]}</button>`).join('')}</nav></div>
     <div class="cont" id="cuerpo"></div>`;
   if($('#selV'))$('#selV').onchange=e=>{V=VISITAS.find(v=>v.id==e.target.value);pintar()};
-  if($('#nVis'))$('#nVis').onclick=nuevaVisita;
+  if($('#nVis'))$('#nVis').onclick=nuevaVisita;if($('#bSC'))$('#bSC').onclick=editarSC;
   document.querySelectorAll('#tabsV button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;pintar();window.scrollTo(0,0)});
   const on=document.querySelector('#tabsV .on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
-  document.body.classList.toggle('tabS13',TAB==='s13');let pgS=$('#pgS');if(!pgS){pgS=document.createElement('style');pgS.id='pgS';document.head.appendChild(pgS)}pgS.textContent=TAB==='s13'?'@page{size:A4 portrait;margin:0}':'@page{size:A4;margin:12mm}';(({s61:vS61,temas:vTemas,s21:vS21,s13:vS13,s88:vS88,contactos:vContactos,s28:vS28})[TAB]||vPendiente)();
+  document.body.classList.toggle('tabS13',TAB==='s13');let pgS=$('#pgS');if(!pgS){pgS=document.createElement('style');pgS.id='pgS';document.head.appendChild(pgS)}pgS.textContent=TAB==='s13'?'@page{size:A4 portrait;margin:0}':'@page{size:A4;margin:12mm}';(({s61:vS61,temas:vTemas,s21:vS21,s13:vS13,s88:vS88,contactos:vContactos,s28:vS28,s62:vS62,semana:vSemana})[TAB]||vPendiente)();
 }
 function nuevaVisita(){
   modal(`<h2>Nueva visita</h2><label>Martes en que empieza la visita</label><input type="date" id="nvF"><div class="sub">Siempre va de martes a domingo.</div>
@@ -365,6 +373,11 @@ function barraTab(titulo,extra){return `<div class="barT"><h2>${titulo}</h2><div
 
 // ---------- S-61 ----------
 function estadoDoc(n){const d=D();
+  const L=k=>(d[k]||[]).length;
+  if(n===1&&d.s62&&(d.s62.anc.length+d.s62.sm.length))return (d.s62.anc.length+d.s62.sm.length)+' recomendado(s)';
+  if(n===3&&L('pastoreo'))return L('pastoreo')+' visita(s)';if(n===4&&d.anfitrion&&d.anfitrion.nombre)return d.anfitrion.nombre;
+  if(n===5&&L('almuerzos'))return new Set(d.almuerzos.map(a=>a.dia)).size+' de 6 días';if(n===12&&d.s28)return d.s28.mes;
+  if(n===14&&(L('actSC')+L('actEsp')))return (L('actSC')+L('actEsp'))+' actividad(es)';
   if(n===2&&d.temas.length)return `${d.temas.length} tema${d.temas.length>1?'s':''} cargado${d.temas.length>1?'s':''}`;
   return ''}
 function vS61(){
@@ -664,6 +677,137 @@ function vS28(){
     catch(err){toast('No se pudo leer el PDF: '+(err.message||err))}};
   if($('#s28o'))$('#s28o').onclick=async()=>{const {data,error}=await sb.storage.from('formularios').download(s.archivo);if(error)return toast('No se pudo abrir: '+error.message);
     const u=URL.createObjectURL(data);window.open(u,'_blank')||descargarPdf(await data.arrayBuffer(),'S-28.pdf')};
+}
+
+// ---------- Datos que se repiten de visita en visita ----------
+let HERM=null;
+async function cargarHerm(){if(HERM)return HERM;const {data,error}=await sb.rpc('visita_hermanos');if(error)throw error;HERM=data||[];return HERM}
+const dlHerm=()=>`<datalist id="dlH">${(HERM||[]).map(h=>`<option value="${esc(h.n)}">`).join('')}</datalist>`;
+const heredar=k=>{const prev=VISITAS.filter(v=>v.inicio<V.inicio&&v.datos&&v.datos[k]).sort((a,b)=>a.inicio<b.inicio?1:-1)[0];return prev?JSON.parse(JSON.stringify(prev.datos[k])):null};
+function datosSC(){const d=D();if(!d.sc){const h=heredar('sc');if(h&&EDITA){d.sc=h;guardar()}}return d.sc||{}}
+function lineaSC(){const s=datosSC();return s.nombre?`👤 ${esc(s.nombre)}${s.esposa?' y '+esc(s.esposa):''}`:'👤 Superintendente sin cargar'}
+function editarSC(){
+  const s=datosSC();
+  modal(`<h2>Superintendente de circuito</h2><p class="sub">Se guarda en esta visita. Cuando crees la próxima, se copia sola y la cambiás si vino otro matrimonio.</p>
+    <label>Superintendente</label><input id="scN" class="mayus" value="${esc(s.nombre||'')}"><label>Celular</label><input id="scC" inputmode="tel" value="${esc(s.cel||'')}">
+    <label>Esposa</label><input id="scE" class="mayus" value="${esc(s.esposa||'')}"><label>Celular de la esposa</label><input id="scEC" inputmode="tel" value="${esc(s.celEsp||'')}">
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="scOk">Guardar</button></div>`);
+  $('#scOk').onclick=()=>{D().sc={nombre:$('#scN').value.trim().toUpperCase(),cel:$('#scC').value.trim(),esposa:$('#scE').value.trim().toUpperCase(),celEsp:$('#scEC').value.trim()};guardar();cerrar();pintar()};
+}
+const fechaDia=(n)=>{const d=fDia(masD(V.inicio,n));return d};
+const DIAS_V=()=>[0,1,2,3,4,5].map(n=>{const s=masD(V.inicio,n),d=fDia(s);return {s,t:DIAS[d.getDay()][0].toUpperCase()+DIAS[d.getDay()].slice(1)+' '+d.getDate()}});
+const diaTxtV=s=>(DIAS_V().find(x=>x.s===s)||{t:s||'Sin día'}).t;
+
+// ---------- S-62 ----------
+const ddmmaa=s=>{const m=String(s||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?[m[1].padStart(2,'0'),m[2].padStart(2,'0'),m[3]]:['','','']};
+function partirNombre(n){const w=String(n||'').trim().split(/\s+/);
+  if(w.length>=4)return {ape:w[0]+' '+w[1],pri:w[2],seg:w.slice(3).join(' ')};
+  if(w.length===3)return {ape:w[0],pri:w[1],seg:w[2]};return {ape:w[0]||'',pri:w.slice(1).join(' '),seg:''}}
+function congS62(){const d=D();if(!d.cong){d.cong=heredar('cong')||{nombre:'Sur',ciudad:'Santa Rosa',prov:'La Pampa',num:'5769',circuito:'',coord:'',secr:'',ss:''};if(EDITA)guardar()}return d.cong}
+async function vS62(){
+  $('#cuerpo').innerHTML=`${barraTab('S-62 · Recomendaciones de nombramiento',`<button class="btn p s" id="pdf62">📄 S-62 en PDF</button>`)}<div id="s62o"><div class="vacio">Cargando…</div></div>`;
+  try{await cargarHerm()}catch(e){}
+  const d=D();d.s62=d.s62||{anc:[],sm:[]};const c=congS62(),lim=new Date(fDia(V.inicio));lim.setMonth(lim.getMonth()-1);
+  const fila=(x,k,i)=>`<div class="rec"><div class="recN">${esc(x.ape)}, ${esc(x.pri)} ${esc(x.seg||'')}${x.suf?' '+esc(x.suf):''}</div>
+    <div class="recD"><span>Nac.: ${esc(x.nac||'—')}</span><span>Baut.: ${esc(x.bau||'—')}</span><span>${x.ung?'Ungido':'“Otras ovejas”'}</span>${x.entre?'<span class="tagR">Entre visitas</span>':''}</div>
+    ${EDITA?`<div class="recB noPrint"><button class="btn s" data-ed="${k}:${i}">✏️ Editar</button><button class="btn s d" data-del="${k}:${i}">Quitar</button></div>`:''}</div>`;
+  const sec=(k,t)=>`<div class="card bloque"><h3 class="grp" style="margin-top:0">${t} <span class="sub">(${d.s62[k].length} de 5)</span></h3>
+    ${d.s62[k].map((x,i)=>fila(x,k,i)).join('')||'<div class="vacio" style="padding:8px">Ninguno.</div>'}
+    ${EDITA&&d.s62[k].length<5?`<button class="btn s noPrint" data-add="${k}">+ Agregar</button>`:''}</div>`;
+  $('#s62o').innerHTML=`<div class="card bloque"><div class="sub">El secretario lo envía al superintendente <b>al menos un mes antes</b> de la visita (antes del ${lim.getDate()} de ${MESES[lim.getMonth()]}). Si no hay recomendaciones, no hace falta.</div>
+    <div class="kvC"><span><b>Congregación:</b> ${esc(c.nombre)} (${esc(c.num)}) · ${esc(c.ciudad)}, ${esc(c.prov)}</span><span><b>Circuito:</b> ${esc(c.circuito||'—')}</span>
+    <span><b>Coordinador:</b> ${esc(c.coord||'—')}</span><span><b>Secretario:</b> ${esc(c.secr||'—')}</span><span><b>Sup. de servicio:</b> ${esc(c.ss||'—')}</span></div>
+    ${EDITA?'<button class="btn s noPrint" id="s62c">✏️ Datos de la congregación y firmas</button>':''}</div>${sec('anc','Ancianos')}${sec('sm','Siervos ministeriales')}`;
+  $('#pdf62').onclick=pdfS62;if(!EDITA)return;
+  $('#s62c').onclick=()=>{modal(`<h2>Datos del formulario</h2>${dlHerm()}<div class="g2f"><div><label>Congregación</label><input id="cN" value="${esc(c.nombre)}"></div><div><label>Número</label><input id="cNu" value="${esc(c.num)}"></div>
+      <div><label>Ciudad</label><input id="cC" value="${esc(c.ciudad)}"></div><div><label>Provincia</label><input id="cP" value="${esc(c.prov)}"></div><div><label>Número de circuito</label><input id="cCi" value="${esc(c.circuito)}"></div></div>
+      <label>Coordinador del cuerpo de ancianos</label><input id="cCo" list="dlH" class="mayus" value="${esc(c.coord)}"><label>Secretario</label><input id="cS" list="dlH" class="mayus" value="${esc(c.secr)}"><label>Superintendente de servicio</label><input id="cSS" list="dlH" class="mayus" value="${esc(c.ss)}">
+      <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="cOk">Guardar</button></div>`);
+    $('#cOk').onclick=()=>{Object.assign(c,{nombre:$('#cN').value.trim(),num:$('#cNu').value.trim(),ciudad:$('#cC').value.trim(),prov:$('#cP').value.trim(),circuito:$('#cCi').value.trim(),coord:$('#cCo').value.trim().toUpperCase(),secr:$('#cS').value.trim().toUpperCase(),ss:$('#cSS').value.trim().toUpperCase()});guardar();cerrar();vS62()}};
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>formRec(b.dataset.add,-1));
+  document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.ed.split(':');formRec(k,+i)});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.del.split(':');d.s62[k].splice(+i,1);guardar();vS62()});
+}
+function formRec(k,i){
+  const d=D(),x=i>=0?d.s62[k][i]:{ung:false,entre:false};
+  modal(`<h2>${k==='anc'?'Anciano':'Siervo ministerial'} recomendado</h2>${dlHerm()}
+    <label>Elegí al hermano de Gestión</label><input id="rH" list="dlH" class="mayus" value="${esc(x.n||'')}" placeholder="Escribí el apellido…">
+    <div class="sub">Al elegirlo se completan las fechas y se separa el nombre. Revisá que el apellido quede bien.</div>
+    <div class="g2f"><div><label>Primer nombre</label><input id="rP" class="mayus" value="${esc(x.pri||'')}"></div><div><label>Segundo nombre</label><input id="rS" class="mayus" value="${esc(x.seg||'')}"></div>
+    <div><label>Apellido</label><input id="rA" class="mayus" value="${esc(x.ape||'')}"></div><div><label>Sufijo (Jr., III…)</label><input id="rSu" value="${esc(x.suf||'')}"></div>
+    <div><label>Nacimiento (dd/mm/aaaa)</label><input id="rN" value="${esc(x.nac||'')}"></div><div><label>Bautismo (dd/mm/aaaa)</label><input id="rB" value="${esc(x.bau||'')}"></div></div>
+    <label>Esperanza</label><select id="rU"><option value="0" ${x.ung?'':'selected'}>“Otras ovejas”</option><option value="1" ${x.ung?'selected':''}>Ungido</option></select>
+    <label class="chkL"><input type="checkbox" id="rE" ${x.entre?'checked':''}> Solicitud de nombramiento entre visitas</label>
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="rOk">Guardar</button></div>`);
+  $('#rH').onchange=()=>{const h=(HERM||[]).find(z=>z.n===$('#rH').value.trim().toUpperCase());if(!h)return;const p=partirNombre(h.n);$('#rP').value=p.pri;$('#rS').value=p.seg;$('#rA').value=p.ape;$('#rN').value=h.nac||'';$('#rB').value=h.bau||''};
+  $('#rOk').onclick=()=>{const v={n:$('#rH').value.trim().toUpperCase(),pri:$('#rP').value.trim().toUpperCase(),seg:$('#rS').value.trim().toUpperCase(),ape:$('#rA').value.trim().toUpperCase(),suf:$('#rSu').value.trim(),nac:$('#rN').value.trim(),bau:$('#rB').value.trim(),ung:$('#rU').value==='1',entre:$('#rE').checked};
+    if(!v.ape||!v.pri)return toast('Falta el nombre o el apellido');if(i>=0)d.s62[k][i]=v;else d.s62[k].push(v);guardar();cerrar();vS62()};
+}
+async function pdfS62(){
+  try{toast('Armando el S-62…');const {PDFDocument,StandardFonts}=await libPdf();const doc=await PDFDocument.load(await plantilla('S-62.pdf'));
+    const f=doc.getForm(),font=await doc.embedFont(StandardFonts.Helvetica),put=(n,v)=>{try{f.getTextField(n).setText(v==null?'':String(v))}catch(e){}};
+    const c=congS62(),d=D(),s62=d.s62||{anc:[],sm:[]},ini=fDia(V.inicio),hoy=new Date();
+    put('Cong name',c.nombre);put('Cong city',c.ciudad);put('Cong province or state',c.prov);put('Cong number',c.num);put('Circuit number',c.circuito);
+    // en el formulario en español el primer casillero es el día (aunque el campo se llame "month")
+    put('Visit month',String(ini.getDate()).padStart(2,'0'));put('Visit day',String(ini.getMonth()+1).padStart(2,'0'));put('Visit year',ini.getFullYear());
+    put('Coordinator',c.coord);put('Secretary',c.secr);put('Service overseer',c.ss);put('Date',`${hoy.getDate()}/${hoy.getMonth()+1}/${hoy.getFullYear()}`);
+    [['anc','Eld',0],['sm','Serv',5]].forEach(([k,p,off])=>(s62[k]||[]).slice(0,5).forEach((x,i)=>{const r=p+(i+1);
+      put(r+' first name',x.pri);put(r+' mid name',x.seg);put(r+' last name',x.ape);put(r+' suffix',x.suf);
+      const n=ddmmaa(x.nac),b=ddmmaa(x.bau);put(r+' birth month',n[0]);put(r+' birth day',n[1]);put(r+' birth year',n[2]);put(r+' bap month',b[0]);put(r+' bap day',b[1]);put(r+' bap year',b[2]);
+      try{f.getDropdown('Text'+(off+i+1)).select(x.ung?'Ungido':'"Otras ovejas"')}catch(e){}
+      if(x.entre)try{f.getCheckBox('Check Box'+(off+i+1)).check()}catch(e){}}));
+    f.updateFieldAppearances(font);f.flatten();descargarPdf(await doc.save(),`S-62 visita ${V.inicio}.pdf`);toast('S-62 descargado')}
+  catch(e){toast('No se pudo armar el PDF: '+(e.message||e))}
+}
+
+// ---------- Arreglos de la semana ----------
+const SECC=[
+  {k:'actSC',t:'Actividad del superintendente de circuito',ic:'👔',campos:[['dia','Día','dia'],['hora','Hora','hora'],['que','Actividad','txt','Ej. Predicación, reunión con los precursores…'],['lugar','Lugar','txt'],['con','Con quién','pers']]},
+  {k:'actEsp',t:'Actividad de la esposa del superintendente',ic:'👒',campos:[['dia','Día','dia'],['hora','Hora','hora'],['que','Actividad','txt','Ej. Predicación, curso bíblico…'],['lugar','Lugar','txt'],['con','Con quién','pers']]},
+  {k:'almuerzos',t:'Almuerzos',ic:'🍽️',campos:[['dia','Día','dia'],['quien','Quién lo ofrece','pers'],['dir','Dirección','txt'],['tel','Teléfono','txt'],['nota','Nota','txt']]},
+  {k:'pastoreo',t:'Visitas de pastoreo',ic:'🐑',campos:[['dia','Día','dia'],['hora','Hora','hora'],['a','A quién','pers'],['dir','Dirección','txt'],['acomp','Quién acompaña','pers'],['desc','Breve descripción','area']]}];
+async function vSemana(){
+  $('#cuerpo').innerHTML=`${barraTab('Arreglos de la semana')}<div id="semO"><div class="vacio">Cargando…</div></div>`;
+  try{await Promise.all([cargarHerm(),cargarTerr()])}catch(e){}
+  const d=D(),sc=datosSC(),an=d.anfitrion||{};
+  const ord=(a,b)=>(a.dia||'')<(b.dia||'')?-1:(a.dia||'')>(b.dia||'')?1:(a.hora||'')<(b.hora||'')?-1:1;
+  const lun=masD(V.inicio,-1),dom=masD(V.inicio,5);
+  const sal=((TD&&TD.salidas)||[]).filter(s=>s.fecha?(s.fecha>=V.inicio&&s.fecha<=dom):s.semana===lun).sort((a,b)=>(a.fecha||'9')<(b.fecha||'9')?-1:(a.fecha||'9')>(b.fecha||'9')?1:(a.hora||'')<(b.hora||'')?-1:1);
+  const gN=id=>((TD&&TD.grupos)||[]).find(g=>g.id===id)?.nombre||'';
+  const salHTML=sal.length?DIAS_V().map(x=>{const l=sal.filter(s=>s.fecha===x.s);return l.length?`<div class="diaS"><div class="diaT">${x.t}</div>${l.map(s=>`<div class="it"><b>${esc(s.hora||'')}${s.hora?' hs':''}</b> ${esc(s.tipo==='otra'?(s.titulo||'Actividad'):(s.lugar||'Lugar a confirmar'))}
+      <div class="itD">${s.tipo==='otra'?esc(s.detalle||''):'Terr. '+esc((s.terr||[]).join(', '))} · Conductor: ${esc(s.conductor||'a confirmar')}${gN(s.grupo)?' · '+esc(gN(s.grupo)):''}</div></div>`).join('')}</div>`:''}).join('')
+      +(sal.some(s=>!s.fecha)?`<div class="diaS"><div class="diaT">Toda la semana</div>${sal.filter(s=>!s.fecha).map(s=>`<div class="it">${esc(s.titulo||s.lugar||'')}<div class="itD">${esc(s.detalle||'')} ${esc(s.diaTexto||'')}</div></div>`).join('')}</div>`:'')
+    :'<div class="vacio" style="padding:8px">Todavía no hay salidas cargadas en Territorios para esa semana.</div>';
+  const secHTML=S=>{const l=(d[S.k]||[]).map((x,i)=>({x,i})).sort((a,b)=>ord(a.x,b.x));
+    const cuerpo=S.k==='almuerzos'?DIAS_V().map(x=>{const a=l.filter(o=>o.x.dia===x.s);return `<div class="it ${a.length?'':'vacioD'}"><b>${x.t}</b> ${a.length?a.map(o=>`${esc(o.x.quien||'')}${o.x.dir?' · '+esc(o.x.dir):''}${o.x.tel?' · '+esc(o.x.tel):''}${o.x.nota?`<div class="itD">${esc(o.x.nota)}</div>`:''}${EDITA?btnIt(S.k,o.i):''}`).join('<br>'):'<span class="sub">sin asignar</span>'}</div>`}).join('')
+      :l.length?l.map(({x,i})=>`<div class="it"><b>${esc(diaTxtV(x.dia))}${x.hora?' · '+esc(x.hora)+' hs':''}</b> ${esc(x.que||x.a||'')}
+        <div class="itD">${[x.lugar,x.dir,x.con?'Con '+x.con:'',x.acomp?'Acompaña '+x.acomp:''].filter(Boolean).map(esc).join(' · ')}</div>${x.desc?`<div class="itDs">${esc(x.desc)}</div>`:''}${EDITA?btnIt(S.k,i):''}</div>`).join('')
+      :'<div class="vacio" style="padding:8px">Nada cargado todavía.</div>';
+    return `<div class="card bloque"><div class="secH"><h3>${S.ic} ${S.t}${S.k==='actSC'&&sc.nombre?` <span class="sub">· ${esc(sc.nombre)}</span>`:S.k==='actEsp'&&sc.esposa?` <span class="sub">· ${esc(sc.esposa)}</span>`:''}</h3>${EDITA?`<button class="btn s noPrint" data-nuevo="${S.k}">+ Agregar</button>`:''}</div>${cuerpo}</div>`};
+  $('#semO').innerHTML=`<div class="card bloque"><div class="secH"><h3>🗺️ Salidas de predicación</h3></div><div class="sub noPrint" style="margin-bottom:6px">Se cargan en <b>Territorios → Salidas</b>, del martes ${fDia(V.inicio).getDate()} al domingo ${fDia(dom).getDate()}.</div>${salHTML}</div>
+    ${SECC.map(secHTML).join('')}
+    <div class="card bloque"><div class="secH"><h3>🏠 Alojamiento</h3>${EDITA?'<button class="btn s noPrint" id="anE">✏️ Editar</button>':''}</div>
+      ${an.nombre?`<div class="it"><b>${esc(an.nombre)}</b><div class="itD">${[an.dir,an.tel,an.nota].filter(Boolean).map(esc).join(' · ')}</div></div>`:'<div class="vacio" style="padding:8px">Sin anfitrión (solo si el superintendente pidió alojamiento).</div>'}</div>`;
+  if(!EDITA)return;
+  document.querySelectorAll('[data-nuevo]').forEach(b=>b.onclick=()=>formArr(b.dataset.nuevo,-1));
+  document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{const [k,i,acc]=b.dataset.it.split(':');if(acc==='del'){d[k].splice(+i,1);guardar();vSemana()}else formArr(k,+i)});
+  $('#anE').onclick=()=>{modal(`<h2>Alojamiento</h2>${dlHerm()}<label>Anfitrión</label><input id="aN" list="dlH" class="mayus" value="${esc(an.nombre||'')}"><label>Dirección</label><input id="aD" class="mayus" value="${esc(an.dir||'')}"><label>Teléfono</label><input id="aT" value="${esc(an.tel||'')}"><label>Nota</label><input id="aO" value="${esc(an.nota||'')}">
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">Guardar</button></div>`);
+    $('#aN').onchange=()=>{const h=(HERM||[]).find(z=>z.n===$('#aN').value.trim().toUpperCase());if(h){if(!$('#aD').value)$('#aD').value=h.dir||'';if(!$('#aT').value)$('#aT').value=h.cel||h.tel||''}};
+    $('#aOk').onclick=()=>{d.anfitrion={nombre:$('#aN').value.trim().toUpperCase(),dir:$('#aD').value.trim().toUpperCase(),tel:$('#aT').value.trim(),nota:$('#aO').value.trim()};guardar();cerrar();vSemana()}};
+}
+const btnIt=(k,i)=>`<span class="itB noPrint"><button class="btn s" data-it="${k}:${i}:ed">✏️</button><button class="btn s d" data-it="${k}:${i}:del">✕</button></span>`;
+function formArr(k,i){
+  const S=SECC.find(s=>s.k===k),d=D();d[k]=d[k]||[];const x=i>=0?d[k][i]:{};
+  const campo=([c,l,t,ph])=>t==='dia'?`<label>${l}</label><select id="f_${c}">${DIAS_V().map(o=>`<option value="${o.s}" ${x[c]===o.s?'selected':''}>${o.t}</option>`).join('')}</select>`
+    :t==='hora'?`<label>${l}</label><input type="time" id="f_${c}" value="${esc(x[c]||'')}">`
+    :t==='area'?`<label>${l}</label><textarea id="f_${c}" rows="3">${esc(x[c]||'')}</textarea>`
+    :`<label>${l}</label><input id="f_${c}" ${t==='pers'?'list="dlH" class="mayus"':''} placeholder="${esc(ph||'')}" value="${esc(x[c]||'')}">`;
+  modal(`<h2>${S.ic} ${S.t}</h2>${dlHerm()}${S.campos.map(campo).join('')}<div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="fOk">Guardar</button></div>`);
+  const per=S.campos.find(c=>c[2]==='pers');if(per&&$('#f_dir'))$('#f_'+per[0]).onchange=()=>{const h=(HERM||[]).find(z=>z.n===$('#f_'+per[0]).value.trim().toUpperCase());if(!h)return;if(!$('#f_dir').value)$('#f_dir').value=h.dir||'';if($('#f_tel')&&!$('#f_tel').value)$('#f_tel').value=h.cel||h.tel||''};
+  $('#fOk').onclick=()=>{const v={};S.campos.forEach(([c,,t])=>{let z=$('#f_'+c).value.trim();if(t==='pers'||c==='dir')z=z.toUpperCase();v[c]=z});
+    const prin=v.que||v.a||v.quien;if(!prin)return toast('Completá '+(S.campos.find(c=>['que','a','quien'].includes(c[0]))[1]).toLowerCase());
+    if(i>=0)d[k][i]=v;else d[k].push(v);guardar();cerrar();vSemana()};
 }
 
 iniciar();
