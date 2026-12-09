@@ -604,6 +604,16 @@ const mesTxt=m=>{if(!m)return '';const [y,mm]=m.split('-');return MESES[+mm-1].s
 const letrasDe=t=>(t.manzanas||[]).map(m=>m.l);
 const grupoT=id=>(TD.grupos||[]).find(g=>g.id===id)||{nombre:'Grupo eliminado'};
 function regsDe(t){return TD.registros.filter(r=>!r.revisar&&(r.t===t.id||(r.t===String(t.base)&&t.id!==String(t.base)))).sort((a,b)=>{const x=a.ini||a.fin||'',y=b.ini||b.fin||'';return x<y?-1:x>y?1:(!a.fin)-(!b.fin)})}
+const _tc13=w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+function abrevNom13(n){n=String(n||'').trim();if(!n||/^congregaci/i.test(n))return '';const w=n.split(/\s+/);
+  if(w.length<2||/^(flia|familia|matrimonio|hno|hna|hnos)\.?$/i.test(w[0]))return w.map(_tc13).join(' ');
+  return w[0].charAt(0).toUpperCase()+'. '+w.slice(1).filter(x=>!/^(de|del|la|las|los)$/i.test(x)).map(_tc13).slice(-1)[0]}
+function quien13(r,GR,SAL){const s=r.salida&&(SAL||[]).find(x=>x.id===r.salida);
+  const g=s?s.grupo:(r.tipo==='Salida de congregación'?'cong':null);
+  const gn=g&&g!=='cong'?((GR||[]).find(x=>x.id===g)||{}).nombre||'':'';
+  const gT=g==='cong'?'Cong.':g?(gn.match(/\d+/)?'G'+gn.match(/\d+/)[0]:gn):'';
+  const ext=r.tipo==='Campaña'?' (camp.)':r.tipo==='Visita del superintendente'?' (SC)':'';
+  return [gT,abrevNom13((s&&s.conductor)||r.resp)].filter(Boolean).join(' - ')+ext}
 function datosS13(){
   const ini=s13cfg.modo==='rango'?s13cfg.desde+'-01':(s13cfg.anio-1)+'-09-01',fin=s13cfg.modo==='rango'?finMes(s13cfg.hasta):s13cfg.anio+'-08-31';
   const ts=TD.territorios.filter(t=>s13cfg.grupo==='todos'||t.grupo===s13cfg.grupo).sort((a,b)=>a.base-b.base||(a.id<b.id?-1:1));
@@ -616,9 +626,8 @@ function datosS13(){
         else{((r.mz&&r.mz.length)?r.mz.filter(x=>L.includes(x)):L).forEach(x=>hechas.add(x));if(L.every(x=>hechas.has(x))){completa=true;hechas=new Set()}}}
       if(d<ini){if(completa)ultAntes=r.fin;continue}
       if(d>fin)continue;
-      const quien=r.tipo==='Salida de congregación'?'CONGREGACIÓN':(r.resp||'');
-      const extra=r.tipo==='Campaña'?(quien?' (campaña)':'CAMPAÑA'):r.tipo==='Visita del superintendente'?(quien?' (visita SC)':'VISITA SC'):'';
-      asig.push({a:quien+extra+(r.mz&&r.mz.length&&L.length?' · mz '+r.mz.join(''):''),f1:r.ini,f2:completa?r.fin:''});
+      const quien=quien13(r,TD.grupos,TD.salidas);
+      asig.push({a:quien+(r.mz&&r.mz.length&&L.length?' · mz '+r.mz.join(''):''),f1:r.ini,f2:completa?r.fin:''});
     }
     if(!asig.length&&!s13cfg.vacios)continue;
     if(!asig.length)filas.push({n:t.id,u:ultAntes,a:[]});
