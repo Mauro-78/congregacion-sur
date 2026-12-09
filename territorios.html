@@ -79,6 +79,10 @@ td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertic
 .mzchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .mzchips button{font:inherit;font-weight:700;min-width:38px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .mzchips button.hecha{background:#d9f2e0;border-color:#2e9d4f}
+.croq{display:block;width:100%;max-width:340px;height:auto;margin:6px auto 4px;background:#f4f6f3;border:1px solid var(--line);border-radius:10px;touch-action:manipulation}
+.croq .cT{fill:none;stroke:#555;stroke-width:2;stroke-dasharray:6 4}.croq g{cursor:pointer}.croq g polygon{fill:#ffffff;stroke:#1a3fa0;stroke-width:1.4}
+.croq g.on polygon{fill:#7cc98f;stroke:#1e6b35}.croq text{font:700 13px Arial,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#1a3fa0;pointer-events:none}.croq g.on text{fill:#0f3d1e}
+[data-tema=oscuro] .croq{background:#1d2120}[data-tema=oscuro] .croq g polygon{fill:#2a2f2c;stroke:#8fb0ff}[data-tema=oscuro] .croq g.on polygon{fill:#2e7d45}[data-tema=oscuro] .croq text{fill:#cfe0ff}[data-tema=oscuro] .croq g.on text{fill:#eaffef}[data-tema=oscuro] .croq .cT{stroke:#aaa}
 .mzsel label{display:inline-flex;gap:4px;align-items:center;margin:2px 8px 2px 0;font-size:14px;color:var(--ink)}
 .btnhdr{background:#fff;color:var(--ink)}.btnhdr.on{background:#ffe08a}
 .btnhdr:disabled{opacity:.5}
@@ -775,7 +779,7 @@ function vistaSel(){
   $('#vista').innerHTML='<option value="todos">Ver: todos los grupos</option>'+D.grupos.map(g=>`<option value="${esc(g.id)}">Ver: ${esc(g.nombre)}</option>`).join('');
   $('#vista').value=vista;
 }
-$('#vista').onchange=e=>{vista=e.target.value;sel=null;dibujar();encuadrar();render()};
+$('#vista').onchange=e=>{vista=e.target.value;salGrupo=null;sel=null;dibujar();encuadrar();render()};
 $('#colorpor').onchange=e=>{colorpor=e.target.value;dibujar()};
 $('#pendBtn').onclick=()=>mostrarPendientes(false);
 $('#capasAbrir').onclick=ev=>{ev.stopPropagation();panelCapas();$('#capasPanel').classList.toggle('on')};
@@ -859,10 +863,21 @@ function abrirTerritorio(id,zoom){
     modal(`<h2>¿Cambiar el número ${esc(t.id)} por ${esc(n)}?</h2><p>Su historial pasa al nuevo número.</p>`,()=>{D.registros.forEach(r=>{if(r.t===t.id)r.t=n});(D.salidas||[]).forEach(s=>s.terr=s.terr.map(x=>x===t.id?n:x));t.id=n;t.base=parseInt(n)||0;save();abrirTerritorio(n,false);toast('Ahora es el territorio '+n)},'Cambiar');$('#mcan').addEventListener('click',()=>ev.target.value=t.id)};
   $('#borrarT').onclick=()=>modal(`<h2>¿Eliminar el territorio ${esc(t.id)}?</h2><p>Se borra el polígono. El historial queda guardado.</p>`,()=>{D.territorios=D.territorios.filter(x=>x!==t);save();sel=null;dibujar();vTerr()},'Eliminar');
 }
+function croquisMz(t,marcadas,rid){
+  const W=320,H=230,pad=14,ms=t.manzanas||[];if(!ms.length)return '';
+  const pts=[...(t.poly||[]),...ms.flatMap(m=>m.poly)];const lat0=pts.reduce((a,p)=>a+p[0],0)/pts.length,k=Math.cos(lat0*Math.PI/180);
+  const xy=p=>[p[1]*k,-p[0]];const P=pts.map(xy);const x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),y1=Math.max(...P.map(p=>p[1]));
+  const sc=Math.min((W-2*pad)/((x1-x0)||1e-9),(H-2*pad)/((y1-y0)||1e-9)),ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2;
+  const f=p=>{const q=xy(p);return [ox+(q[0]-x0)*sc,oy+(q[1]-y0)*sc]};const path=poly=>poly.map(f).map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
+  const cen=poly=>{try{const c=turf.pointOnFeature(turfPoly(poly)).geometry.coordinates;return f([c[1],c[0]])}catch(e){const q=poly.map(f);return [q.reduce((a,b)=>a+b[0],0)/q.length,q.reduce((a,b)=>a+b[1],0)/q.length]}};
+  return `<svg class="croq" data-r="${esc(rid)}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Manzanas del territorio ${esc(t.id)}">
+    ${t.poly?`<polygon points="${path(t.poly)}" class="cT"/>`:''}
+    ${ms.map(m=>{const c=cen(m.poly);return `<g data-l="${esc(m.l)}" class="${marcadas.includes(m.l)?'on':''}"><polygon points="${path(m.poly)}"/><text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(m.l)}</text></g>`}).join('')}</svg>`;
+}
 function cerrarRegistros(regs,fechaDef,luego){
   const filas=regs.map(r=>{const t=D.territorios.find(x=>x.id===r.t)||{id:r.t};const L=letrasDe(t);
     const asig=(r.mz&&r.mz.length)?r.mz:(L.length?estado(t).pend:[]);
-    return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>Territorio ${esc(r.t)}</b>${L.length?`<div class="mzsel" data-r="${esc(r.id)}">${L.map(l=>`<label><input type="checkbox" value="${esc(l)}" ${asig.includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div><span class="sub">Marcá las manzanas que se hicieron. Podés mover esta ventana tomándola del título para ver las letras en el mapa.</span>`:`<div class="mzsel" data-r="${esc(r.id)}"><label><input type="checkbox" value="todo" checked> Se terminó completo</label></div>`}</div>`}).join('');
+    return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>Territorio ${esc(r.t)}</b>${L.length?croquisMz(t,asig,r.id):''}${L.length?`<div class="mzsel" data-r="${esc(r.id)}">${L.map(l=>`<label><input type="checkbox" value="${esc(l)}" ${asig.includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div><span class="sub">Marcá las manzanas que se hicieron: tocalas en el dibujo o tildalas abajo.</span>`:`<div class="mzsel" data-r="${esc(r.id)}"><label><input type="checkbox" value="todo" checked> Se terminó completo</label></div>`}</div>`}).join('');
   const tsC=regs.map(r=>capas[r.t]).filter(Boolean);
   if(tsC.length){map.fitBounds(L.featureGroup(tsC).getBounds(),{maxZoom:18,padding:[60,60]})}
   modal(`<h2>Marcar como hecho</h2><label>Fecha en que se hizo</label><input type="date" id="cfecha" value="${esc(fechaDef||hoy())}">${filas}`,()=>{
@@ -879,6 +894,10 @@ function cerrarRegistros(regs,fechaDef,luego){
     save();dibujar();toast('Listo, quedó registrado');luego&&luego();
   },'Guardar');
   regs.forEach(r=>mzVer.add(r.t));dibujarMz();
+  document.querySelectorAll('.croq').forEach(sv=>{const box=document.querySelector(`.mzsel[data-r="${CSS.escape(sv.dataset.r)}"]`);if(!box)return;
+    const pintar=()=>sv.querySelectorAll('[data-l]').forEach(g=>{const c=box.querySelector(`input[value="${CSS.escape(g.dataset.l)}"]`);g.classList.toggle('on',!!(c&&c.checked))});
+    sv.querySelectorAll('[data-l]').forEach(g=>g.onclick=()=>{const c=box.querySelector(`input[value="${CSS.escape(g.dataset.l)}"]`);if(c){c.checked=!c.checked;pintar()}});
+    box.addEventListener('change',pintar);pintar()});
   {const mi=regs.map(r=>r.ini).filter(Boolean).sort().pop();if(mi)$('#cfecha').min=mi}
 }
 function editarRegistro(id,luego){
@@ -1209,7 +1228,7 @@ const iso=d=>{const x=new Date(d-d.getTimezoneOffset()*6e4);return x.toISOString
 const fechaD=f=>new Date(f+'T12:00');
 const masDias=(f,n)=>{const d=fechaD(f);d.setDate(d.getDate()+n);return iso(d)};
 const lunesDe=f=>{const d=fechaD(f);return masDias(f,-((d.getDay()+6)%7))};
-let semana=lunesDe(hoy()),formS=null;
+let semana=lunesDe(hoy()),formS=null,salGrupo=null;
 function rangoTxt(l){const a=fechaD(l),b=fechaD(masDias(l,6));return a.getMonth()===b.getMonth()?`${a.getDate()} al ${b.getDate()} de ${MESES[b.getMonth()]}`:`${a.getDate()} de ${MESES[a.getMonth()]} al ${b.getDate()} de ${MESES[b.getMonth()]}`}
 function salidasSemana(g,l){
   const fin=masDias(l,6);
@@ -1230,7 +1249,7 @@ function cercanos(t,n=3){
 }
 function vSalida(){
   formS=null;
-  const gsel=vista==='todos'?(D.grupos[0]||{}).id:vista;
+  const gsel=salGrupo&&D.grupos.some(x=>x.id===salGrupo)?salGrupo:vista==='todos'?(D.grupos[0]||{}).id:vista;salGrupo=gsel;
   const g=grupo(gsel),items=salidasSemana(gsel,semana);
   const colores=['#d6de56','#a3d5f2'];
   $('#content').innerHTML=`<h2>Salidas de la semana</h2>
@@ -1242,7 +1261,7 @@ function vSalida(){
   <div class="row"><button class="btn p" id="nuevaT">＋ Salida a territorio</button><button class="btn" id="nuevaO">＋ Otra actividad</button></div>
   ${items.length?`<h3>Imagen para WhatsApp</h3><div class="row"><button class="btn" data-img="salidas">🖼 Solo salidas</button><button class="btn" data-img="mapas">🗺 Solo mapas</button><button class="btn" data-img="ambas">🧩 Salidas y mapas</button><button class="btn" id="copTxt">Copiar texto</button></div>`:''}
   <div id="sform"></div><div id="sres"></div>`;
-  $('#sg').onchange=ev=>{vista=ev.target.value;vistaSel();dibujar();encuadrar();vSalida()};
+  $('#sg').onchange=ev=>{vista=ev.target.value;salGrupo=vista;vistaSel();dibujar();encuadrar();vSalida()};
   $('#semAnt').onclick=()=>{semana=masDias(semana,-7);vSalida()};
   $('#semSig').onclick=()=>{semana=masDias(semana,7);vSalida()};
   $('#nuevaT').onclick=()=>formTerr(gsel);
@@ -1310,7 +1329,7 @@ function elegirCand(id,v){
 }
 function formTerr(gsel){
   const fDef=hoy()>=semana&&hoy()<=masDias(semana,6)?hoy():semana;
-  formS={gsel,sel:new Set(),extra:new Set(),mz:{},filtro:''};
+  formS={gsel,sel:new Set(),extra:new Set(),mz:{},filtro:''};salGrupo=gsel;
   $('#sres').innerHTML='';
   $('#sform').innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px">
   <h3 style="margin-top:0">Nueva salida a territorio${gsel==='cong'?' (congregación)':''}</h3>
