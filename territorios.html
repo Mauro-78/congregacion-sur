@@ -79,6 +79,10 @@ td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertic
 .mzchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .mzchips button{font:inherit;font-weight:700;min-width:38px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
 .mzchips button.hecha{background:#d9f2e0;border-color:#2e9d4f}
+ #pendBar{position:absolute;left:50%;transform:translateX(-50%);top:62px;z-index:1000;background:#fff3e0;border:2px solid #e65100;color:#5d2a00;border-radius:12px;padding:7px 10px 7px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 3px 12px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 24px)}
+#pendBar{width:max-content}#pendBar b{white-space:nowrap}#pendBar span{font-size:12.5px;opacity:.85;white-space:nowrap}#pendBar button{border:1px solid #e65100;background:#fff;color:#e65100;border-radius:8px;padding:4px 9px;font-weight:700;cursor:pointer;white-space:nowrap}
+[data-tema=oscuro] #pendBar{background:#3a2412;color:#ffd7b0}[data-tema=oscuro] #pendBar button{background:#1d2120}
+@media(max-width:600px){#pendBar span{display:none}}
 .croq{display:block;width:100%;max-width:340px;height:auto;margin:6px auto 4px;background:#f4f6f3;border:1px solid var(--line);border-radius:10px;touch-action:manipulation}
 .croq .cT{fill:none;stroke:#555;stroke-width:2;stroke-dasharray:6 4}.croq g{cursor:pointer}.croq g polygon{fill:#ffffff;stroke:#1a3fa0;stroke-width:1.4}
 .croq g.on polygon{fill:#7cc98f;stroke:#1e6b35}.croq text{font:700 13px Arial,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#1a3fa0;pointer-events:none}.croq g.on text{fill:#0f3d1e}
@@ -682,16 +686,25 @@ function herrEstado(){}
 let vista='todos',colorpor='sem',sel=null,mzEdit=null;const capas={},capasM={};
 
 const CAPAS=[['terr','Territorios'],['num','Números de territorio'],['grupos','Límites de los grupos'],['prog','Avance por manzana'],['mz','Manzanas'],['mzl','Letras de las manzanas'],['pub','Publicadores']];
+let soloPend=false;
+function pendMapa(){return soloPend?new Map(pendientesDe(usuario()).map(r=>[r.t,r])):null}
+function asentarPend(r){const hermanos=r.salida?D.registros.filter(x=>x.salida===r.salida&&!x.fin):[r];cerrarRegistros(hermanos,r.ini,()=>{actualizarPend();if(soloPend){dibujar();barraPend()}if(tab==='salida')vSalida()})}
+function barraPend(){let b=$('#pendBar');if(!soloPend){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='pendBar';$('#map').appendChild(b)}
+  const n=pendientesDe(usuario()).length;b.innerHTML=`<b>⏳ ${n?n+' pendiente'+(n>1?'s':'')+' de asentar':'No quedan pendientes 🎉'}</b><span>${n?'Tocá un territorio para asentarlo':''}</span><button id="pendSalir">✕ Salir</button>`;
+  $('#pendSalir').onclick=ev=>{ev.stopPropagation();modoPend(false)}}
+function modoPend(on){soloPend=on;dibujar();dibujarMz();barraPend();if(on){const ls=Object.values(capas).filter(l=>capaT.hasLayer(l));if(ls.length)map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[40,40],maxZoom:17});else toast('No hay territorios pendientes de asentar')}else encuadrar()}
 const CAPAS_DEF={terr:true,num:true,grupos:true,prog:true,mz:false,mzl:true,pub:false};
 const cap=k=>{const c=D.config.capas||{};return k in c?c[k]:CAPAS_DEF[k]};
 const OJO='<svg class="ojo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const OJON='<svg class="ojo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10 10 0 0 1 12 19c-7 0-11-7-11-7a18 18 0 0 1 5.1-5.9M9.9 5.2A9 9 0 0 1 12 5c7 0 11 7 11 7a18 18 0 0 1-2.2 3.2"/><path d="M1 1l22 22"/></svg>';
 function panelCapas(){
   const gr=D.config.gruposOcultos||[];
-  $('#capasPanel').innerHTML=CAPAS.map(([k,n])=>`<div class="it ${cap(k)?'':'off'}" data-cap="${k}"><span class="n">${n}</span>${cap(k)?OJO:OJON}</div>`).join('')
+  $('#capasPanel').innerHTML=`<div class="it ${soloPend?'':'off'}" data-pendc="1"><span class="n">⏳ Solo pendientes de asentar</span>${soloPend?OJO:OJON}</div><hr>`+CAPAS.map(([k,n])=>`<div class="it ${cap(k)?'':'off'}" data-cap="${k}"><span class="n">${n}</span>${cap(k)?OJO:OJON}</div>`).join('')
    +'<hr><div class="sub" style="padding:2px 8px">Grupos en el mapa</div>'
    +D.grupos.map(g=>`<div class="it ${gr.includes(g.id)?'off':''}" data-gr="${esc(g.id)}"><span class="sw" style="background:${esc(g.color)}"></span><span class="n">${esc(g.nombre)}</span>${gr.includes(g.id)?OJON:OJO}</div>`).join('')
    +`<hr><div class="todosCap"><button class="btn" data-todos="1">${OJO} Prender todos</button><button class="btn" data-todos="0">${OJON} Apagar todos</button></div>`;
+  document.querySelectorAll('[data-pendc]').forEach(d=>d.onclick=ev=>{ev.stopPropagation();modoPend(!soloPend);panelCapas()});
   document.querySelectorAll('[data-todos]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const on=b.dataset.todos==='1';
     D.config.gruposOcultos=on?[]:D.grupos.map(g=>g.id);if(on)vista='todos';guardarVista();panelCapas();dibujar();if(on)encuadrar()});
   document.querySelectorAll('[data-cap]').forEach(d=>d.onclick=ev=>{ev.stopPropagation();const k=d.dataset.cap;D.config.capas={...(D.config.capas||{}),[k]:!cap(k)};guardarVista();panelCapas();dibujar();if(k==='mz'&&cap('mz')&&map.getZoom()<15)toast('Acercá el mapa para ver las manzanas')});
@@ -703,9 +716,10 @@ const enMapa=t=>!(D.config.gruposOcultos||[]).includes(t.grupo);
 function dibujarMz(){
   capaM.clearLayers();for(const k in capasM)delete capasM[k];
   const z=map.getZoom();
-  for(const t of visibles()){
+  const PMz=pendMapa();
+  for(const t of (PMz?D.territorios.filter(t=>PMz.has(t.id)):visibles())){
     if(!t.manzanas||!t.manzanas.length)continue;
-    if(!enMapa(t))continue;
+    if(!PMz&&!enMapa(t))continue;
     const e=estado(t),avance=e.hechas.size||e.asig.size;
     const verTodas=sel===t.id||mzVer.has(t.id)||(cap('mz')&&z>=15);
     const verAvance=cap('prog')&&avance&&z>=14;
@@ -717,7 +731,7 @@ function dibujarMz(){
         :asig?{color:'#1a3fa0',weight:1.5,fillColor:'url(#rayasAsig)',fillOpacity:1}
         :{color:'#1a3fa0',weight:1.5,dashArray:'5 4',fillColor:'#fff',fillOpacity:.15});
       if(cap('mzl')&&(z>=16||sel===t.id||mzVer.has(t.id)))lay.bindTooltip(hecha?m.l+' ✓':m.l,{permanent:true,direction:'center',className:'mlabel'});
-      lay.on('click',ev=>{if(colocando)return;L.DomEvent.stopPropagation(ev);if(elegirPara){usarEleccion(t.id);return}if(mzEdit===t.id)menuManzana(t,m);else if(formS&&tab==='salida')elegirCand(t.id);else abrirTerritorio(t.id)});
+      lay.on('click',ev=>{if(colocando)return;L.DomEvent.stopPropagation(ev);if(PMz){asentarPend(PMz.get(t.id));return}if(elegirPara){usarEleccion(t.id);return}if(mzEdit===t.id)menuManzana(t,m);else if(formS&&tab==='salida')elegirCand(t.id);else abrirTerritorio(t.id)});
       lay.addTo(capaM);capasM[t.id+'|'+m.l]=lay;
     }
   }
@@ -725,19 +739,23 @@ function dibujarMz(){
 map.on('zoomend',dibujarMz);
 function dibujar(){
   capaT.clearLayers();capaG.clearLayers();capaP.clearLayers();
-  for(const t of visibles()){
-    if(!enMapa(t)||(!cap('terr')&&sel!==t.id))continue;
+  const PM=pendMapa();
+  for(const t of (PM?D.territorios.filter(t=>PM.has(t.id)):visibles())){
+    if(!PM&&(!enMapa(t)||(!cap('terr')&&sel!==t.id)))continue;
     const e=estado(t),g=grupo(t.grupo);
     const fill=colorpor==='sem'?HEX[e.k]:g.color;
     const lay=L.polygon(t.poly,{color:colorpor==='sem'?'#333':'#222',weight:sel===t.id||(formS&&formS.sel.has(t.id))?4:1,fillColor:fill,fillOpacity:sel===t.id?.75:(enForm()&&formS.gsel!=='cong'&&t.grupo!==formS.gsel&&!formS.sel.has(t.id))?.18:.5});
     const nL=(t.manzanas||[]).length,av=e.hechas?e.hechas.size:0;
+    if(PM){const r=PM.get(t.id),dd=dias(r.ini);lay.setStyle({color:'#e65100',weight:4,dashArray:'',fillColor:dd>30?'#e53935':dd>14?'#ffb300':'#fdd835',fillOpacity:.55});
+      lay.bindTooltip(t.id+' · '+dd+' d',{permanent:true,direction:'center',className:'tlabel'});
+      lay.on('click',()=>asentarPend(r));lay.addTo(capaT);capas[t.id]=lay;continue}
     if(cap('num'))lay.bindTooltip(nL&&(av||e.k==='curso')?t.id+' · '+av+'/'+nL:t.id,{permanent:true,direction:'center',className:'tlabel'});
     lay.on('click',()=>{if(mzEdit||colocando)return;if(elegirPara){usarEleccion(t.id);return}if(formS&&tab==='salida'){elegirCand(t.id);return}abrirTerritorio(t.id)});
     lay.addTo(capaT);capas[t.id]=lay;
   }
   // contorno de cada grupo = unión de sus territorios
   for(const g of D.grupos){
-    if(!cap('grupos'))break;
+    if(!cap('grupos')||PM)break;
     if(vista!=='todos'&&g.id!==vista)continue;
     if((D.config.gruposOcultos||[]).includes(g.id))continue;
     const ts=D.territorios.filter(t=>t.grupo===g.id);if(!ts.length)continue;
@@ -1214,9 +1232,11 @@ function mostrarPendientes(auto){
   const sal={};(D.salidas||[]).forEach(x=>sal[x.id]=x);
   modal(`<h2>Pendientes de asentar</h2>
    <p class="sub">${esc(u)} · ${todos?'todos los grupos':gruposDe(u).map(g=>esc(grupo(g).nombre)).join(', ')}. Son territorios que salieron a predicarse y todavía no se marcaron como hechos.</p>
+   <button class="btn" id="pendVerMapa" style="margin:2px 0 8px">🗺 Ver en el mapa</button>
    <ul class="list pend">${ps.map(r=>{const t=D.territorios.find(x=>x.id===r.t)||{grupo:''},s2=r.salida?sal[r.salida]:null,d=dias(r.ini);
      return `<li><span class="num">${esc(r.t)}</span><span style="flex:1">${fmt(r.ini)} · hace ${d} día${d===1?'':'s'}${r.mz&&r.mz.length?' · mz '+r.mz.map(esc).join(', '):''}<br><span class="sub">${esc(grupo(t.grupo).nombre)}${r.resp?' · '+esc(r.resp):''}${s2&&s2.lugar?' · '+esc(s2.lugar):''}</span></span><button class="btn p s" data-as="${esc(r.id)}">Asentar</button></li>`}).join('')}</ul>`,null,'Más tarde');
   $('#mok').className='btn';
+  $('#pendVerMapa').onclick=()=>{$('#mok').click();modoPend(true)};
   document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{const r=D.registros.find(x=>x.id===b.dataset.as);
     const hermanos=r.salida?D.registros.filter(x=>x.salida===r.salida&&!x.fin):[r];
     cerrarRegistros(hermanos,r.ini,()=>{actualizarPend();if(pendientesDe(usuario()).length)mostrarPendientes(true);if(tab==='salida')vSalida()})});
@@ -1228,7 +1248,7 @@ const iso=d=>{const x=new Date(d-d.getTimezoneOffset()*6e4);return x.toISOString
 const fechaD=f=>new Date(f+'T12:00');
 const masDias=(f,n)=>{const d=fechaD(f);d.setDate(d.getDate()+n);return iso(d)};
 const lunesDe=f=>{const d=fechaD(f);return masDias(f,-((d.getDay()+6)%7))};
-let semana=lunesDe(hoy()),formS=null,salGrupo=null;
+let semana=lunesDe(hoy()),formS=null,salGrupo=(()=>{try{return localStorage.getItem('terrSalGrupo')}catch(e){return null}})();
 function rangoTxt(l){const a=fechaD(l),b=fechaD(masDias(l,6));return a.getMonth()===b.getMonth()?`${a.getDate()} al ${b.getDate()} de ${MESES[b.getMonth()]}`:`${a.getDate()} de ${MESES[a.getMonth()]} al ${b.getDate()} de ${MESES[b.getMonth()]}`}
 function salidasSemana(g,l){
   const fin=masDias(l,6);
@@ -1249,7 +1269,7 @@ function cercanos(t,n=3){
 }
 function vSalida(){
   formS=null;
-  const gsel=salGrupo&&D.grupos.some(x=>x.id===salGrupo)?salGrupo:vista==='todos'?(D.grupos[0]||{}).id:vista;salGrupo=gsel;
+  const gsel=salGrupo&&D.grupos.some(x=>x.id===salGrupo)?salGrupo:vista==='todos'?(D.grupos[0]||{}).id:vista;salGrupo=gsel;try{localStorage.setItem('terrSalGrupo',gsel)}catch(e){}
   const g=grupo(gsel),items=salidasSemana(gsel,semana);
   const colores=['#d6de56','#a3d5f2'];
   $('#content').innerHTML=`<h2>Salidas de la semana</h2>
