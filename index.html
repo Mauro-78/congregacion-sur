@@ -187,6 +187,7 @@ const APPS=[
   {id:'telefonica',ic:'📞',nom:'Predicación telefónica',desc:'Tu calle para llamar y, para los encargados, las calles del grupo',url:'telefonica.html',todos:true,conPermiso:true},
   {id:'mapa',ic:'📍',nom:'Mapa de territorios',desc:'Cómo se dividen los territorios y en cuál estás',url:'mapa.html',todos:true},
   {id:'misdatos',ic:'🪪',nom:'Mis datos',desc:'Revisá tus datos personales y avisá si algo cambió',url:'misdatos.html',todos:true,conPermiso:true},
+  {id:'aprobaciones',ic:'✅',nom:'Aprobaciones',desc:'Eliminaciones hechas por otros: aprobar o restablecer',url:'aprobaciones.html'},
   {id:'visita',ic:'🧳',nom:'Visita del superintendente',desc:'S-61, formularios y arreglos de la semana de la visita',url:'visita.html'}
 ];
 const ROLES={programa:[['','Publicador (ve el programa)']],publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['','Publicador (llama en la calle que le asignan)'],['admin','Administra todos los grupos']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['','Publicador (ve todo menos lo de ancianos)'],['admin','Anciano (edita y ve lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']],vmc:[['admin','Encargado'],['aux','Auxiliar']],misdatos:[['','Publicador (ve e informa sus datos)'],['admin','Revisa los cambios que informan']]};
@@ -258,9 +259,10 @@ function portal(){
    ${yo.es_super?`<a class="app" id="aUsr"><div class="ic">🔐</div><b>Usuarios y permisos</b><span>Altas, bajas, contraseñas y a qué entra cada uno</span></a>`:''}</div>
    ${!mias.length&&!yo.es_super?'<p class="sub" style="margin-top:20px">Todavía no tenés ninguna aplicación habilitada. Consultá al superusuario.</p>':''}`;
   if(yo.es_super)$('#aUsr').onclick=vUsuarios;
-  proximos();insigniaDatos();
+  proximos();insigniaDatos();insigniaAprob();
   document.querySelectorAll('.app[data-app]').forEach(el=>{const ap=APPS.find(x=>x.id===el.dataset.app);if(ap&&ap.ext&&ap.url)el.onclick=e=>{e.preventDefault();abrirExterna(ap)}});
 }
+async function insigniaAprob(){try{const {data:n}=await sb.rpc('admin_aprobaciones_pendientes');const el=document.querySelector('.app[data-app="aprobaciones"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 eliminación para aprobar':n+' eliminaciones para aprobar'}}catch(e){}}
 async function insigniaDatos(){try{const {data:n}=await sb.rpc('admin_pendientes_datos');const el=document.querySelector('.app[data-app="misdatos"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 cambio de datos para revisar':n+' cambios de datos para revisar'}}catch(e){}}
 // Próximos acontecimientos (Agenda) arriba de las apps
 async function proximos(){

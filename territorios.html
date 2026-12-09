@@ -879,7 +879,7 @@ function abrirTerritorio(id,zoom){
   document.querySelectorAll('[data-mz]').forEach(b=>b.onclick=()=>{const m=t.manzanas.find(x=>x.l===b.dataset.mz);if(m)map.fitBounds(L.polygon(m.poly).getBounds(),{maxZoom:18})});
   $('#renum').onchange=ev=>{const n=ev.target.value.trim().toUpperCase();if(!n||n===t.id)return;if(D.territorios.some(x=>x.id===n)){toast('Ya existe el '+n);ev.target.value=t.id;return}
     modal(`<h2>¿Cambiar el número ${esc(t.id)} por ${esc(n)}?</h2><p>Su historial pasa al nuevo número.</p>`,()=>{D.registros.forEach(r=>{if(r.t===t.id)r.t=n});(D.salidas||[]).forEach(s=>s.terr=s.terr.map(x=>x===t.id?n:x));t.id=n;t.base=parseInt(n)||0;save();abrirTerritorio(n,false);toast('Ahora es el territorio '+n)},'Cambiar');$('#mcan').addEventListener('click',()=>ev.target.value=t.id)};
-  $('#borrarT').onclick=()=>modal(`<h2>¿Eliminar el territorio ${esc(t.id)}?</h2><p>Se borra el polígono. El historial queda guardado.</p>`,()=>{D.territorios=D.territorios.filter(x=>x!==t);save();sel=null;dibujar();vTerr()},'Eliminar');
+  $('#borrarT').onclick=()=>modal(`<h2>¿Eliminar el territorio ${esc(t.id)}?</h2><p>Se borra el polígono. El historial queda guardado.</p>${esSuperT()?'':'<p class="sub">Queda pendiente de aprobación del superusuario, que puede restablecerlo si fue un error.</p>'}`,()=>{D.territorios=D.territorios.filter(x=>x!==t);save();sel=null;dibujar();vTerr()},'Eliminar');
 }
 function croquisMz(t,marcadas,rid){
   const W=320,H=230,pad=14,ms=t.manzanas||[];if(!ms.length)return '';
