@@ -121,6 +121,12 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .an{padding:11px 13px;margin-bottom:7px}.an.ancianos{border-left:4px solid var(--ama)}
 .anT{display:flex;gap:8px;align-items:flex-start}.anT b{flex:1;font-size:15px}
 .an .txt{white-space:pre-wrap;font-size:14px;margin-top:5px;line-height:1.45}
+.an .txt .rt{white-space:normal}.rt ul,.rt ol,.rtEd ul,.rtEd ol{margin:4px 0;padding-left:24px}.rt li,.rtEd li{margin:2px 0}
+.rtBar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;border:1px solid var(--linea);border-bottom:0;border-radius:10px 10px 0 0;background:var(--card2)}
+.rtB{font:inherit;font-size:14px;min-width:36px;height:34px;padding:0 8px;border:1px solid var(--linea);border-radius:8px;background:var(--card);color:var(--txt);cursor:pointer}.rtB:active{transform:scale(.95)}
+.rtSep{width:1px;height:24px;background:var(--linea);margin:0 2px}.rtCols{display:inline-flex;gap:3px}.rtCol{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linea);cursor:pointer;padding:0}
+.rtSel{font-size:13.5px!important;height:34px;padding:0 6px!important;width:auto!important;border-radius:8px}
+.rtEd{min-height:180px;max-height:50vh;overflow:auto;border:1px solid var(--linea);border-radius:0 0 10px 10px;padding:10px 12px;background:var(--card);color:var(--txt);font-size:16px;line-height:1.45;outline:none}.rtEd:focus{border-color:var(--azul)}
 .an details{margin-top:5px;font-size:14px}.an summary{cursor:pointer;list-style:none;line-height:1.45}.an summary::-webkit-details-marker{display:none}
 .an summary .mas{color:var(--mes);font-weight:700;white-space:nowrap}.an details[open] summary{display:none}
 
@@ -281,9 +287,9 @@ function pintar(){
     for(const a of delMes){
       const av=verDe(a);const sec=(av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av).replace('🔒 Solo ','Para '):'Para la congregación'));
       if(sec!==secAnt){secAnt=sec;html+=`<div class="secA ${a.para}">${esc(sec)}</div>`}
-      const largo=(a.texto||'').length>260;
+      const plano=rtPlano(a.texto),largo=plano.length>260;
       html+=`<div class="card an ${a.para}"><div class="anT"><b>${esc(a.titulo)}</b>${av.length&&EDITA?`<span class="tag">${esc(etiqVer(av))}</span>`:''}${EDITA?`<button class="btn s" data-an="${a.id}">Editar</button>`:''}</div>
-        ${largo?`<details><summary><span class="ini">${esc(a.texto.slice(0,220))}…</span> <span class="mas">Leer más</span></summary><div class="txt">${esc(a.texto)}</div></details>`:`<div class="txt">${esc(a.texto)}</div>`}</div>`;
+        ${largo?`<details><summary><span class="ini">${esc(plano.slice(0,220))}…</span> <span class="mas">Leer más</span></summary><div class="txt">${rtMostrar(a.texto)}</div></details>`:`<div class="txt">${rtMostrar(a.texto)}</div>`}</div>`;
     }
   }
   $('#vista').innerHTML=html;
@@ -342,6 +348,63 @@ function editarEv(e){
   };
   if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('turnos_eventos').delete().eq('id',e.id),'Borrado'));
 }
+
+// ===== Texto con formato (anuncios) =====
+const RT='<!--rt-->';
+const RT_FUENTES={'':'',serif:'Georgia, "Times New Roman", serif',mono:'"Courier New", monospace',redonda:'"Trebuchet MS", Verdana, sans-serif'};
+const RT_TAM={'':'',p:'0.85em',g:'1.25em',xg:'1.55em'};
+const RT_COLORES=['#c62828','#e65100','#2e7d32','#1565c0','#6a1b9a','#8d6e63'];
+function rtLimpio(html){
+  const doc=new DOMParser().parseFromString('<div>'+html+'</div>','text/html'),ok=/^(B|STRONG|I|EM|U|S|STRIKE|DEL|UL|OL|LI|BR|DIV|P|SPAN|FONT)$/;
+  const tamF={1:'0.85em',2:'0.85em',3:'',4:'1.25em',5:'1.25em',6:'1.55em',7:'1.55em'};
+  const limpiar=n=>{[...n.childNodes].forEach(c=>{
+    if(c.nodeType===3)return;
+    if(c.nodeType!==1||!ok.test(c.tagName)){if(c.nodeType===1&&!/^(SCRIPT|STYLE|IFRAME|OBJECT)$/.test(c.tagName)){limpiar(c);c.replaceWith(...c.childNodes)}else c.remove();return}
+    const st=[];const cs=c.style||{};
+    const col=c.getAttribute('color')||cs.color;if(col&&/^(#[0-9a-f]{3,6}|rgb\([\d,\s]+\))$/i.test(col.trim()))st.push('color:'+col.trim());
+    const ff=c.getAttribute('face')||cs.fontFamily;if(ff){const k=Object.keys(RT_FUENTES).find(k=>k&&RT_FUENTES[k].split(',')[0].replace(/"/g,'').toLowerCase()===ff.split(',')[0].replace(/["']/g,'').trim().toLowerCase());if(k)st.push('font-family:'+RT_FUENTES[k])}
+    const fs=c.getAttribute('size')?tamF[c.getAttribute('size')]:cs.fontSize;if(fs&&Object.values(RT_TAM).includes(fs))st.push('font-size:'+fs);
+    if(/bold|[6-9]00/.test(cs.fontWeight||''))st.push('font-weight:700');if(cs.fontStyle==='italic')st.push('font-style:italic');
+    if(/line-through/.test(cs.textDecoration||cs.textDecorationLine||''))st.push('text-decoration:line-through');else if(/underline/.test(cs.textDecoration||cs.textDecorationLine||''))st.push('text-decoration:underline');
+    limpiar(c);
+    let el=c;if(c.tagName==='FONT'){el=doc.createElement('span');el.append(...c.childNodes);c.replaceWith(el)}
+    [...el.attributes].forEach(a=>el.removeAttribute(a.name));if(st.length)el.setAttribute('style',st.join(';'))});};
+  limpiar(doc.body.firstChild);return doc.body.firstChild.innerHTML;
+}
+const rtEsRico=t=>String(t||'').startsWith(RT);
+const rtPlano=t=>rtEsRico(t)?new DOMParser().parseFromString(t.replace(/<br\s*\/?>|<\/(div|p|li)>/gi,'\n'),'text/html').body.textContent:String(t||'');
+const rtMostrar=t=>rtEsRico(t)?`<div class="rt">${rtLimpio(t.slice(RT.length))}</div>`:esc(t||'');
+function rtEditor(id,valor){
+  const ini=rtEsRico(valor)?rtLimpio(valor.slice(RT.length)):esc(valor||'').replace(/\n/g,'<br>');
+  const b=(c,t,tit)=>`<button type="button" class="rtB" data-c="${c}" title="${tit}">${t}</button>`;
+  return `<div class="rtBar" data-para="${id}">
+    ${b('bold','<b>N</b>','Negrita')}${b('italic','<i>C</i>','Cursiva')}${b('underline','<u>S</u>','Subrayado')}${b('strikeThrough','<s>T</s>','Tachado')}
+    <span class="rtSep"></span>${b('insertUnorderedList','• ≡','Viñetas')}${b('insertOrderedList','1. ≡','Numeración')}
+    <span class="rtSep"></span><span class="rtCols">${RT_COLORES.map(c=>`<button type="button" class="rtCol" data-col="${c}" style="background:${c}" title="Color"></button>`).join('')}</span>
+    <span class="rtSep"></span><select class="rtSel" data-s="fuente" title="Tipo de letra"><option value="">Letra normal</option><option value="serif">Clásica</option><option value="redonda">Redonda</option><option value="mono">Máquina</option></select>
+    <select class="rtSel" data-s="tam" title="Tamaño"><option value="">Tamaño normal</option><option value="p">Chica</option><option value="g">Grande</option><option value="xg">Muy grande</option></select>
+    ${b('removeFormat','⌫ Formato','Quitar formato')}</div>
+  <div id="${id}" class="rtEd" contenteditable="true">${ini}</div>`;
+}
+function rtActivar(id){
+  const ed=document.getElementById(id),bar=document.querySelector(`.rtBar[data-para="${id}"]`);
+  try{document.execCommand('styleWithCSS',false,true)}catch(e){}
+  let rango=null;const guardarSel=()=>{const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))rango=s.getRangeAt(0).cloneRange()};
+  const volverSel=()=>{ed.focus();if(rango){const s=getSelection();s.removeAllRanges();s.addRange(rango)}};
+  ['keyup','mouseup','touchend','input'].forEach(e=>ed.addEventListener(e,guardarSel));document.addEventListener('selectionchange',guardarSel);
+  bar.querySelectorAll('button').forEach(x=>{x.onmousedown=e=>e.preventDefault();x.onclick=()=>{volverSel();
+    if(x.dataset.c){document.execCommand(x.dataset.c,false,null);if(x.dataset.c==='removeFormat')document.execCommand('unlink')}
+    else if(x.dataset.col)document.execCommand('foreColor',false,x.dataset.col);guardarSel()}});
+  const envolver=(prop,val)=>{volverSel();const s=getSelection();if(!s.rangeCount||s.isCollapsed)return toast('Primero seleccioná el texto');
+    const sp=document.createElement('span');if(val)sp.style[prop]=val;sp.appendChild(s.getRangeAt(0).extractContents());s.getRangeAt(0).insertNode(sp);guardarSel()};
+  bar.querySelectorAll('.rtSel').forEach(sel=>sel.onchange=()=>{envolver(sel.dataset.s==='fuente'?'fontFamily':'fontSize',(sel.dataset.s==='fuente'?RT_FUENTES:RT_TAM)[sel.value]);sel.value=''});
+  ed.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
+}
+function rtValor(id){const ed=document.getElementById(id);const h=rtLimpio(ed.innerHTML).trim();
+  const plano=ed.innerText.trim();if(!plano)return '';
+  const conFormato=/<(b|strong|i|em|u|s|strike|del|ul|ol|li|span)[\s>]/i.test(h);
+  return conFormato?RT+h:ed.innerText.replace(/ /g,' ').replace(/\n{3,}/g,'\n\n').trim()}
+
 const secciones=()=>[...new Set(AN.map(a=>a.seccion).concat(['Para los ancianos','Para las congregaciones']).filter(Boolean))];
 function editarAn(a){
   const nuevo=!a.id;
@@ -350,12 +413,12 @@ function editarAn(a){
     </div>${selVer(verDe(a))}
     <label>Sección</label><input id="aS" list="dlS" value="${esc(a.seccion||'')}" placeholder="Ej.: Para las congregaciones de Argentina y Uruguay"><datalist id="dlS">${secciones().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
     <label>Título</label><input id="aT" value="${esc(a.titulo||'')}">
-    <label>Texto</label><textarea id="aX" style="min-height:180px">${esc(a.texto||'')}</textarea>
+    <label>Texto</label>${rtEditor('aX',a.texto||'')}
     <div class="sub">Los anuncios se borran solos cuando pasa un año.</div>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="aDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">Guardar</button></div>`);
-  activarVer();
+  activarVer();rtActivar('aX');
   $('#aOk').onclick=()=>{const m=$('#aM').value;if(!m)return toast('Falta el mes');
-    const ver=leerVer();const f={mes:m+'-01',para:ver.length?'ancianos':'congregacion',ver,seccion:$('#aS').value.trim(),titulo:$('#aT').value.trim(),texto:$('#aX').value.trim(),orden:a.orden??99,actualizado:new Date().toISOString(),por:yoNombre()};
+    const ver=leerVer();const f={mes:m+'-01',para:ver.length?'ancianos':'congregacion',ver,seccion:$('#aS').value.trim(),titulo:$('#aT').value.trim(),texto:rtValor('aX'),orden:a.orden??99,actualizado:new Date().toISOString(),por:yoNombre()};
     if(!f.titulo&&!f.texto)return toast('Escribí el anuncio');
     guardar(nuevo?sb.from('ag_anuncios').insert(f):sb.from('ag_anuncios').update(f).eq('id',a.id))};
   if(!nuevo)confirmarBorrar($('#aDel'),()=>guardar(sb.from('ag_anuncios').delete().eq('id',a.id),'Borrado'));
