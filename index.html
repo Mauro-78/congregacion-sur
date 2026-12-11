@@ -114,6 +114,7 @@ th{color:var(--sub);font-weight:600}
 
 .xAuto{position:sticky;top:0;float:right;margin:-6px -6px 4px 10px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(128,128,128,.45);background:rgba(128,128,128,.14);color:inherit;font-size:19px;line-height:1;cursor:pointer;z-index:50;box-shadow:0 2px 6px #0003}.xAuto:hover{background:#c62828;color:#fff;border-color:#c62828}
 .ordU{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle}.ordU .btn{font-size:12.5px;padding:3px 10px}tr.grpU td{background:var(--card2,#eef2f7);font-weight:800;font-size:13px;padding:6px 8px;border-radius:6px}
+.app.nueva{box-shadow:0 0 0 2px #e65100 inset}.nvTxt{color:#e65100}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -260,10 +261,11 @@ function portal(){
    ${yo.es_super?`<a class="app" id="aUsr"><div class="ic">🔐</div><b>Usuarios y permisos</b><span>Altas, bajas, contraseñas y a qué entra cada uno</span></a>`:''}</div>
    ${!mias.length&&!yo.es_super?'<p class="sub" style="margin-top:20px">Todavía no tenés ninguna aplicación habilitada. Consultá al superusuario.</p>':''}`;
   if(yo.es_super)$('#aUsr').onclick=vUsuarios;
-  proximos();insigniaDatos();insigniaAprob();nombreMapa();
+  proximos();insigniaDatos();insigniaAprob();nombreMapa();insigniaAgenda();
   document.querySelectorAll('.app[data-app]').forEach(el=>{const ap=APPS.find(x=>x.id===el.dataset.app);if(ap&&ap.ext&&ap.url)el.onclick=e=>{e.preventDefault();abrirExterna(ap)}});
 }
 async function nombreMapa(){try{const el=document.querySelector('.app[data-app="mapa"]');if(!el)return;const {data}=await sb.rpc('mis_salidas');if(data&&data.piloto){el.querySelector('b').textContent='Mapa de territorios y salidas';el.querySelector('span').textContent='Las salidas de la semana y cómo se dividen los territorios'}}catch(e){}}
+async function insigniaAgenda(){try{const el=document.querySelector('.app[data-app="agenda"]');if(!el)return;const {data:n}=await sb.rpc('novedades_agenda');if(n>0){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.classList.add('nueva');el.querySelector('span').innerHTML=`<b class="nvTxt">🆕 ${n===1?'1 novedad':n+' novedades'} desde tu última visita</b>`}}catch(e){}}
 async function insigniaAprob(){try{const {data:n}=await sb.rpc('admin_aprobaciones_pendientes');const el=document.querySelector('.app[data-app="aprobaciones"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 eliminación para aprobar':n+' eliminaciones para aprobar'}}catch(e){}}
 async function insigniaDatos(){try{const {data:n}=await sb.rpc('admin_pendientes_datos');const el=document.querySelector('.app[data-app="misdatos"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 cambio de datos para revisar':n+' cambios de datos para revisar'}}catch(e){}}
 // Próximos acontecimientos (Agenda) arriba de las apps
