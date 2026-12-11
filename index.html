@@ -113,6 +113,7 @@ th{color:var(--sub);font-weight:600}
 .temaLogin{position:fixed;top:12px;right:12px;z-index:6}
 
 .xAuto{position:sticky;top:0;float:right;margin:-6px -6px 4px 10px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(128,128,128,.45);background:rgba(128,128,128,.14);color:inherit;font-size:19px;line-height:1;cursor:pointer;z-index:50;box-shadow:0 2px 6px #0003}.xAuto:hover{background:#c62828;color:#fff;border-color:#c62828}
+.ordU{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle}.ordU .btn{font-size:12.5px;padding:3px 10px}tr.grpU td{background:var(--card2,#eef2f7);font-weight:800;font-size:13px;padding:6px 8px;border-radius:6px}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -310,7 +311,7 @@ function numWA(cel,tel){
 const fmtWA=n=>n?'+'+n.slice(0,2)+' '+n.slice(2,3)+' '+n.slice(3,7)+' '+n.slice(7,9)+'-'+n.slice(9):'';
 function msgAcceso(nom,usr,clave){const pn=tcN(String(nom||'').split(' ')[0]);
   return `Hola ${pn}! 👋\nYa tenés tu usuario para el portal de la Congregación Sur:\n\n🔗 ${PORTAL_URL}\n👤 Usuario: ${usr}\n🔑 Contraseña: ${clave}\n\nLa primera vez que entres te va a pedir que elijas una contraseña nueva (de 8 letras o números como mínimo). Si tenés alguna duda, avisame.`}
-let lista=[],CLAVES={},CONT={},filtroU='';
+let lista=[],CLAVES={},CONT={},filtroU='',ordenPub=(()=>{try{return localStorage.getItem('ordenPubU')||'az'}catch(e){return 'az'}})();
 async function cargarUsuarios(){
   const [r1,r2,r3,r4]=await Promise.all([sb.from('perfiles').select('*').order('nombre'),sb.from('permisos').select('*'),sb.from('claves_provisorias').select('*'),sb.rpc('admin_contactos_usuarios')]);
   if(r1.error||r2.error)throw (r1.error||r2.error);
@@ -330,8 +331,15 @@ async function vUsuarios(){
   $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:14px;flex-wrap:wrap"><h2 style="flex:1;margin:0">Usuarios (${lista.filter(u=>u.activo).length} activos)</h2><input id="uBus" placeholder="Buscar…" style="width:180px" value="${esc(filtroU)}">
     ${nFal?`<button class="btn p" id="uFal">👥 Crear usuarios que faltan (${nFal})</button>`:''}${pend?`<button class="btn p" id="uEnv">📲 Mandar accesos (${pend})</button>`:''}${nSin?`<button class="btn" id="uSin">🚫 Sin usuario (${nSin})</button>`:''}<button class="btn" id="uNuevo">＋ Usuario a mano</button></div>
    ${CATS.map(([k,t])=>{const xs=lista.filter(u=>(u.categoria||'pub')===k).sort((a,b)=>(b.activo-a.activo)||a.nombre.localeCompare(b.nombre,'es'));
-     return `<h3 class="catU">${t} <span class="sub">(${xs.filter(u=>u.activo).length})</span></h3><div class="panel" style="padding:8px 14px"><table><tr><th>Usuario</th><th>Nombre</th><th class="ocm">Permisos</th><th>Estado</th><th></th></tr>${xs.map(fila).join('')||'<tr><td colspan="5" class="sub">Nadie</td></tr>'}</table></div>`}).join('')}`;
+     const cab='<tr><th>Usuario</th><th>Nombre</th><th class="ocm">Permisos</th><th>Estado</th><th></th></tr>';
+     const sel=k==='pub'?`<span class="ordU"><button class="btn s ${ordenPub==='az'?'p':''}" data-ord="az">A-Z</button><button class="btn s ${ordenPub==='grupo'?'p':''}" data-ord="grupo">Por grupo</button></span>`:'';
+     let cuerpo;
+     if(k==='pub'&&ordenPub==='grupo'){const gr=u=>(CONT[u.id]||{}).grupo||'';const gs=[...new Set(xs.map(gr))].sort((a,b)=>(a===''?1:0)-(b===''?1:0)||(+a||0)-(+b||0)||a.localeCompare(b));
+       cuerpo=gs.map(g=>{const ys=xs.filter(u=>gr(u)===g);return `<tr class="grpU"><td colspan="5">${g?'Grupo '+esc(g):'Sin grupo en Gestión'} <span class="sub">(${ys.filter(u=>u.activo).length})</span></td></tr>`+ys.map(fila).join('')}).join('')}
+     else cuerpo=xs.map(fila).join('');
+     return `<h3 class="catU">${t} <span class="sub">(${xs.filter(u=>u.activo).length})</span>${sel}</h3><div class="panel" style="padding:8px 14px"><table>${cab}${cuerpo||'<tr><td colspan="5" class="sub">Nadie</td></tr>'}</table></div>`}).join('')}`;
   modoUsuarios(true);$('#uNuevo').onclick=()=>editarUsuario(null);
+  document.querySelectorAll('[data-ord]').forEach(b=>b.onclick=()=>{ordenPub=b.dataset.ord;try{localStorage.setItem('ordenPubU',ordenPub)}catch(e){}vUsuarios()});
   if($('#uFal'))$('#uFal').onclick=()=>vFaltan(fl);if($('#uEnv'))$('#uEnv').onclick=vAccesos;if($('#uSin'))$('#uSin').onclick=vSinUsuario;
   const filtrar=()=>{const q=filtroU.toLowerCase();document.querySelectorAll('tr[data-q]').forEach(t=>t.style.display=t.dataset.q.includes(q)?'':'none')};
   $('#uBus').oninput=e=>{filtroU=e.target.value;filtrar()};filtrar();
