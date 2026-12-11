@@ -136,6 +136,7 @@ body{overflow:hidden}
 [data-tema=oscuro] .chT{background:#1a2638;color:#bcd3f7}
 .focoBar{position:absolute;z-index:650;left:50%;transform:translateX(-50%);top:60px;display:none;gap:10px;align-items:center;background:var(--card);color:var(--txt);border-radius:12px;padding:6px 12px 6px 6px;box-shadow:0 4px 16px #0005;max-width:calc(100% - 20px)}.focoBar.on{display:flex}.focoBar .fT{line-height:1.25}
 .nM.grande span{font-size:15px!important;padding:2px 7px!important}.nM.marc span{background:#ff9800!important;color:#fff!important;border-color:#e65100!important}
+@media(max-width:640px){.barraM{overflow-x:auto;overflow-y:hidden;pointer-events:auto;right:0;padding:0 10px 6px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}.barraM::-webkit-scrollbar{display:none}.barraM>*{flex:0 0 auto}#bSal .tx{display:inline!important}}
 #bSal .nSal{background:#fff;color:#1e6be6;border-radius:10px;padding:0 6px;margin-left:2px;font-size:12px}
 @media(max-width:640px){.panSal{left:8px;right:8px;width:auto;top:auto;bottom:calc(70px + env(safe-area-inset-bottom));max-height:62%}.focoBar{top:58px}}
 @media(max-width:640px){.barraM{left:52px;flex-wrap:nowrap}.busc input{width:92px;padding:8px}.barraM .btn{padding:8px 11px;font-size:15px}.barraM .tx{display:none}.lg{font-size:12px;padding:5px 8px}}
@@ -351,6 +352,7 @@ function abrevC(n){n=String(n||'').trim();if(!n)return '';const w=n.split(/\s+/)
 function nomG(id){if(id==='cong')return 'Congregación';const g=(SAL.grupos||[]).find(x=>x.id===id);return g?g.nombre:''}
 function botonSalidas(){
   if(!SAL||!SAL.piloto)return;
+  const h1=document.querySelector('header h1');if(h1)h1.textContent='Mapa de territorios y salidas';document.title='Mapa de territorios y salidas';
   const b=document.createElement('button');b.className='btn p';b.id='bSal';b.innerHTML=`📅<span class="tx"> Salidas</span> <b class="nSal">${(SAL.salidas||[]).length}</b>`;
   b.onclick=()=>panelSalidas(true);$('.barraM').insertBefore(b,$('.barraM').firstChild);
   const p=document.createElement('div');p.id='panSal';p.className='panSal';$('#vista').appendChild(p);
