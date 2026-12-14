@@ -83,6 +83,14 @@ td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertic
 #pendBar{width:max-content}#pendBar b{white-space:nowrap}#pendBar span{font-size:12.5px;opacity:.85;white-space:nowrap}#pendBar button{border:1px solid #e65100;background:#fff;color:#e65100;border-radius:8px;padding:4px 9px;font-weight:700;cursor:pointer;white-space:nowrap}
 [data-tema=oscuro] #pendBar{background:#3a2412;color:#ffd7b0}[data-tema=oscuro] #pendBar button{background:#1d2120}
 @media(max-width:600px){#pendBar span{display:none}}
+ @media(max-width:800px){body:has(#sform .fbar) #toast{bottom:auto;top:90px}#sform .fbar{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:1500;margin:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.25);border-top:1px solid var(--line);border-bottom:0}#sform{padding-bottom:150px}}
+.chipSel{font:inherit;font-weight:800;font-size:13px;border:2px solid #1e6be6;background:#e8f0fd;color:#123a7a;border-radius:16px;padding:3px 9px;margin:2px;cursor:pointer}.selT{font-weight:700}.selMas{font-size:12.5px;color:var(--muted,#667)}
+#selCnt{flex-basis:100%!important;line-height:1.9}
+[data-tema=oscuro] .chipSel{background:#1a2638;color:#bcd3f7}
+.encT{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}.encG{display:grid;grid-template-columns:1fr;gap:6px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.encN{display:flex;gap:6px;align-items:center}.encC{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.encCh{display:inline-flex;align-items:center;gap:2px}.encCh button{border:0;background:none;cursor:pointer;color:#c62828;font-weight:800;padding:0 2px}
+.encC select{width:auto!important;font-size:13px;padding:3px 6px}
+@media(max-width:700px){.encG{grid-template-columns:1fr}.encN{padding-top:0}}
 .croq{display:block;width:100%;max-width:340px;height:auto;margin:6px auto 4px;background:#f4f6f3;border:1px solid var(--line);border-radius:10px;touch-action:manipulation}
 .croq .cT{fill:none;stroke:#555;stroke-width:2;stroke-dasharray:6 4}.croq g{cursor:pointer}.croq g polygon{fill:#ffffff;stroke:#1a3fa0;stroke-width:1.4}
 .croq g.on polygon{fill:#7cc98f;stroke:#1e6b35}.croq text{font:700 13px Arial,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#1a3fa0;pointer-events:none}.croq g.on text{fill:#0f3d1e}
@@ -196,7 +204,7 @@ pre.wa{white-space:pre-wrap;background:#f1f5f2;padding:10px;border-radius:8px;fo
 </style>
 <script>
 window.NUBE=(function(){
-  const sb=supabase.createClient('https://bdqctkzdysvkpqpfzbmx.supabase.co','sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4',{auth:{persistSession:true,storageKey:'congsur-sesion'}});
+  const sb=supabase.createClient('https://bdqctkzdysvkpqpfzbmx.supabase.co','sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4',{auth:{persistSession:true,storageKey:'congsur-sesion'}});window.sb=sb;
   let version=null,puede=false,pendiente=null,tm=null,enVuelo=false,yo=null,avisoEstado=()=>{};
   const est=t=>{const e=document.getElementById('nubeEstado');if(e)e.textContent=t};
   async function subir(){
@@ -791,7 +799,7 @@ function render(){
   {const bA=document.querySelector('#tabs [data-t="ajustes"]');if(bA)bA.style.display=esSuperT()?'':'none';if(tab==='ajustes'&&!esSuperT())tab='terr';}
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#s13view').classList.toggle('on',tab==='s13'&&!esMovil());
-  ({terr:vTerr,salida:vSalida,grupos:vGrupos,s13:vS13,ajustes:vAjustes})[tab]();
+  ({terr:vTerr,salida:vSalida,grupos:vGrupos,s13:vS13,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
 }
 function vistaSel(){
   $('#vista').innerHTML='<option value="todos">Ver: todos los grupos</option>'+D.grupos.map(g=>`<option value="${esc(g.id)}">Ver: ${esc(g.nombre)}</option>`).join('');
@@ -1267,13 +1275,24 @@ function cercanos(t,n=3){
   const c=turf.centroid(turfPoly(t.poly));
   return (D.publicadores||[]).filter(p=>!p.salon).map(p=>({p,m:Math.round(turf.distance(c,turf.point([p.lng,p.lat]))*1000)})).sort((a,b)=>a.m-b.m).slice(0,n).filter(x=>x.m<=2000);
 }
+
+// ---- Encargados por grupo (Ajustes) ----
+let ENC=[],ENC_OK=false,YO_ID=null;
+async function cargarEnc(){try{if(!YO_ID){const {data:u}=await sb.auth.getUser();YO_ID=u&&u.user?u.user.id:null}const {data,error}=await sb.from('encargados_grupo').select('app,grupo,user_id');if(!error){ENC=data||[];ENC_OK=true}}catch(e){}}
+const yoId=()=>YO_ID;
+function gruposSalidaPermitidos(){ // null = todos
+  if(esSuperT()||!ENC_OK||!ENC.some(e=>e.app==='salidas'))return null;
+  const id=yoId();return ENC.filter(e=>e.app==='salidas'&&e.user_id===id).map(e=>e.grupo);
+}
 function vSalida(){
   formS=null;
-  const gsel=salGrupo&&D.grupos.some(x=>x.id===salGrupo)?salGrupo:vista==='todos'?(D.grupos[0]||{}).id:vista;salGrupo=gsel;try{localStorage.setItem('terrSalGrupo',gsel)}catch(e){}
+  const perm=gruposSalidaPermitidos(),gruposS=perm?D.grupos.filter(x=>perm.includes(x.id)):D.grupos;
+  if(perm&&!gruposS.length){$('#content').innerHTML=`<h2>Salidas de la semana</h2><div class="sub" style="padding:12px;border:1px solid var(--line);border-radius:10px">Todavía no tenés asignado ningún grupo para armar salidas. Si te corresponde, pedile a Mauro que te agregue en Ajustes.</div>`;return}
+  let gsel=salGrupo&&gruposS.some(x=>x.id===salGrupo)?salGrupo:(vista!=='todos'&&gruposS.some(x=>x.id===vista))?vista:(gruposS[0]||{}).id;salGrupo=gsel;try{localStorage.setItem('terrSalGrupo',gsel)}catch(e){}
   const g=grupo(gsel),items=salidasSemana(gsel,semana);
   const colores=['#d6de56','#a3d5f2'];
   $('#content').innerHTML=`<h2>Salidas de la semana</h2>
-  <label>Grupo</label><select id="sg">${D.grupos.map(x=>`<option value="${esc(x.id)}" ${x.id===gsel?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>
+  <label>Grupo</label><select id="sg" ${gruposS.length<2?'disabled':''}>${gruposS.map(x=>`<option value="${esc(x.id)}" ${x.id===gsel?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>
   <div class="semnav"><button class="btn s" id="semAnt">◀</button><b>${rangoTxt(semana)}</b><button class="btn s" id="semSig">▶</button></div>
   ${items.map((s,i)=>{const dt=diaTxt(s),ln=lineas(s,true),ab=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];
     return `<div class="tk"><div class="st1" style="background:${colores[i%2]}">${esc(dt.d)}<br>${esc(dt.f)}</div><div class="mn" style="background:${colores[i%2]}55"><b>${esc(ln.t)}</b>${esc(ln.d)}
@@ -1335,7 +1354,8 @@ function listaCand(){
   const q=F.filtro.trim().toUpperCase();
   const ts=candidatos(F).filter(({t})=>!q||t.id.toUpperCase().startsWith(q));
   $('#candList').innerHTML=ts.map(({t,e})=>`<li data-ct="${esc(t.id)}" class="${F.sel.has(t.id)?'sel':''}" style="align-items:flex-start"><input type="checkbox" class="st" value="${esc(t.id)}" ${F.sel.has(t.id)?'checked':''} style="margin-top:4px"><span class="dot" style="background:${COL[e.k]};margin-top:4px"></span><span class="num">${esc(t.id)}</span><span style="flex:1"><span class="sub">${F.gsel==='cong'||t.grupo!==F.gsel?esc(grupo(t.grupo).nombre)+' · ':''}${e.parcial?'Faltan manzanas '+e.pend.join(', '):e.k==='curso'?'En curso':e.k==='nunca'?'Sin registros':e.d+' días'}</span><span class="cerca">${cercanos(t).map(x=>`<button data-casa="${esc(x.p.nombre)}">🏠 ${esc(x.p.nombre)} · ${x.m} m</button>`).join('')}</span></span>${e.L.length?`<input class="smz" data-t="${esc(t.id)}" value="${esc(F.mz[t.id]??(e.parcial?e.pend:e.L).join(','))}" title="Manzanas para esta salida" style="width:84px;padding:4px 6px">`:''}</li>`).join('')||'<li>No hay territorios con ese número</li>';
-  $('#selCnt').textContent=F.sel.size?'Elegidos: '+[...F.sel].join(', '):'Ningún territorio elegido';
+  $('#selCnt').innerHTML=F.sel.size?`<span class="selT">Territorios (${F.sel.size}):</span> ${[...F.sel].map(id=>`<button class="chipSel" data-quitar="${esc(id)}" title="Quitar">${esc(id)} ✕</button>`).join('')} <span class="selMas">＋ tocá otro en el mapa o en la lista para sumarlo</span>`:'<span class="selMas">Elegí uno o más territorios: tocalos en el mapa o en la lista</span>';
+  document.querySelectorAll('#selCnt [data-quitar]').forEach(b=>b.onclick=()=>elegirCand(b.dataset.quitar,false));
   document.querySelectorAll('#candList li[data-ct]').forEach(li=>li.onclick=ev=>{if(ev.target.tagName==='BUTTON'||ev.target.classList.contains('smz'))return;elegirCand(li.dataset.ct,ev.target.tagName==='INPUT'?ev.target.checked:undefined)});
   document.querySelectorAll('#candList .smz').forEach(i=>{i.onclick=ev=>ev.stopPropagation();i.oninput=()=>{F.mz[i.dataset.t]=i.value}});
   document.querySelectorAll('#candList [data-casa]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();$('#sl').value='Casa de '+b.dataset.casa;toast('Punto de encuentro: casa de '+b.dataset.casa)});
@@ -1345,6 +1365,7 @@ function elegirCand(id,v){
   const on=v===undefined?!F.sel.has(id):v;
   if(on){F.sel.add(id);if(!candidatos(F).some(x=>x.t.id===id))F.extra.add(id)}else F.sel.delete(id);
   listaCand();
+  if(on)toast(`✓ Territorio ${id} agregado · ${F.sel.size} en esta salida`);
   const lay=capas[id];if(lay)lay.setStyle({weight:on?4:1});
 }
 function formTerr(gsel){
@@ -1738,6 +1759,41 @@ function vS13(){
 }
 
 /* --- ajustes --- */
+
+// ---- Ajustes: quién edita cada grupo ----
+let PERF=null;
+const nrm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+async function ajustesEnc(){
+  if(!esSuperT())return;
+  let box=document.getElementById('encBox');if(!box){box=document.createElement('div');box.id='encBox';$('#content').prepend(box)}
+  box.innerHTML='<h2>Quién arma las salidas y asigna calles</h2><p class="sub">Cargando…</p>';
+  if(!PERF){const {data}=await sb.from('perfiles').select('id,nombre,usuario,activo').eq('activo',true);PERF=(data||[]).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'))}
+  await cargarEnc();
+  const nomU=id=>{const p=PERF.find(x=>x.id===id);return p?p.nombre:'(usuario dado de baja)'};
+  const celda=(app,g)=>{const ls=ENC.filter(e=>e.app===app&&e.grupo===g.id);
+    return `<div class="encC">${ls.map(e=>`<span class="chip encCh">${esc(nomU(e.user_id))}<button data-encdel="${app}|${esc(g.id)}|${e.user_id}" title="Quitar">✕</button></span>`).join('')||'<span class="sub">Nadie (todavía)</span>'}
+      <select data-encadd="${app}|${esc(g.id)}"><option value="">+ Agregar…</option>${PERF.filter(p=>!ls.some(e=>e.user_id===p.id)).map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select></div>`};
+  const confS=ENC.some(e=>e.app==='salidas'),confT=ENC.some(e=>e.app==='telefonica');
+  box.innerHTML=`<h2>Quién arma las salidas y asigna calles</h2>
+   <p class="sub">Cada encargado solo puede crear, cambiar o borrar las salidas de los grupos donde figura (vos podés todo). En la Predicación telefónica, solo asignan calles los que figuran en ese grupo.
+   ${confS?'':'<br><b>Salidas:</b> mientras no cargues a nadie, todos los encargados pueden armar salidas de cualquier grupo, como hasta ahora.'}
+   ${confT?'':'<br><b>Telefónica:</b> mientras no cargues a nadie, sigue como hasta ahora (según los nombres de la pestaña Grupos).'}</p>
+   <button class="btn s" id="encAuto">Completar con los superintendentes y auxiliares de la pestaña Grupos</button>
+   <div class="encT">${D.grupos.map(g=>`<div class="encG"><div class="encN"><span class="dot" style="background:${esc(g.color||'#999')}"></span><b>${esc(g.nombre)}</b></div>
+     <div><label>Arman las salidas</label>${celda('salidas',g)}</div>
+     ${g.id==='cong'?'<div></div>':`<div><label>Asignan calles (Telefónica)</label>${celda('telefonica',g)}</div>`}</div>`).join('')}</div>`;
+  box.querySelectorAll('[data-encadd]').forEach(sel=>sel.onchange=async()=>{if(!sel.value)return;const [app,grupo]=sel.dataset.encadd.split('|');
+    const {error}=await sb.from('encargados_grupo').insert({app,grupo,user_id:sel.value});if(error)toast('Error: '+error.message);ajustesEnc()});
+  box.querySelectorAll('[data-encdel]').forEach(b=>b.onclick=async()=>{const [app,grupo,uid]=b.dataset.encdel.split('|');
+    const {error}=await sb.from('encargados_grupo').delete().match({app,grupo,user_id:uid});if(error)toast('Error: '+error.message);ajustesEnc()});
+  $('#encAuto').onclick=async()=>{const filas=[];
+    D.grupos.forEach(g=>{const r=g.roles||{};const ns=g.id==='cong'?[r.encTerr,r.auxTerr]:[r.supGrupo,r.auxGrupo];
+      ns.filter(Boolean).forEach(n=>{const p=PERF.find(x=>nrm(x.nombre)===nrm(n));if(!p)return;
+        filas.push({app:'salidas',grupo:g.id,user_id:p.id});if(g.id!=='cong')filas.push({app:'telefonica',grupo:g.id,user_id:p.id})})});
+    if(!filas.length)return toast('No encontré coincidencias entre los nombres de Grupos y los usuarios');
+    const {error}=await sb.from('encargados_grupo').upsert(filas,{onConflict:'app,grupo,user_id',ignoreDuplicates:true});
+    if(error)toast('Error: '+error.message);else toast('Listo: revisá y corregí lo que haga falta');ajustesEnc()};
+}
 function vAjustes(){
   $('#content').innerHTML=`<h2>Semáforo</h2>
   <div class="row"><div style="flex:1"><label><span class="dot" style="background:${HEX.verde}"></span> Verde hasta (días)</label><input type="number" id="cv" min="1" value="${D.config.verde}"></div>
@@ -1842,6 +1898,7 @@ function verManual(){
 }
 
 if(CTX.puede)ponerAyuda();
+cargarEnc().then(()=>{if(tab==='salida')vSalida()});
 if(!D0){if(CTX.yo.es_super)toast('Todavía no hay datos en el servidor: en Ajustes → "Cargar copia" subí la copia .json que descargaste de tu territorios.html',9000);else toast('Todavía no se cargaron los datos de territorios.',6000)}
 document.getElementById('cargaPortal').style.display='none';
 try{if(CTX.yo&&CTX.yo.nombre){D.config.usuario=CTX.yo.nombre;actualizarPend();mostrarPendientes(true)}}catch(e){}
