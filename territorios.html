@@ -1314,17 +1314,7 @@ function vSalida(){
   if(items.length){document.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>imagenCombinada(gsel,items,b.dataset.img));
     $('#copTxt').onclick=()=>{const t=textoSemana(gsel,items);navigator.clipboard.writeText(t).then(()=>toast('Texto copiado')).catch(()=>{$('#sres').innerHTML='<pre class="wa"></pre>';$('#sres pre').textContent=t;toast('Copialo desde abajo')})}}
 }
-function editarSalida(s){
-  modal(`<h2>Editar salida</h2><p class="sub">Territorios: ${esc(terrTxt(s))}. Para cambiar los territorios, borrá la salida y cargala de nuevo.</p>
-  <div class="row"><div style="flex:1"><label>Fecha</label><input type="date" id="xf" value="${esc(s.fecha)}"></div><div style="flex:1"><label>Hora</label>${horaSel('xh',s.hora)}</div></div>
-  <label>Punto de encuentro</label><input id="xl" value="${esc(s.lugar)}"><label>Conductor</label><input id="xc" class="mayus" list="dlc" value="${esc(s.conductor)}"><datalist id="dlc">${conductores().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`,()=>{
-    const f=$('#xf').value;if(!f){toast('Falta la fecha');return false}
-    const cn=nombre($('#xc').value);regsSalida(s).forEach(r=>{if(!r.fin)r.ini=f;r.resp=cn;r.nota='Salida '+fmt(f)});
-    Object.assign(s,{fecha:f,hora:$('#xh').value,lugar:lindo($('#xl').value),conductor:cn});recordarHora(s.grupo,s.hora);
-    save();dibujar();vSalida();
-  },'Guardar');
-  autoLugar($('#xl'));
-}
+function editarSalida(s){formTerr(s.grupo,s)}
 function formOtra(gsel,s){
   const g=grupo(gsel);
   const u=s||{titulo:'Predicación telefónica',detalle:'ID 844 0225 6636 · Contraseña 479104',diaTexto:'Lunes a sábado',...((D.config.ultOtra||{})[gsel]||{}),hora:horaDef(gsel),fecha:'',conductor:''};
@@ -1368,15 +1358,16 @@ function elegirCand(id,v){
   if(on)toast(`✓ Territorio ${id} agregado · ${F.sel.size} en esta salida`);
   const lay=capas[id];if(lay)lay.setStyle({weight:on?4:1});
 }
-function formTerr(gsel){
-  const fDef=hoy()>=semana&&hoy()<=masDias(semana,6)?hoy():semana;
-  formS={gsel,sel:new Set(),extra:new Set(),mz:{},filtro:''};salGrupo=gsel;
+function formTerr(gsel,ed){
+  const fDef=ed?ed.fecha:hoy()>=semana&&hoy()<=masDias(semana,6)?hoy():semana;
+  formS={gsel,sel:new Set(ed?ed.terr||[]:[]),extra:new Set(ed?ed.terr||[]:[]),mz:{},filtro:'',ed};salGrupo=gsel;
+  if(ed)(ed.terr||[]).forEach(id=>{const t=D.territorios.find(x=>x.id===id);if(t)formS.mz[id]=(ed.mz&&ed.mz[id]?ed.mz[id]:letrasDe(t)).join(',')});
   $('#sres').innerHTML='';
   $('#sform').innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px">
-  <h3 style="margin-top:0">Nueva salida a territorio${gsel==='cong'?' (congregación)':''}</h3>
-  <div class="row"><div style="flex:1"><label>Fecha</label><input type="date" id="sf" value="${fDef}"></div><div style="flex:1"><label>Hora</label>${horaSel('sh',horaDef(gsel))}</div></div>
-  <label>Punto de encuentro</label><input id="sl" value="${esc(grupo(gsel).lugar||'')}">
-  <label>Conductor</label><input id="sc" class="mayus" list="dl2" placeholder="NOMBRE Y APELLIDO"><datalist id="dl2">${conductores().map(r=>`<option value="${esc(r)}">`).join('')}</datalist>
+  <h3 style="margin-top:0">${ed?'Editar salida':'Nueva salida a territorio'}${gsel==='cong'?' (congregación)':''}</h3>${ed?'<p class="sub">Podés cambiar los datos, sumar territorios o quitarlos con la ✕.</p>':''}
+  <div class="row"><div style="flex:1"><label>Fecha</label><input type="date" id="sf" value="${fDef}"></div><div style="flex:1"><label>Hora</label>${horaSel('sh',ed?ed.hora:horaDef(gsel))}</div></div>
+  <label>Punto de encuentro</label><input id="sl" value="${esc(ed?ed.lugar||'':grupo(gsel).lugar||'')}">
+  <label>Conductor</label><input id="sc" class="mayus" list="dl2" placeholder="NOMBRE Y APELLIDO" value="${esc(ed?ed.conductor||'':'')}"><datalist id="dl2">${conductores().map(r=>`<option value="${esc(r)}">`).join('')}</datalist>
   <div class="fbar"><div class="row" style="margin:0"><button class="btn p" id="crearS">Guardar salida</button><button class="btn" id="cancS">Cancelar</button><span class="sub" id="selCnt" style="flex:1"></span></div></div>
   <h3>Territorios ${gsel==='cong'?'de todos los grupos':'sugeridos'}</h3>
   <input id="candQ" placeholder="Buscar por número (ej. 170)">
@@ -1390,6 +1381,7 @@ function formTerr(gsel){
     const F=formS,terr=[...F.sel];
     if(!terr.length)return toast('Elegí al menos un territorio');
     const f=$('#sf').value;if(!f)return toast('Falta la fecha');
+    if(F.ed)return guardarEdicion(F,terr,f);
     const s={id:uid(),tipo:'terr',grupo:gsel,fecha:f,hora:$('#sh').value,lugar:lindo($('#sl').value),conductor:nombre($('#sc').value),terr,mz:{}};
     terr.forEach(id=>{
       const t=D.territorios.find(x=>x.id===id),L=letrasDe(t),e=estado(t);
@@ -1402,6 +1394,26 @@ function formTerr(gsel){
     (D.salidas=D.salidas||[]).push(s);recordarHora(gsel,s.hora);
     formS=null;semana=lunesDe(f);save();dibujar();vSalida();toast('Salida guardada');
   };
+}
+function guardarEdicion(F,terr,f){
+  const s=F.ed,gsel=F.gsel,regs=regsSalida(s);
+  const hechos=(s.terr||[]).filter(id=>!terr.includes(id)&&regs.some(r=>r.t===id&&r.fin));
+  if(hechos.length)return toast('No se puede quitar '+hechos.join(', ')+': ya está marcado como hecho');
+  const cn=nombre($('#sc').value);
+  D.registros=D.registros.filter(r=>!(regs.includes(r)&&!r.fin&&!terr.includes(r.t)));
+  s.mz={};
+  terr.forEach(id=>{
+    const t=D.territorios.find(x=>x.id===id),L=letrasDe(t),e=estado(t);
+    const txt=F.mz[id]??(e.parcial?e.pend:L).join(',');
+    const mz=String(txt).toUpperCase().split(/[^A-Z]+/).filter(x=>L.includes(x));
+    const parcial=mz.length&&mz.length<L.length;
+    let reg=regs.find(r=>r.t===id&&D.registros.includes(r));
+    if(!reg){reg={id:uid(),t:id,resp:cn,tipo:gsel==='cong'?'Salida de congregación':'Normal',ini:f,fin:null,nota:'',revisar:false,salida:s.id};D.registros.push(reg)}
+    if(!reg.fin){reg.ini=f;reg.resp=cn;reg.nota='Salida '+fmt(f);if(parcial)reg.mz=mz;else delete reg.mz}
+    if(parcial)s.mz[id]=mz;
+  });
+  Object.assign(s,{fecha:f,hora:$('#sh').value,lugar:lindo($('#sl').value),conductor:cn,terr});recordarHora(gsel,s.hora);
+  formS=null;semana=lunesDe(f);save();dibujar();vSalida();toast('Salida actualizada');
 }
 async function canvasMapa(s){
   const ts=(s.terr||[]).map(id=>D.territorios.find(t=>t.id===id)).filter(Boolean);
