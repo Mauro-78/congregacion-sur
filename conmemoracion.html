@@ -213,7 +213,7 @@ async function iniciar(){
     const {data:ses}=await sb.rpc('mi_sesion');
     if(!ses||!ses.activo||ses.debe_cambiar_clave){location.href='./';return}
     YO=ses;
-    let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
+    window.ES_SUPER=!!ses.es_super;let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
     if(!p&&false)p={rol:'ver'};
     if(!p){location.href='./';return}
     EDITA=p.rol==='admin';
