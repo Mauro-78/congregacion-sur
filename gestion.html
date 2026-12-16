@@ -352,7 +352,7 @@ async function recargar(){await cargar();pintarPub()}
 const modoVista=()=>VISTA_T||(innerWidth<760?'tarjetas':'tabla');
 function pintarLista(){
   const q=norm(F.q);VISTA=q?LISTA.filter(p=>norm(p.nombre).includes(q)):LISTA;
-  $('#stats').innerHTML=esc(`${VISTA.length} publicador${VISTA.length!==1?'es':''}`+(F.filtro==='sin_informe'?' sin informe de '+perTxt(F.mes):''))+(RES?`<span class="resM" title="Informes de ${esc(perTxt(F.mes))}${F.grupo?' · Grupo '+esc(F.grupo):''}"><span class="pt"> · </span>${esc(perTxt(F.mes))}: <b>${RES.informaron}</b> informaron · <b>${RES.aux}</b> P. Auxiliares · <b>${RES.reg}</b> P. Regulares</span>`:'');
+  $('#stats').innerHTML=esc(`${VISTA.length} publicador${VISTA.length!==1?'es':''}`+(F.filtro==='sin_informe'?' sin informe de '+perTxt(F.mes):''))+(RES?`<span class="resM" title="Informes de ${esc(perTxt(F.mes))}${F.grupo?' · Grupo '+esc(F.grupo):''}"><span class="pt"> · </span>${esc(perTxt(F.mes))}: <b>${RES.informaron}</b> publicadores informaron · <b>${RES.aux}</b> P. Auxiliares · <b>${RES.reg}</b> P. Regulares</span>`:'');
   $('#bVista').textContent=modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas';
   if(!VISTA.length){$('#res').innerHTML='<div class="vacio">No hay publicadores con esos filtros.</div>';return}
   const badge=c=>`<span class="badge ${String(c).toLowerCase()==='activo'?'act':'ina'}">${esc(c||'Inactivo')}</span>`;
