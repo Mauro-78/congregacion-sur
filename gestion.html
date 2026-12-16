@@ -153,6 +153,33 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .tE td{padding:3px 4px}.tE select,.tE input{font-size:14px;padding:5px 6px;width:100%;min-width:60px}.tE .eN{width:62px;min-width:52px}.tE td:nth-child(2){min-width:130px}.tE td:nth-child(6){min-width:150px}
 .tE td.per,.tE th:first-child{position:sticky;left:0;z-index:2;background:var(--card2)}.tE tr.fReg td.per{background:#e8f5e9}.tE tr.fAux td.per{background:#fff8e1}
 .eAcc{position:sticky;bottom:-20px;background:var(--modal);padding:10px 0 4px;margin-bottom:-4px;align-items:center}.eAcc .sp{flex:1}
+
+@media(max-width:760px){
+ .tCard thead{display:none}.tCard,.tCard tbody{display:block;width:100%}
+ .tCard tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;border-top:1px solid var(--linea)}
+ .tCard tbody td{border:0!important;padding:5px 12px!important;display:flex;flex-direction:column;gap:2px;font-size:14.5px;min-width:0}
+ .tCard tbody td[data-l]::before{content:attr(data-l);font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--sub)}
+ .tCard tbody td.per{grid-column:1/-1;font-size:15.5px}.tCard tbody td.per::before{display:none}
+ .tCard tbody td[colspan]{grid-column:1/-1}
+ .tCard.ro tbody td:empty{display:none}
+ .tCard.ro tbody tr{grid-template-columns:repeat(3,1fr)}
+ .tM.tCard.ro tbody tr{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))}.tM.tCard.ro tbody td:nth-child(6){grid-column:1/-1;order:9}
+ .tCard tr.fReg{background:#e8f5e9}.tCard tr.fAux{background:#fff8e1}[data-tema=oscuro] .tCard tr.fReg{background:#1d3324}[data-tema=oscuro] .tCard tr.fAux{background:#3a3218}.tCard tr.nVisR{background:#ffcc80}
+ .tCard tr.nVisR td{text-align:left}
+ .tCard tr.nVisR td:first-child::before{display:none}
+ .tCard tbody td.per{padding-top:9px!important}.tCard tbody tr>td:last-child{padding-bottom:9px!important}
+ .tE tbody tr{grid-template-columns:repeat(3,1fr)}.tE tbody td:nth-child(2){grid-column:span 2}.tE tbody td:nth-child(6){order:9;padding-bottom:10px!important}
+ .tCard .eN,.tCard .eH,.tCard input,.tCard select{width:100%!important;max-width:none!important}
+ .tCard input,.tCard select{width:100%;min-height:40px}
+ .tE tbody td:nth-child(6){grid-column:1/-1}
+ .tMw{max-height:none!important;overflow:visible!important;border:0!important}
+ .fAcc:not(.eAcc){display:grid;grid-template-columns:1fr 1fr;gap:8px}.fAcc:not(.eAcc) .btn{margin:0;width:100%;min-height:42px}.fAcc #bEdit{grid-column:1/-1;font-size:15px}
+ .eAcc{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;bottom:-14px;padding:10px 0 8px;box-shadow:0 -8px 14px -10px #0004}.eAcc .sp{display:none}.eAcc .btn{margin:0;width:100%;min-height:44px}
+ #eCan{order:1}#eOk{order:2}#eAnt{order:3}#eSig{order:4}
+ .filtros>div:nth-child(2){grid-column:1/-1;order:-1}.mesNav .btn{min-width:46px}
+ .barra .btn{min-height:40px}
+ .fTopB .btn{min-height:38px}
+}
 .statsF{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:14px;color:var(--sub);border-top:1px solid var(--linea);padding-top:8px;margin-top:2px}.statsF b{color:var(--txt)}@media(max-width:760px){.statsF .stM{flex-basis:100%}.statsF .pt{display:none}}
 .btn.p{color:#fff}.btn .ic{flex:none}.btn.ghost{background:transparent;border-color:var(--linea);font-weight:600}.btn.ghost:hover{background:var(--card2);filter:none}.eAcc .btn{padding:7px 14px;font-size:13.5px;border-radius:8px}.fTopB{display:flex;gap:6px;flex-wrap:wrap}
 #arriba{position:fixed;right:16px;bottom:18px;width:48px;height:48px;border-radius:50%;border:0;background:var(--azul);color:#fff;font-size:24px;font-weight:800;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s}#arriba.ver{opacity:.92;pointer-events:auto}
@@ -200,6 +227,9 @@ header h1 small,header h1 #quien{color:#d6e4ff!important}
 header img,img.logo{border-radius:24%!important}
 #nomDer{color:#e8f0ff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw;margin:0 8px 0 auto;align-self:center;flex-shrink:0}@media(max-width:520px){#nomDer{font-size:11.5px;max-width:22vw;white-space:normal;line-height:1.15;text-align:right;margin-right:6px}header h1{min-width:0;margin-right:8px!important}}
 header .btnTema{font-size:17px!important;padding:6px 10px!important;min-width:42px;border-radius:9px!important;background:rgba(255,255,255,.15)!important;border:1px solid rgba(255,255,255,.45)!important;color:#fff!important}
+/* celular: botones fáciles de tocar y sin zoom automático al escribir */
+a,button,.btn,select,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media(pointer:coarse){.btn,.btn.s{min-height:38px}header .btnTema,.btn-portal,.hdrPortal{min-height:40px}input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
 </style>
 <script>
 // el botón Portal siempre primero, a la izquierda
@@ -290,6 +320,10 @@ const FILTROS=[['todos','Todos'],['activos','Activos'],['publicador','Publicador
 const MES_N=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem('gest2_'+k);localStorage.setItem('gest2_'+k,v)}catch(e){}};
 const IC_OK='<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',IC_IZQ='<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',IC_DER='<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+// En el celular las tablas .tCard se ven como tarjetas: cada celda lleva el nombre de su columna
+new MutationObserver(()=>document.querySelectorAll('table.tCard').forEach(t=>{const th=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());
+  t.querySelectorAll('tbody tr').forEach(tr=>{if(tr.dataset.lab)return;tr.dataset.lab=1;[...tr.children].forEach((td,k)=>{if(!td.hasAttribute('colspan')&&th[k])td.dataset.l=th[k]})})})).observe(document.documentElement,{childList:true,subtree:true});
+const esCel=()=>innerWidth<760;
 const mesAct=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()};
 const perNum=p=>{const m=String(p||'').match(/^(\d{2})-(\d{4})$/);return m?(+m[2])*12+(+m[1]):0};
 const numPer=n=>String((n-1)%12+1).padStart(2,'0')+'-'+Math.floor((n-1)/12);
@@ -399,9 +433,9 @@ async function verFicha(i){
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
     <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button><button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button>${ADMIN?'<button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div><div id="fArch"></div>
-    ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
+    ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${m.origen?`<span class="oriC">🔁 ${esc(m.origen)}</span> `:''}${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
-  const tw=$('#ficha .tMw');if(tw)tw.scrollTop=tw.scrollHeight;
+  const tw=$('#ficha .tMw');if(tw){tw.scrollTop=tw.scrollHeight;if(esCel()){const u=tw.querySelector('tbody tr:last-child');if(u)setTimeout(()=>u.scrollIntoView({block:'end'}),50)}}
   document.querySelectorAll('#ficha [data-n]').forEach(b=>b.onclick=()=>verFicha(i+(+b.dataset.n)));
   $('#bFCsv').onclick=()=>descargar(`ficha_${f.nombre}.csv`,[['Período','Servicio','Horas','H otros','Estudios','Observaciones','Grupo'],...f.meses.map(m=>[m.periodo,m.servicio,m.horas,m.hOtros,m.estudios,m.observac,m.grupo])]);
   $('#bFImp').onclick=()=>{document.body.classList.add('impFicha');window.print();setTimeout(()=>document.body.classList.remove('impFicha'),500)};
@@ -610,7 +644,7 @@ async function vS21(){
     let tot=0;ms.forEach(m=>tot+=num(m.h));
     return `<div class="card fS21"><div class="fCab"><b>${esc(p.n)}</b><span class="sub">${[p.r,p.c||'Inactivo','Grupo '+(p.g||'—')].filter(Boolean).map(esc).join(' · ')}</span></div>
       <div class="sub fDat">Nac.: ${esc(p.nac||'—')} · Bautismo: ${esc(p.bau||'—')} · Cel.: ${esc(p.cel||'—')}${p.tel?' · Tel.: '+esc(p.tel):''}</div>
-      <div class="tw"><table class="tM"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
+      <div class="tw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${ms.map(m=>`<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${m.x?`<span class="oriC">🔁 ${esc(m.x)}</span> `:''}${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
       ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div>${S21C.prom?promPR(ms):''}</div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
 }
@@ -643,9 +677,9 @@ function editarMeses(f,i){
   $('#ficha').innerHTML=`<div class="fNav"><b>Cargar / Corregir meses</b></div><h2 class="fNom">${esc(f.nombre)}</h2>
     <div class="sub">Tocá el mes que querés cargar. Para Publicadores, en Horas elegí Sí o No; para precursores, escribí las horas. Si marca "No", ese mes pasa a Irregular.</div>
     <div id="eAviso"></div>
-    <div class="tw tMw"><table class="tM tE"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>${EDIT.meses.map(filaEdit).join('')}</tbody></table></div>
+    <div class="tw tMw"><table class="tM tE tCard"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>${EDIT.meses.map(filaEdit).join('')}</tbody></table></div>
     <div class="fAcc eAcc"><button class="btn s ghost" id="eCan">Cancelar</button><span class="sp"></span>${i>0?`<button class="btn s ghost" id="eAnt">${IC_IZQ}Guardar y anterior</button>`:''}<button class="btn s p" id="eOk">${IC_OK}Guardar</button>${VISTA[i+1]?`<button class="btn s ghost" id="eSig">Guardar y siguiente${IC_DER}</button>`:''}</div>`;
-  const tw=$('#ficha .tMw');tw.scrollTop=tw.scrollHeight;
+  const tw=$('#ficha .tMw');tw.scrollTop=tw.scrollHeight;if(esCel()){const u=tw.querySelector('tbody tr:last-child');if(u)setTimeout(()=>u.scrollIntoView({block:'center'}),50)}
   const tb=$('#ficha .tE tbody');
   tb.addEventListener('input',onEdit);tb.addEventListener('change',onEdit);
   $('#eCan').onclick=()=>{if(sucio()&&!confirm('Hay cambios sin guardar. ¿Descartarlos?'))return;EDIT=null;verFicha(i)};
@@ -899,7 +933,7 @@ async function vNovedades(){
     ${PUEDE?'<button class="btn s p" id="nNue">➕ Novedad</button><button class="btn s" id="nVis">🏷 Visita</button>':''}<button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div>
     <div class="sub" style="margin-top:6px">${NOVtodo?'Todo el historial.':'Desde la última visita del superintendente.'}${PUEDE?' Tocá una fila para corregirla.':''}</div></div>
     <div class="tImp soloPrint">Novedades entre visitas</div>
-    <div class="card tw tNw"><table class="tL tN"><thead><tr><th>Fecha</th>${COLS_NOV.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+    <div class="card tw tNw"><table class="tL tN tCard ro"><thead><tr><th>Fecha</th>${COLS_NOV.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
     ${lista.map(n=>n.tipo==='visita'?`<tr class="nVisR ${PUEDE?'clic':''}" data-n="${n.id}"><td>${esc(n.fecha||'')}</td><td colspan="${COLS_NOV.length}">🏷 ${esc(n.titulo||'Visita')}</td></tr>`
       :`<tr class="${PUEDE?'clic':''}" data-n="${n.id}"><td class="per">${esc(n.fecha||'')}</td>${COLS_NOV.map(([k])=>`<td>${esc(n[k]||'')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="13" class="sub">No hay novedades cargadas.</td></tr>`}</tbody></table></div>`;
   $('#nTodo').onchange=e=>{NOVtodo=e.target.checked;LS('novTodo',NOVtodo?'1':'0');vNovedades()};

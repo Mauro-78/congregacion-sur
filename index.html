@@ -126,6 +126,17 @@ function cambiarTema(){var t=document.documentElement.getAttribute('data-tema')=
 document.addEventListener('DOMContentLoaded',__pintarBtnTema);
 </script>
 <style>.btnTema{cursor:pointer;font-size:16px;line-height:1;padding:5px 8px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff}</style>
+<style id="movil">
+@media(max-width:600px){
+ .apps{grid-template-columns:1fr;gap:10px}
+ .app{display:grid;grid-template-columns:44px 1fr;column-gap:12px;row-gap:2px;align-items:center;min-height:0;padding:14px 16px;border-radius:14px}
+ .app .ic{grid-row:1/3;font-size:30px;text-align:center;line-height:1}
+ .app b{font-size:16.5px;padding-right:30px}.app span{font-size:13px;line-height:1.3}
+ .app:hover{transform:none}.app:active{transform:scale(.985)}
+}
+a,button,.btn,.app{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media(pointer:coarse){.btnTema,#mBtn{min-height:40px;min-width:42px}.btn.s{min-height:38px}}
+</style>
 </head>
 <body>
 
