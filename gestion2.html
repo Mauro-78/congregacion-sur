@@ -132,6 +132,25 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .tMw{max-height:55vh;overflow:auto;border:1px solid var(--linea);border-radius:10px}
 .tM{width:100%;border-collapse:collapse;font-size:14px}.tM th{position:sticky;top:0;background:var(--card2);text-align:left;font-size:12px;color:var(--sub);padding:7px 8px}
 .tM td{padding:6px 8px;border-top:1px solid var(--linea)}.tM td.per{font-weight:700;white-space:nowrap}.tM td.hot{color:#d93025;font-weight:700}
+
+.tabsG{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}.tabsG::-webkit-scrollbar{display:none}
+.tabsG button{flex:1;white-space:nowrap;font:inherit;font-weight:700;font-size:14.5px;padding:10px 12px;border-radius:12px;border:1px solid var(--linea);background:var(--card);color:var(--txt);cursor:pointer}
+.tabsG button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+.bloqueG{padding:12px 14px;margin-bottom:12px}.filaG{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.filaG label{display:flex;flex-direction:column;gap:4px;font-size:13px;margin:0}.filaG .sp{flex:1}
+.segG{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.segG button{font:inherit;font-weight:700;font-size:13.5px;padding:7px 12px;border-radius:20px;border:1px solid var(--linea);background:var(--card2);color:var(--txt);cursor:pointer}.segG button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+.atrF{margin-top:10px}.atrF select{min-width:200px}
+.sTop{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.sGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sB{padding:12px 14px;margin-bottom:10px}.sB h3{margin:0 0 8px;font-size:15px}.sGr{font-size:34px;font-weight:800}.sGr input{font-size:30px;font-weight:800;width:140px;padding:2px 8px}
+.sF{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--linea);font-size:15px}.sF b{font-size:18px}
+.sB.cU{border-top:4px solid #1565c0}.sB.cX{border-top:4px solid #e0a526}.sB.cP{border-top:4px solid #2e7d32}.sTot{margin:2px 0 12px}
+.tD{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}.tD td{padding:4px 6px;border-top:1px solid var(--linea)}.num{text-align:right;white-space:nowrap}
+details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.hot{color:#d93025;font-weight:700}
+.anG{display:grid;grid-template-columns:1fr 1fr;gap:10px}.anC{padding:12px 14px;margin-bottom:10px}.anH{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.anN{font-size:28px;font-weight:800}
+.anL{margin:8px 0 0;padding-left:18px;font-size:14px;columns:2;column-gap:24px}.anScroll{max-height:320px;overflow:auto}
+.fS21{padding:12px 14px;margin-bottom:12px;break-inside:avoid}.fCab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.fCab b{font-size:16px}.fDat{margin:4px 0 8px}
+.tImp{font-weight:800;font-size:16px;margin:0 0 10px}.soloPrint{display:none}
+@media(max-width:760px){.sTop,.sGrid,.anG{grid-template-columns:1fr}.anL{columns:1}.tabsG button{flex:0 0 auto}}
+@media print{.noPrint,.tabsG{display:none!important}.soloPrint{display:block}.anScroll{max-height:none}.card{box-shadow:none}}
 @media(max-width:760px){.kvs{grid-template-columns:1fr 1fr}.filtros{grid-template-columns:1fr 1fr}.fBus{grid-column:1/-1}.cont{padding:10px}}
 @media print{header,.aviso2,.filtros,.barra .btn,.xCerrar,.fNav,.fAcc{display:none!important}
  body.impFicha .cont{display:none}body.impFicha .fondoM{position:static;background:none;padding:0}body.impFicha .modal{box-shadow:none;border:0;width:100%}
@@ -265,10 +284,21 @@ async function cargar(){
   if(error){toast('Error: '+error.message);LISTA=[];return}
   LISTA=data.data||[];GRUPOS=data.grupos||[];FICHAS.clear();
 }
+let TAB=LS('tab')||'lista';
+const TABS=[['lista','👥 Publicadores'],['sucursal','📋 Informe a Sucursal'],['analisis','📈 Análisis'],['s21','📄 S-21']];
 function pintar(){
+  if(!$('#tabsG')){
+    $('#vista').innerHTML=`<div class="cont"><div class="aviso2 amar noPrint">🧪 Versión nueva de Gestión (en prueba). Por ahora solo consultas e informes: para cargar o cambiar datos seguí usando Gestión de siempre.</div>
+      <div class="tabsG noPrint" id="tabsG">${TABS.map(([k,t])=>`<button data-tab="${k}">${t}</button>`).join('')}</div><div id="cuerpo"></div></div>`;
+    document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS('tab',TAB);$('#cuerpo').innerHTML='';pintar()});
+  }
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));
+  if(TAB==='lista')return pintarPub();
+  ({sucursal:vSucursal,analisis:vAnalisis,s21:vS21})[TAB]();
+}
+function pintarPub(){
   if(!$('#res')){
-    $('#vista').innerHTML=`<div class="cont">
-      <div class="aviso2 amar">🧪 Versión nueva de Gestión (en prueba). Por ahora solo consultas: para cargar o cambiar datos seguí usando Gestión de siempre.</div>
+    $('#cuerpo').innerHTML=`
       <div class="card filtros">
         <div><label for="fFil">Filtro principal</label><select id="fFil">${FILTROS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>
         <div><label>Mes</label><div class="mesNav"><button class="btn s" data-m="-1" aria-label="Mes anterior">◄</button><select id="fMes"></select><button class="btn s" data-m="1" aria-label="Mes siguiente">►</button></div></div>
@@ -277,7 +307,7 @@ function pintar(){
       </div>
       <div class="barra"><span id="stats" class="sub"></span><span class="sp"></span>
         <button class="btn s" id="bVista"></button><button class="btn s" id="bCsv">⬇️ CSV</button><button class="btn s" id="bImp">🖨️ Imprimir</button></div>
-      <div id="res"></div></div>`;
+      <div id="res"></div>`;
     $('#fFil').onchange=e=>{F.filtro=e.target.value;LS('filtro',F.filtro);recargar()};
     $('#fGru').onchange=e=>{F.grupo=e.target.value;LS('grupo',F.grupo);recargar()};
     $('#fMes').onchange=e=>{F.mes=e.target.value;recargar()};
@@ -293,7 +323,7 @@ function pintar(){
   $('#fGru').innerHTML='<option value="">Todos los grupos</option>'+GRUPOS.map(g=>`<option value="${g}">Grupo ${g}</option>`).join('');$('#fGru').value=F.grupo;
   pintarLista();
 }
-async function recargar(){await cargar();pintar()}
+async function recargar(){await cargar();pintarPub()}
 const modoVista=()=>VISTA_T||(innerWidth<760?'tarjetas':'tabla');
 function pintarLista(){
   const q=norm(F.q);VISTA=q?LISTA.filter(p=>norm(p.nombre).includes(q)):LISTA;
@@ -358,6 +388,197 @@ function promedios(f,reg){
     reg.forEach(m=>{const k=perNum(m.periodo);if(k<d||k>h)return;sh+=num(m.horas);so+=num(m.hOtros);n++});
     $('#pR').innerHTML=`<div class="kvs">${[['Meses',n],['Horas',fmt1(sh)],['H otros',fmt1(so)],['Total',fmt1(sh+so)],['Promedio horas',fmt1(n?sh/n:0)],['Promedio H otros',fmt1(n?so/n:0)],['Promedio total',fmt1(n?(sh+so)/n:0)]].map(([l,v])=>`<div class="kv"><span>${l}</span><b>${v}</b></div>`).join('')}</div>`};
   $('#pD').onchange=calc;$('#pH').onchange=calc;calc();
+}
+
+// ===== Etapa 2: informes y análisis (se calculan acá, con los datos de gest_datos) =====
+let G=null;
+async function datos(){
+  if(G)return G;
+  const {data,error}=await sb.rpc('gest_datos');if(error)throw error;
+  const H={};
+  (data.inf||[]).forEach(([n,p,s,h,ho,e,o,g])=>{n=String(n||'').trim();if(!n||!/^\d{2}-\d{4}$/.test(p||''))return;
+    (H[n.toUpperCase()]=H[n.toUpperCase()]||[]).push({n,p,k:+p.slice(3)*100+ +p.slice(0,2),s:String(s||'').trim(),h:String(h??'').trim(),ho:String(ho??'').trim(),e:String(e??'').trim(),o:String(o||''),g:String(g??'').trim()})});
+  Object.values(H).forEach(l=>l.sort((a,b)=>a.k-b.k));
+  const pubs=(data.pubs||[]).map(([n,g,s,c,r,nac,bau,cel,tel])=>({n:String(n).trim(),g:g||'',s:String(s||'').trim(),c:c||'',r:r||'',nac:nac||'',bau:bau||'',cel:cel||'',tel:tel||''}));
+  const asis=(data.asis||[]).map(([f,p,t,pr,v,tot])=>{const m=String(f||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return null;
+    const mesF=m[2]+'-'+m[1];let tipo=String(t||'').trim();if(!tipo){const d=new Date(+m[1],+m[2]-1,+m[3]).getDay();tipo=d===0||d===6?'Fin de semana':'Entre semana'}
+    return {f:m[0],per:/^\d{2}-\d{4}$/.test(p||'')?p:mesF,mesF,tipo,total:+tot||((+pr||0)+(+v||0))}}).filter(Boolean);
+  G={pubs,H,asis};return G;
+}
+const kPer=p=>{const m=String(p||'').match(/^(\d{2})-(\d{4})$/);return m?+m[2]*100+ +m[1]:0};
+const perK=k=>String(k%100).padStart(2,'0')+'-'+Math.floor(k/100);
+const sigK2=k=>k%100===12?(Math.floor(k/100)+1)*100+1:k+1,antK2=k=>k%100===1?(Math.floor(k/100)-1)*100+12:k-1;
+const periodosEntre=(a,b)=>{let x=kPer(a),y=kPer(b);if(!x||!y)return[];if(x>y)[x,y]=[y,x];const out=[];for(let k=x;k<=y;k=sigK2(k))out.push(perK(k));return out};
+const hoyK2=()=>{const d=new Date();return d.getFullYear()*100+d.getMonth()+1};
+const excluido=s=>{s=String(s||'').trim().toLowerCase();return s.includes('fallec')||s.includes('sacad')||s.includes('mud')||s==='inactivo'};
+function participo(s,h){s=String(s||'').trim().toLowerCase();h=String(h||'').trim().toLowerCase();if(!s||excluido(s))return false;
+  if(h==='sí'||h==='si'||h==='s')return true;if(h==='no'||h==='')return false;const n=parseFloat(h.replace(',','.'));return !isNaN(n)&&n>0}
+// Reuniones de los períodos pedidos: una por fecha (gana la última cargada)
+function reuniones(setPer){const por={};G.asis.forEach(r=>{const c=setPer[r.per]?r.per:setPer[r.mesF]?r.mesF:null;if(c)por[r.f]={...r,clave:c}});return por}
+function promedioAsistencia(periodos,tipo){
+  const set={};periodos.forEach(p=>set[p]=true);const porMes={};
+  Object.values(reuniones(set)).forEach(r=>{const t=r.tipo.toLowerCase(),fin=t.includes('fin'),entre=!fin&&(t.includes('entre')||t.includes('semana'));
+    if(tipo==='fin'&&!fin||tipo==='entre'&&!entre)return;(porMes[r.clave]=porMes[r.clave]||[]).push(r.total)});
+  let suma=0,meses=0,reun=0;const detalle=periodos.map(p=>{const l=porMes[p]||[];if(!l.length)return {p,prom:0,n:0};const pr=Math.round(l.reduce((a,b)=>a+b,0)/l.length);suma+=pr;meses++;reun+=l.length;return {p,prom:pr,n:l.length}});
+  // Gestión vieja dividía por todos los meses del rango, aunque no tuvieran datos; acá solo por los meses con datos
+  return {promedio:meses?Math.round(suma/meses):0,mesesConDatos:meses,reuniones:reun,detalle};
+}
+const tipoServ=s=>{s=String(s||'').toLowerCase();const aux=/a[u]?xiliar/.test(s)&&!/(^|[^a-z])regular/.test(s),reg=!aux&&/(^|[^a-z])regular/.test(s);return aux?'aux':reg?'reg':'pub'};
+
+// ---------- Informe a Sucursal ----------
+function activoEnMes(condActivo,filaMes,hist,per){
+  const INACT=/sacad|inactiv|mud|falle/i;
+  if(filaMes&&filaMes.s)return !INACT.test(filaMes.s);
+  if(!hist||!hist.length)return condActivo;
+  const kP=kPer(per);let prev=null;hist.forEach(h=>{if(h.k<kP&&(!prev||h.k>prev.k))prev=h});
+  if(!prev)return false;return condActivo&&!INACT.test(prev.s);
+}
+function informeSucursal(per){
+  let totalActivos=0;const pub={informes:0,cursos:0,personas:[]},aux={informes:0,horas:0,hOtros:0,cursos:0,personas:[]},reg={informes:0,horas:0,hOtros:0,cursos:0,personas:[]},sinInforme=[];
+  G.pubs.forEach(p=>{
+    const hist=G.H[p.n.toUpperCase()]||[],m=hist.find(h=>h.p===per),act=activoEnMes(p.c.toLowerCase()==='activo',m,hist,per),grupo=p.g||'Sin grupo';
+    if(act)totalActivos++;
+    if(!m){if(act)sinInforme.push({n:p.n,g:grupo,motivo:'No tiene cargado '+perTxt(per)});return}
+    const ts=tipoServ(m.s),hN=num(m.h),hoN=num(m.ho),eN=num(m.e),g=m.g||grupo,ht=m.h.toLowerCase();
+    if(ts!=='pub'){const d=ts==='aux'?aux:reg;d.informes++;d.horas+=hN;d.hOtros+=hoN;d.cursos+=eN;d.personas.push({n:p.n,s:m.s,h:hN,ho:hoN,e:eN,g});}
+    else{if(ht==='si'||ht==='sí'){pub.informes++;pub.personas.push({n:p.n,s:m.s||'Publicador',h:'Sí',e:eN,g})}
+      else if(act)sinInforme.push({n:p.n,g,s:m.s,motivo:ht==='no'?'Marcó "No"':'Horas sin completar'});
+      if(act)pub.cursos+=eN}
+  });
+  const set={};set[per]=true;const fins=Object.values(reuniones(set)).filter(r=>r.tipo.toLowerCase().includes('fin')&&r.total>0);
+  const asis=fins.length?Math.round(fins.reduce((a,r)=>a+r.total,0)/fins.length):0;
+  return {per,totalActivos,pub,aux,reg,sinInforme,asis,asisN:fins.length};
+}
+let SUC={per:'',atr:[],desg:false,asis:null};
+async function vSucursal(){
+  if(!SUC.per){const n=perNum(mesAct())-1;SUC.per=numPer(n)}
+  const n=perNum(mesAct());let op='';for(let k=n;k>=n-36;k--){const p=numPer(k);op+=`<option value="${p}" ${p===SUC.per?'selected':''}>${perTxt(p)}</option>`}
+  $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><label>Mes del informe <select id="sPer">${op}</select></label>
+    <span class="sp"></span><button class="btn s" id="sDes">${SUC.desg?'Ocultar':'Ver'} desglose</button><button class="btn s" id="sAtr">➕ Informes atrasados</button><button class="btn s" id="sCop">📋 Copiar texto</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div>
+    <div id="sAtrBox"></div></div><div id="sRes"><div class="vacio">Calculando…</div></div>`;
+  $('#sPer').onchange=e=>{SUC={per:e.target.value,atr:[],desg:SUC.desg,asis:null};vSucursal()};
+  $('#sDes').onclick=()=>{SUC.desg=!SUC.desg;vSucursal()};
+  try{await datos()}catch(e){$('#sRes').innerHTML=`<div class="vacio">Error: ${esc(e.message)}</div>`;return}
+  const R=informeSucursal(SUC.per);
+  // sumar atrasados
+  SUC.atr.forEach(a=>{const d=a.t==='aux'?R.aux:a.t==='reg'?R.reg:R.pub;if(a.t!=='pub'){d.informes++;d.horas+=a.h;d.hOtros+=a.ho}else if(a.si)d.informes++;d.cursos+=a.e});
+  const asis=SUC.asis??R.asis;
+  const tot={inf:R.pub.informes+R.aux.informes+R.reg.informes,cur:R.pub.cursos+R.aux.cursos+R.reg.cursos};
+  const fila=(t,v)=>`<div class="sF"><span>${t}</span><b>${v}</b></div>`;
+  const bloque=(t,cl,d,conH)=>`<div class="card sB ${cl}"><h3>${t}</h3>${fila('Cantidad de informes',d.informes)}${conH?fila('Horas',fmt1(d.horas)):''}${fila('Cursos bíblicos',d.cursos)}
+    ${SUC.desg?`<details open><summary>${d.personas.length} persona${d.personas.length!==1?'s':''}</summary><table class="tD"><tbody>${d.personas.map(x=>`<tr><td>${esc(x.n)}</td><td class="sub">G${esc(x.g)}</td><td class="num">${conH?fmt1(x.h)+' h'+(x.ho?` <span class="hot">+${fmt1(x.ho)}</span>`:''):'Sí'}</td><td class="num sub">${x.e?x.e+' c.':''}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`;
+  $('#sRes').innerHTML=`<div class="soloPrint tImp">Informe a la Sucursal · ${perTxt(R.per)}</div>
+    <div class="sTop"><div class="card sB"><h3>Todos los publicadores activos</h3><div class="sGr">${R.totalActivos}</div></div>
+      <div class="card sB"><h3>Promedio de asistencia del fin de semana</h3><div class="sGr"><input id="sAsis" type="number" min="0" value="${asis||''}" placeholder="—"></div><div class="sub">${R.asisN?`Calculado de ${R.asisN} ${R.asisN===1?'reunión':'reuniones'} (${R.asis})`:'No hay asistencia cargada para este mes'}</div></div></div>
+    <div class="sGrid">${bloque('Publicadores','cU',R.pub,false)}${bloque('Precursores auxiliares','cX',R.aux,true)}${bloque('Precursores regulares','cP',R.reg,true)}</div>
+    <div class="sub sTot">Totales: ${tot.inf} informes · ${tot.cur} cursos bíblicos · ${fmt1(R.aux.horas+R.reg.horas)} horas de precursores</div>
+    ${SUC.atr.length?`<div class="card sB"><h3>Informes atrasados sumados</h3>${SUC.atr.map((a,i)=>`<div class="sF"><span>${esc(a.n)} · ${perTxt(a.p)} · ${esc(a.s||'Publicador')}</span><button class="btn s d noPrint" data-q="${i}">✕ Quitar</button></div>`).join('')}</div>`:''}
+    <div class="card sB"><h3>Activos sin informe de ${perTxt(R.per)} <span class="sub">(${R.sinInforme.length})</span></h3>${R.sinInforme.length?`<table class="tD"><tbody>${R.sinInforme.sort((a,b)=>a.n.localeCompare(b.n,'es')).map(x=>`<tr><td>${esc(x.n)}</td><td class="sub">G${esc(x.g)}</td><td class="sub">${esc(x.motivo)}</td></tr>`).join('')}</tbody></table>`:'<div class="sub">Todos informaron 🎉</div>'}</div>`;
+  $('#sAsis').oninput=e=>{SUC.asis=e.target.value===''?null:+e.target.value};
+  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{SUC.atr.splice(+b.dataset.q,1);vSucursal()});
+  $('#sCop').onclick=()=>{const t=`📋 INFORME A SUCURSAL\nPeríodo: ${R.per}\n\nTodos los publicadores activos\n${R.totalActivos}\n\nPromedio de asistencia a las reuniones del fin de semana\n${$('#sAsis').value||'(sin cargar)'}\n\nPublicadores\nCantidad de informes\n${R.pub.informes}\nCursos bíblicos\n${R.pub.cursos}\n\nPrecursores auxiliares\nCantidad de informes\n${R.aux.informes}\nHoras\n${fmt1(R.aux.horas)}\nCursos bíblicos\n${R.aux.cursos}\n\nPrecursores regulares\nCantidad de informes\n${R.reg.informes}\nHoras\n${fmt1(R.reg.horas)}\nCursos bíblicos\n${R.reg.cursos}\n`+(SUC.atr.length?`\n--------------------------\nINFORMES ATRASADOS INCLUIDOS:\n`+SUC.atr.map(a=>`• ${a.n} (mes ${a.p}): ${a.s||'Publicador'} [${a.t!=='pub'?'Horas: '+fmt1(a.h)+', ':''}Cursos: ${a.e}]`).join('\n')+'\n':'');
+    navigator.clipboard.writeText(t).then(()=>toast('Texto copiado')).catch(()=>toast('No se pudo copiar'))};
+  $('#sAtr').onclick=()=>{const box=$('#sAtrBox');if(box.innerHTML){box.innerHTML='';return}
+    const act=G.pubs.filter(p=>p.c.toLowerCase()==='activo');const pa=numPer(perNum(SUC.per)-1);let ops='';for(let k=perNum(SUC.per)-1;k>=perNum(SUC.per)-24;k--){const p=numPer(k);ops+=`<option value="${p}">${perTxt(p)}</option>`}
+    box.innerHTML=`<div class="filaG atrF"><select id="aN"><option value="">— Publicador —</option>${act.map(p=>`<option>${esc(p.n)}</option>`).join('')}</select><select id="aP">${ops}</select><button class="btn s p" id="aOk">Sumar al informe</button></div><div class="sub">Suma a este informe lo que la persona tiene cargado en un mes anterior.</div>`;
+    $('#aOk').onclick=()=>{const n=$('#aN').value,p=$('#aP').value;if(!n)return toast('Elegí un publicador');
+      if(SUC.atr.some(a=>a.n===n&&a.p===p))return toast('Ya está sumado');
+      const m=(G.H[n.toUpperCase()]||[]).find(h=>h.p===p);if(!m)return toast('No tiene cargado '+perTxt(p));
+      const ht=m.h.toLowerCase(),si=ht==='si'||ht==='sí',t=tipoServ(m.s);
+      if(t==='pub'&&!si&&!num(m.h)&&!confirm(n+' no tiene informe positivo en '+perTxt(p)+'. ¿Sumarlo igual?'))return;
+      SUC.atr.push({n,p,s:m.s,t,h:num(m.h),ho:num(m.ho),e:num(m.e),si});vSucursal()}};
+}
+
+// ---------- Análisis (S-10 por año de servicio, o rango libre para la visita) ----------
+function analisis(desde,hasta,grupo){
+  const periodos=periodosEntre(desde,hasta);if(!periodos.length)return null;
+  const hk=hoyK2(),cerr=periodos.filter(p=>kPer(p)<hk),ult6=(cerr.length?cerr:periodos).slice(-6);
+  const activos=[],nuevosInact=[],reactivados=[],nuevos=[];
+  const kD=kPer(periodos[0]),kH=kPer(periodos[periodos.length-1]);let kx=kD;for(let i=0;i<12;i++)kx=antK2(kx);
+  G.pubs.forEach(pers=>{
+    if(grupo&&pers.g!==grupo)return;
+    const hist=G.H[pers.n.toUpperCase()]||[],por={};hist.forEach(h=>por[h.k]={...h,part:participo(h.s,h.h)});
+    let partU6=false,ultS=pers.s;ult6.forEach(p=>{const h=por[kPer(p)];if(h){ultS=h.s||ultS;if(h.part)partU6=true}});
+    if(!hist.length&&pers.c.toLowerCase()==='activo')partU6=true;
+    if(partU6&&!excluido(ultS))activos.push({n:pers.n,s:ultS,g:pers.g});
+    const primera=hist.length?hist[0].k:Infinity,sec=[];
+    for(let k=kx;k<=kH;k=sigK2(k)){const h=por[k];sec.push({k,part:h?!!h.part:false,sinDatos:(!h&&k<primera)||k>=hk,en:k>=kD&&k<=kH})}
+    let inact=false,racha=0,rAntes=0,partAntes=false;
+    for(const s of sec){if(s.sinDatos)continue;if(s.part)partAntes=true;
+      if(!s.en){if(!s.part)rAntes++;else rAntes=0;racha=rAntes;continue}
+      if(!s.part){racha++;if(racha===6&&rAntes<6&&partAntes&&!excluido(pers.s))inact=true}else racha=0}
+    if(inact)nuevosInact.push({n:pers.n,g:pers.g});
+    let esN=false,esR=false,r2=0;
+    for(const s of sec){if(s.sinDatos)continue;if(!s.part){r2++;continue}
+      if(s.en){const hp=por[antK2(s.k)],ha=por[s.k]||{},obs=String(ha.o||'').toLowerCase(),sp=String((hp&&hp.s)||'').trim(),hpH=String((hp&&hp.h)||'').trim();
+        if(!(hp&&hp.part)){if(obs.includes('primer'))esN=true;else if(sp&&excluido(sp))esR=true;else if(!hp||(!sp&&!hpH))esN=true;else if(r2>=6)esR=true}
+        if(esN||esR)break}
+      r2=0}
+    if(esN)nuevos.push({n:pers.n,g:pers.g});else if(esR)reactivados.push({n:pers.n,g:pers.g});
+  });
+  const ord=(a,b)=>a.n.localeCompare(b.n,'es',{sensitivity:'base'});[activos,nuevosInact,reactivados,nuevos].forEach(l=>l.sort(ord));
+  return {desde:periodos[0],hasta:periodos[periodos.length-1],periodos,fin:promedioAsistencia(periodos,'fin'),entre:promedioAsistencia(periodos,'entre'),activos,nuevosInact,reactivados,nuevos,ult6};
+}
+const anioServAct=()=>{const d=new Date();return d.getMonth()+1>=9?d.getFullYear()+1:d.getFullYear()};
+let AN={modo:'anio',anio:anioServAct(),desde:'',hasta:'',grupo:''};
+async function vAnalisis(){
+  if(!AN.hasta){const n=perNum(mesAct())-1;AN.hasta=numPer(n);AN.desde=numPer(n-5)}
+  const n=perNum(mesAct());let op='';for(let k=n;k>=n-48;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
+  const aA=anioServAct();
+  $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="segG">${[['anio','Año de servicio (S-10)'],['rango','Rango de meses (visita)']].map(([k,t])=>`<button data-am="${k}" class="${AN.modo===k?'on':''}">${t}</button>`).join('')}</div>
+    <div class="filaG">${AN.modo==='anio'?`<label>Año de servicio <select id="aA">${[aA,aA-1,aA-2,aA-3].map(y=>`<option value="${y}" ${y===AN.anio?'selected':''}>${y} (sep ${y-1} – ago ${y})</option>`).join('')}</select></label>`
+      :`<label>Desde <select id="aD">${op}</select></label><label>Hasta <select id="aH">${op}</select></label>`}
+      <label>Grupo <select id="aG"><option value="">Toda la congregación</option>${[1,2,3,4,5,6,7].map(g=>`<option value="${g}" ${String(g)===AN.grupo?'selected':''}>Grupo ${g}</option>`).join('')}</select></label>
+      <span class="sp"></span><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div></div><div id="aRes"><div class="vacio">Calculando…</div></div>`;
+  document.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{AN.modo=b.dataset.am;vAnalisis()});
+  if($('#aA'))$('#aA').onchange=e=>{AN.anio=+e.target.value;vAnalisis()};
+  if($('#aD')){$('#aD').value=AN.desde;$('#aH').value=AN.hasta;$('#aD').onchange=e=>{AN.desde=e.target.value;vAnalisis()};$('#aH').onchange=e=>{AN.hasta=e.target.value;vAnalisis()}}
+  $('#aG').onchange=e=>{AN.grupo=e.target.value;vAnalisis()};
+  try{await datos()}catch(e){$('#aRes').innerHTML=`<div class="vacio">Error: ${esc(e.message)}</div>`;return}
+  const [d,h]=AN.modo==='anio'?['09-'+(AN.anio-1),'08-'+AN.anio]:[AN.desde,AN.hasta];
+  const a=analisis(d,h,AN.grupo);if(!a){$('#aRes').innerHTML='<div class="vacio">Rango inválido</div>';return}
+  const lista=(l,conS)=>l.length?`<ul class="anL">${l.map(x=>`<li>${esc(x.n)}${conS&&x.s?` <span class="sub">(${esc(x.s)})</span>`:''} <span class="sub">· G${esc(x.g||'?')}</span></li>`).join('')}</ul>`:'<div class="sub">Ninguno</div>';
+  const card=(t,n,col,sub,body)=>`<div class="card anC"><div class="anH"><b>${t}</b><span class="anN" style="color:${col}">${n}</span></div><div class="sub">${sub}</div>${body||''}</div>`;
+  const asisSub=x=>x.mesesConDatos?`${x.reuniones} reuniones · ${x.mesesConDatos} de ${a.periodos.length} meses con datos`:'Sin asistencia cargada en este rango';
+  $('#aRes').innerHTML=`<div class="tImp">${AN.modo==='anio'?`Análisis anual (S-10) · Año de servicio ${AN.anio}`:'Análisis para la visita'} · ${perTxt(a.desde)} a ${perTxt(a.hasta)}${AN.grupo?' · Grupo '+AN.grupo:''}</div>
+    <div class="anG">${card('1.1 Prom. fin de semana',a.fin.mesesConDatos?a.fin.promedio:'—','#1565c0',asisSub(a.fin))}${card('1.2 Prom. entre semana',a.entre.mesesConDatos?a.entre.promedio:'—','#2e7d32',asisSub(a.entre))}</div>
+    ${card('2.1 Todos los publicadores activos',a.activos.length,'#1565c0',`Participaron al menos 1 vez en los últimos 6 meses cerrados (${perTxt(a.ult6[0])} a ${perTxt(a.ult6[a.ult6.length-1])}); no cuenta mudados, inactivos, fallecidos ni sacados`,`<div class="anScroll">${lista(a.activos,true)}</div>`)}
+    ${card('2.2 Nuevos publicadores inactivos',a.nuevosInact.length,'#c62828','Se hicieron inactivos en este período (6 meses seguidos sin informar)',lista(a.nuevosInact))}
+    ${card('2.3 Publicadores reactivados',a.reactivados.length,'#2e7d32','Estuvieron inactivos y volvieron a informar en este período',lista(a.reactivados))}
+    ${card('2.4 Publicadores nuevos',a.nuevos.length,'#6a1b9a','Comenzaron a informar por primera vez en este período',lista(a.nuevos))}`;
+}
+
+// ---------- S-21 de varios publicadores ----------
+let S21C={filtro:'activos',grupo:'',desde:'',hasta:''};
+function listarG(filtro,grupo,mes,desde,hasta){
+  const esAuxF=filtro.includes('auxiliar');const rango=esAuxF&&desde&&hasta?new Set(periodosEntre(desde,hasta)):null;
+  return G.pubs.filter(p=>{if(grupo&&p.g!==grupo)return false;const hist=G.H[p.n.toUpperCase()]||[],m=hist.find(h=>h.p===mes);
+    const serv=(m&&m.s)||p.s||'Publicador';
+    if(filtro==='sin_informe'){if(p.c.toLowerCase()!=='activo')return false;const h=String((m&&m.h)||'').trim().toLowerCase();return !h||h==='0'||h==='no'}
+    if(rango&&hist.some(h=>rango.has(h.p)&&/auxiliar/i.test(h.s)))return true;
+    return gPasa(filtro,serv,p.c)});
+}
+function gPasa(f,serv,cond){const s=serv.toLowerCase(),c=String(cond||'').toLowerCase();
+  return {todos:true,activos:c==='activo',inactivos:c!=='activo',publicador:s==='publicador','p. regular':s==='p. regular','p. auxiliar 15':s==='p. auxiliar 15','p. auxiliar 30':s==='p. auxiliar 30',
+    'p. auxiliar 15 o 30':s==='p. auxiliar 15'||s==='p. auxiliar 30',irregular:s==='irregular',mudados:s.includes('mud'),fallecidos:s.includes('fallec'),sacados:s.includes('sacad')}[f]??true}
+async function vS21(){
+  if(!S21C.hasta){const n=perNum(mesAct())-1;S21C.hasta=numPer(n);S21C.desde=numPer(n-5)}
+  const n=perNum(mesAct());let op='';for(let k=n;k>=n-48;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
+  $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><label>Filtro <select id="tF">${FILTROS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
+    <label>Grupo <select id="tG"><option value="">Todos</option>${[1,2,3,4,5,6,7].map(g=>`<option value="${g}">Grupo ${g}</option>`).join('')}</select></label>
+    <label>Desde <select id="tD">${op}</select></label><label>Hasta <select id="tH">${op}</select></label><span class="sp"></span><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div></div><div id="tRes"><div class="vacio">Cargando…</div></div>`;
+  $('#tF').value=S21C.filtro;$('#tG').value=S21C.grupo;$('#tD').value=S21C.desde;$('#tH').value=S21C.hasta;
+  ['tF','tG','tD','tH'].forEach((id,i)=>$('#'+id).onchange=e=>{S21C[['filtro','grupo','desde','hasta'][i]]=e.target.value;vS21()});
+  try{await datos()}catch(e){$('#tRes').innerHTML=`<div class="vacio">Error: ${esc(e.message)}</div>`;return}
+  const per=new Set(periodosEntre(S21C.desde,S21C.hasta)),ps=listarG(S21C.filtro,S21C.grupo,S21C.hasta,S21C.desde,S21C.hasta);
+  $('#tRes').innerHTML=`<div class="tImp">S-21 · ${esc((FILTROS.find(f=>f[0]===S21C.filtro)||[])[1]||'')}${S21C.grupo?' · Grupo '+S21C.grupo:''} · ${perTxt(S21C.desde)} a ${perTxt(S21C.hasta)}</div>
+    <div class="sub noPrint" style="margin:0 0 8px">${ps.length} ficha${ps.length!==1?'s':''}</div>`+(ps.map(p=>{const ms=(G.H[p.n.toUpperCase()]||[]).filter(m=>per.has(m.p));
+    let tot=0;ms.forEach(m=>tot+=num(m.h));
+    return `<div class="card fS21"><div class="fCab"><b>${esc(p.n)}</b><span class="sub">${[p.r,p.c||'Inactivo','Grupo '+(p.g||'—')].filter(Boolean).map(esc).join(' · ')}</span></div>
+      <div class="sub fDat">Nac.: ${esc(p.nac||'—')} · Bautismo: ${esc(p.bau||'—')} · Cel.: ${esc(p.cel||'—')}${p.tel?' · Tel.: '+esc(p.tel):''}</div>
+      <div class="tw"><table class="tM"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
+      ${ms.map(m=>`<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
+      ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div></div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
 }
 
 iniciar();
