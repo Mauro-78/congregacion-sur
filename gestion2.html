@@ -166,6 +166,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .modal.movible{resize:both;overflow:auto;max-width:96vw;max-height:94vh;min-width:320px;min-height:180px}.asaM{height:14px;margin:-14px -14px 4px;cursor:move;border-radius:12px 12px 0 0;background:linear-gradient(var(--linea),var(--linea)) center/44px 4px no-repeat}
 .modal.movible h2{cursor:move}body.arrastrando{user-select:none}
 @media(max-width:760px){.cD{min-height:58px;padding:3px}.aT{font-size:11px;padding:1px 4px}.aZ{display:none}.g3A{grid-template-columns:1fr 1fr 1fr}}
+.tNw{max-height:70vh;overflow:auto}.tN{font-size:13.5px}.tN th{white-space:normal;min-width:90px;vertical-align:bottom}.tN td{vertical-align:top}.tN tr.clic{cursor:pointer}.nVisR td{background:#ffcc80!important;font-weight:800;color:#5a3500;text-align:center}.nVisR td:first-child{text-align:left}
 .tImp{font-weight:800;font-size:16px;margin:0 0 10px}.soloPrint{display:none}
 @media(max-width:760px){.sTop,.sGrid,.anG{grid-template-columns:1fr}.anL{columns:1}.tabsG button{flex:0 0 auto}}
 @media print{.noPrint,.tabsG{display:none!important}.soloPrint{display:block}.anScroll{max-height:none}.card{box-shadow:none}}
@@ -297,23 +298,25 @@ let F={filtro:LS('filtro')||'activos',grupo:LS('grupo')||'',mes:mesAct(),q:''};
 let LISTA=[],GRUPOS=[],VISTA=[],FICHAS=new Map(),VISTA_T=LS('vista')||'';
 
 async function cargar(){
-  if(PUEDE===null){const r=await sb.rpc('gest_permisos');const d=(!r.error&&r.data)||{};PUEDE=!!d.cargar;ADMIN=!!d.admin}
+  if(PUEDE===null){const r=await sb.rpc('gest_permisos');const d=(!r.error&&r.data)||{};PUEDE=!!d.cargar;ADMIN=!!d.admin;EXTRA=!!d.extra}
   $('#res')&&($('#res').innerHTML='<div class="vacio">Cargando…</div>');
   const {data,error}=await sb.rpc('gest_listado',{p_filtro:F.filtro,p_grupo:F.grupo,p_mes:F.mes});
   if(error){toast('Error: '+error.message);LISTA=[];return}
   LISTA=data.data||[];GRUPOS=data.grupos||[];FICHAS.clear();
 }
 let TAB=LS('tab')||'lista';
-const TABS=[['lista','👥 Publicadores'],['asis','🗓️ Asistencia'],['grupos','👪 Grupos'],['sucursal','📋 Informe a Sucursal'],['analisis','📈 Análisis'],['s21','📄 S-21']];
+const TABS=[['lista','👥 Publicadores'],['asis','🗓️ Asistencia'],['grupos','👪 Grupos'],['novedades','📌 Novedades'],['sucursal','📋 Informe a Sucursal'],['analisis','📈 Análisis'],['s21','📄 S-21']];
+const TAB_EXTRA=['novedades','sucursal','analisis','s21'];
 function pintar(){
   if(!$('#tabsG')){
     $('#vista').innerHTML=`<div class="cont"><div class="aviso2 amar noPrint">🧪 Versión nueva de Gestión (en prueba). Usa la misma base que la Gestión de siempre: lo que cargues acá se ve allá y al revés.</div>
-      <div class="tabsG noPrint" id="tabsG">${TABS.map(([k,t])=>`<button data-tab="${k}">${t}</button>`).join('')}</div><div id="cuerpo"></div></div>`;
+      <div class="tabsG noPrint" id="tabsG">${TABS.filter(([k])=>EXTRA||!TAB_EXTRA.includes(k)).map(([k,t])=>`<button data-tab="${k}">${t}</button>`).join('')}</div><div id="cuerpo"></div></div>`;
     document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS('tab',TAB);$('#cuerpo').innerHTML='';pintar()});
   }
+  if(!EXTRA&&TAB_EXTRA.includes(TAB))TAB='lista';
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));
   if(TAB==='lista')return pintarPub();
-  ({sucursal:vSucursal,analisis:vAnalisis,s21:vS21,asis:vAsis,grupos:vGrupos})[TAB]();
+  ({sucursal:vSucursal,analisis:vAnalisis,s21:vS21,asis:vAsis,grupos:vGrupos,novedades:vNovedades})[TAB]();
 }
 function pintarPub(){
   if(!$('#res')){
@@ -874,6 +877,54 @@ function contactoGrupo(p){
     m.addEventListener('mousedown',e=>{if(!(e.target===asa||e.target.closest('h2'))||e.target.closest('button,input,select,a'))return;e.preventDefault();x0=e.clientX;y0=e.clientY;document.body.classList.add('arrastrando');addEventListener('mousemove',mover);addEventListener('mouseup',soltar)});
   }).observe(document.getElementById('capa'),{childList:true,subtree:true});
 })();
+
+// ===== Etapa 6: Novedades entre visitas =====
+let EXTRA=false,NOV=null,NOVtodo=LS('novTodo')==='1';
+const COLS_NOV=[['llegaron','Mudados: llegaron'],['se_fueron','Mudados: se fueron'],['comite','Comité judicial'],['restricciones','Con restricciones'],['levantaron','Fecha en que se levantaron'],
+  ['nuevo_pub','Nuevo publicador'],['baja_pub','Baja como publicador'],['inactivos','Inactivos'],['nuevos_pr','Nuevos precursores regulares'],['baja_pr','Baja precursores regulares'],['bautizados','Bautizados'],['otros','Otros']];
+async function vNovedades(){
+  $('#cuerpo').innerHTML='<div class="vacio">Cargando…</div>';
+  if(!NOV){const {data,error}=await sb.rpc('gest_novedades');if(error){$('#cuerpo').innerHTML=`<div class="vacio">Error: ${esc(error.message)}</div>`;return}NOV=data||[]}
+  let ult=-1;NOV.forEach((n,k)=>{if(n.tipo==='visita'&&(!n.desde||n.desde<=hoyISO()))ult=k});
+  const lista=NOVtodo||ult<0?NOV:NOV.slice(ult);
+  $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><label class="chkG"><input type="checkbox" id="nTodo" ${NOVtodo?'checked':''}> Ver todo el historial</label><span class="sp"></span>
+    ${PUEDE?'<button class="btn s p" id="nNue">➕ Novedad</button><button class="btn s" id="nVis">🏷 Visita</button>':''}<button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div>
+    <div class="sub" style="margin-top:6px">${NOVtodo?'Todo el historial.':'Desde la última visita del superintendente.'}${PUEDE?' Tocá una fila para corregirla.':''}</div></div>
+    <div class="tImp soloPrint">Novedades entre visitas</div>
+    <div class="card tw tNw"><table class="tL tN"><thead><tr><th>Fecha</th>${COLS_NOV.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+    ${lista.map(n=>n.tipo==='visita'?`<tr class="nVisR ${PUEDE?'clic':''}" data-n="${n.id}"><td>${esc(n.fecha||'')}</td><td colspan="${COLS_NOV.length}">🏷 ${esc(n.titulo||'Visita')}</td></tr>`
+      :`<tr class="${PUEDE?'clic':''}" data-n="${n.id}"><td class="per">${esc(n.fecha||'')}</td>${COLS_NOV.map(([k])=>`<td>${esc(n[k]||'')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="13" class="sub">No hay novedades cargadas.</td></tr>`}</tbody></table></div>`;
+  $('#nTodo').onchange=e=>{NOVtodo=e.target.checked;LS('novTodo',NOVtodo?'1':'0');vNovedades()};
+  if(PUEDE){$('#nNue').onclick=()=>formNovedad(null,'evento');$('#nVis').onclick=()=>formNovedad(null,'visita');
+    document.querySelectorAll('[data-n]').forEach(r=>r.onclick=()=>{const n=NOV.find(x=>String(x.id)===r.dataset.n);formNovedad(n,n.tipo)})}
+  const tw=$('.tNw');if(tw)tw.scrollTop=tw.scrollHeight;
+}
+const ddmm=iso=>{const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+function formNovedad(n,tipo){
+  const v=k=>esc((n&&n[k])||'');
+  const vis=tipo==='visita';
+  modal(`<h2>${vis?'🏷 Visita del superintendente':'📌 Novedad'}${n?'':' nueva'}</h2>
+    ${vis?`<label>Superintendente (nombre)</label><input id="vN" value="${esc(n?String(n.titulo||'').replace(/^visita\s+/i,'').replace(/\s+del\s.*$/i,''):'')}">
+      <div class="g2N"><div><label>Desde</label><input type="date" id="vD" value="${n&&n.desde||''}"></div><div><label>Hasta</label><input type="date" id="vH" value="${n&&n.hasta||''}"></div></div>
+      <label>Texto que se muestra</label><input id="vT" value="${v('titulo')}"><div class="sub">Se arma solo con el nombre y las fechas; podés cambiarlo.</div>`
+    :`<label>Fecha <span class="sub">(día o solo mes, como en la planilla: 03/11/2026 o 11/2026)</span></label><div class="filaG"><input id="nF" value="${v('fecha')}" placeholder="dd/mm/aaaa"><input type="date" id="nFd" title="Elegir del calendario" style="max-width:170px"></div>
+      <div class="g2N">${COLS_NOV.map(([k,l])=>`<div><label>${l}</label><input id="n_${k}" value="${v(k)}"></div>`).join('')}</div>`}
+    <div class="fAcc">${n?'<button class="btn d" id="nDel">Borrar</button>':''}<span class="sp"></span><button class="btn" data-x>Cancelar</button><button class="btn p" id="nOk">💾 Guardar</button></div>`);
+  $('#capa [data-x].btn').onclick=cerrar;
+  $('#capa .modal').classList.add('ancha');
+  if(vis){const arma=()=>{const nom=$('#vN').value.trim(),d=$('#vD').value,h=$('#vH').value;if(!d)return;const a=new Date(d+'T12:00'),b=h?new Date(h+'T12:00'):null;
+      let t='Visita '+(nom?nom+' ':'');if(b&&a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear())t+=`del ${a.getDate()} al ${b.getDate()} de ${MES_N[a.getMonth()].toLowerCase()} de ${a.getFullYear()}`;
+      else if(b)t+=`del ${a.getDate()} de ${MES_N[a.getMonth()].toLowerCase()} al ${b.getDate()} de ${MES_N[b.getMonth()].toLowerCase()} de ${b.getFullYear()}`;else t+=`del ${a.getDate()} de ${MES_N[a.getMonth()].toLowerCase()} de ${a.getFullYear()}`;$('#vT').value=t.trim()};
+    ['vN','vD','vH'].forEach(id=>$('#'+id).addEventListener('input',arma))}
+  else $('#nFd').onchange=e=>{$('#nF').value=ddmm(e.target.value)};
+  $('#nOk').onclick=async()=>{let p;
+    if(vis){if(!$('#vD').value)return toast('Falta la fecha de inicio');p={id:n?n.id:'',tipo:'visita',fecha:ddmm($('#vD').value),desde:$('#vD').value,hasta:$('#vH').value,titulo:$('#vT').value.trim()||'Visita'}}
+    else{const f=$('#nF').value.trim();if(!f)return toast('Falta la fecha');p={id:n?n.id:'',tipo:'evento',fecha:f};COLS_NOV.forEach(([k])=>p[k]=$('#n_'+k).value.trim());
+      if(!COLS_NOV.some(([k])=>p[k]))return toast('Completá al menos un dato')}
+    $('#nOk').disabled=true;const {error}=await sb.rpc('gest_guardar_novedad',{p});if(error){$('#nOk').disabled=false;return toast('Error: '+error.message)}
+    cerrar();toast('Guardado');NOV=null;vNovedades()};
+  if($('#nDel'))confirmarBorrar($('#nDel'),async()=>{const {error}=await sb.rpc('gest_borrar_novedad',{p_id:n.id});if(error)return toast('Error: '+error.message);cerrar();toast('Borrado');NOV=null;vNovedades()});
+}
 
 iniciar();
 </script>
