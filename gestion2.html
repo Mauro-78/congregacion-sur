@@ -153,6 +153,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .tE td.per,.tE th:first-child{position:sticky;left:0;z-index:2;background:var(--card2)}.tE tr.fReg td.per{background:#e8f5e9}.tE tr.fAux td.per{background:#fff8e1}
 .eAcc{position:sticky;bottom:-20px;background:var(--modal);padding:10px 0 4px;margin-bottom:-4px;align-items:center}.eAcc .sp{flex:1}
 #arriba{position:fixed;right:16px;bottom:18px;width:48px;height:48px;border-radius:50%;border:0;background:var(--azul);color:#fff;font-size:24px;font-weight:800;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s}#arriba.ver{opacity:.92;pointer-events:auto}
+.g2N{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.coin{margin:6px 0 0;padding-left:18px}.coin li{margin:4px 0}.coin .btn{margin-left:6px}
 .tImp{font-weight:800;font-size:16px;margin:0 0 10px}.soloPrint{display:none}
 @media(max-width:760px){.sTop,.sGrid,.anG{grid-template-columns:1fr}.anL{columns:1}.tabsG button{flex:0 0 auto}}
 @media print{.noPrint,.tabsG{display:none!important}.soloPrint{display:block}.anScroll{max-height:none}.card{box-shadow:none}}
@@ -284,7 +285,7 @@ let F={filtro:LS('filtro')||'activos',grupo:LS('grupo')||'',mes:mesAct(),q:''};
 let LISTA=[],GRUPOS=[],VISTA=[],FICHAS=new Map(),VISTA_T=LS('vista')||'';
 
 async function cargar(){
-  if(PUEDE===null){const r=await sb.rpc('gest_puede_cargar');PUEDE=!r.error&&!!r.data}
+  if(PUEDE===null){const r=await sb.rpc('gest_permisos');const d=(!r.error&&r.data)||{};PUEDE=!!d.cargar;ADMIN=!!d.admin}
   $('#res')&&($('#res').innerHTML='<div class="vacio">Cargando…</div>');
   const {data,error}=await sb.rpc('gest_listado',{p_filtro:F.filtro,p_grupo:F.grupo,p_mes:F.mes});
   if(error){toast('Error: '+error.message);LISTA=[];return}
@@ -312,7 +313,7 @@ function pintarPub(){
         <div class="fBus"><label for="fQ">Buscar nombre</label><input id="fQ" placeholder="Escribí un nombre…" autocomplete="off"></div>
       </div>
       <div class="barra"><span id="stats" class="sub"></span><span class="sp"></span>
-        <button class="btn s p" id="bMesG" style="display:none">📅 Mes a un grupo</button><button class="btn s" id="bVista"></button><button class="btn s" id="bCsv">⬇️ CSV</button><button class="btn s" id="bImp">🖨️ Imprimir</button></div>
+        <button class="btn s p" id="bNuevo" style="display:none">👤 Nuevo publicador</button><button class="btn s p" id="bMesG" style="display:none">📅 Mes a un grupo</button><button class="btn s" id="bVista"></button><button class="btn s" id="bCsv">⬇️ CSV</button><button class="btn s" id="bImp">🖨️ Imprimir</button></div>
       <div id="res"></div>`;
     $('#fFil').onchange=e=>{F.filtro=e.target.value;LS('filtro',F.filtro);recargar()};
     $('#fGru').onchange=e=>{F.grupo=e.target.value;LS('grupo',F.grupo);recargar()};
@@ -320,7 +321,7 @@ function pintarPub(){
     document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{F.mes=numPer(perNum(F.mes)+(+b.dataset.m));recargar()});
     $('#fQ').oninput=e=>{F.q=e.target.value;pintarLista()};
     $('#bVista').onclick=()=>{VISTA_T=modoVista()==='tarjetas'?'tabla':'tarjetas';LS('vista',VISTA_T);pintarLista()};
-    $('#bCsv').onclick=csvLista;if(PUEDE){$('#bMesG').style.display='';$('#bMesG').onclick=mesAGrupo}$('#bImp').onclick=()=>window.print();
+    $('#bCsv').onclick=csvLista;if(PUEDE){$('#bMesG').style.display='';$('#bMesG').onclick=mesAGrupo}if(ADMIN){$('#bNuevo').style.display='';$('#bNuevo').onclick=nuevoPub}$('#bImp').onclick=()=>window.print();
   }
   $('#fFil').value=F.filtro;
   const n=perNum(mesAct());let op='';for(let k=n+1;k>=n-36;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
@@ -375,7 +376,7 @@ async function verFicha(i){
     <h2 class="fNom">${esc(f.nombre)}</h2>
     <div class="kvs">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
-    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button></div>
+    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button>${ADMIN?'<button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
@@ -384,6 +385,7 @@ async function verFicha(i){
   $('#bFCsv').onclick=()=>descargar(`ficha_${f.nombre}.csv`,[['Período','Servicio','Horas','H otros','Estudios','Observaciones','Grupo'],...f.meses.map(m=>[m.periodo,m.servicio,m.horas,m.hOtros,m.estudios,m.observac,m.grupo])]);
   $('#bFImp').onclick=()=>{document.body.classList.add('impFicha');window.print();setTimeout(()=>document.body.classList.remove('impFicha'),500)};
   if($('#bProm'))$('#bProm').onclick=()=>promedios(f,reg);
+  if($('#bDel'))$('#bDel').onclick=()=>eliminarPub(f);
   if($('#bEdit')){$('#bEdit').onclick=()=>editarMeses(f,i);$('#bMes').onclick=()=>agregarMes(f,i)}
   if(VISTA[i+1])traerFicha(VISTA[i+1].nombre).catch(()=>{});
 }
@@ -682,6 +684,57 @@ function mesAGrupo(){
   const upd=()=>{const m=document.querySelector('#capa .fondoM');b.classList.toggle('ver',(m?m.scrollTop:scrollY)>500)};
   addEventListener('scroll',upd,{passive:true});document.addEventListener('scroll',upd,{capture:true,passive:true});
   b.onclick=()=>{const m=document.querySelector('#capa .fondoM');(m||window).scrollTo({top:0,behavior:'smooth'});const t=document.querySelector('#capa .tMw');if(m&&t)t.scrollTo({top:0,behavior:'smooth'})}})();
+
+// ===== Alta y baja de publicadores (administradores) =====
+let ADMIN=false;
+const IGN=['DE','DEL','LA','LAS','LOS','Y','VDA'];
+const tokens=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z]+/g,' ').trim().split(' ').filter(t=>t.length>=2&&!IGN.includes(t));
+function dist(a,b){const d=[];for(let i=0;i<=a.length;i++)d[i]=[i];for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+const parecidas=(a,b)=>a===b||(Math.min(a.length,b.length)>=5&&dist(a,b)<=1);
+function coincidencias(nombre){const t=tokens(nombre);if(!t.length)return[];const out=[];
+  G.pubs.forEach(p=>{const tn=tokens(p.n);if(!tn.length)return;const us={};let c=0;t.forEach(a=>{for(let i=0;i<tn.length;i++)if(!us[i]&&parecidas(a,tn[i])){us[i]=1;c++;break}});
+    if(c>=2||(c>=1&&Math.min(t.length,tn.length)===1))out.push({n:p.n,c:p.c||'Inactivo',s:p.s,g:p.g,pt:Math.round(100*c/Math.max(t.length,tn.length))})});
+  return out.sort((a,b)=>b.pt-a.pt||a.n.localeCompare(b.n,'es')).slice(0,8)}
+async function nuevoPub(){
+  try{await datos()}catch(e){return toast('Error: '+e.message)}
+  modal(`<h2>👤 Nuevo publicador</h2>
+    <label>Nombre y apellido (como figura en Gestión: APELLIDO NOMBRE)</label><input id="nN" class="mayus" autocomplete="off">
+    <div id="nCoin"></div>
+    <div class="g2N"><div><label>Servicio</label><select id="nS">${SERVICIOS.slice(0,5).map(s=>`<option>${s}</option>`).join('')}</select></div>
+      <div><label>Grupo</label><select id="nG">${[1,2,3,4,5,6,7].map(g=>`<option>${g}</option>`).join('')}</select></div>
+      <div><label>Fecha de nacimiento</label><input type="date" id="nNac"></div><div><label>Fecha de bautismo</label><input type="date" id="nBau"></div>
+      <div><label>Celular</label><input id="nCel" inputmode="tel"></div><div><label>Teléfono</label><input id="nTel" inputmode="tel"></div></div>
+    <label>Dirección</label><input id="nDir" class="mayus">
+    <label>Responsabilidad</label><select id="nR"><option value="">—</option><option>Anciano</option><option>S. Ministerial</option></select>
+    <div class="sub" style="margin-top:8px">Se crea con el mes de ${perTxt(mesAct())} vacío, para cargarlo.</div>
+    <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn p" id="nOk">Crear publicador</button></div>`);
+  $('#capa [data-x].btn').onclick=cerrar;
+  document.querySelectorAll('#capa input.mayus').forEach(i=>i.addEventListener('input',()=>{const p=i.selectionStart;i.value=i.value.toUpperCase();try{i.setSelectionRange(p,p)}catch(e){}}));
+  let ultC=[];
+  const verC=()=>{ultC=coincidencias($('#nN').value);$('#nCoin').innerHTML=ultC.length?`<div class="aviso2 amar"><b>Ojo: ya hay ${ultC.length===1?'alguien':'personas'} con nombre parecido.</b> Si es la misma persona, no la crees de nuevo: abrí su ficha y agregale el mes.<ul class="coin">${ultC.map(c=>`<li><b>${esc(c.n)}</b> · ${esc(c.c)}${c.s&&c.s!==c.c?' · '+esc(c.s):''}${c.g?' · Grupo '+esc(c.g):''} <button class="btn s" data-ver="${esc(c.n)}">Ver ficha</button></li>`).join('')}</ul></div>`:'';
+    document.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>abrirPorNombre(b.dataset.ver))};
+  let tm;$('#nN').oninput=()=>{clearTimeout(tm);tm=setTimeout(verC,250)};
+  $('#nOk').onclick=async()=>{const nombre=$('#nN').value.trim().replace(/\s+/g,' ');if(!nombre)return toast('Falta el nombre');
+    verC();if(ultC.some(c=>tokens(c.n).join(' ')===tokens(nombre).join(' ')))return toast('Ya existe alguien con ese nombre');
+    if(ultC.length&&!confirm('Hay personas con nombre parecido. ¿Seguro que es otra persona y querés crearla?'))return;
+    $('#nOk').disabled=true;
+    const {data,error}=await sb.rpc('gest_crear_publicador',{p:{nombre,servicio:$('#nS').value,grupo:$('#nG').value,nacimiento:$('#nNac').value,bautismo:$('#nBau').value,celular:$('#nCel').value,telefono:$('#nTel').value,direccion:$('#nDir').value,responsabilidad:$('#nR').value}});
+    if(error){$('#nOk').disabled=false;return toast('Error: '+error.message)}
+    G=null;cerrar();toast('Se creó '+data.nombre);F.q='';await recargar();abrirPorNombre(data.nombre)};
+}
+// Abre la ficha de alguien aunque no esté en la lista filtrada
+async function abrirPorNombre(n){let i=VISTA.findIndex(p=>p.nombre===n);
+  if(i<0){F.filtro='todos';F.q='';if($('#fQ'))$('#fQ').value='';await recargar();i=VISTA.findIndex(p=>p.nombre===n)}
+  if(i>=0)verFicha(i)}
+function eliminarPub(f){
+  modal(`<h2>🗑️ Eliminar publicador</h2><p>Se va a eliminar a <b>${esc(f.nombre)}</b> con sus ${(f.meses||[]).length} meses de informes.</p>
+    ${ES_SUPER?'':'<div class="aviso2 amar">Queda pendiente de aprobación de Mauro, que puede restablecerlo.</div>'}
+    <p class="sub">Si la persona dejó de asistir o se mudó, normalmente no se elimina: se cambia el servicio del último mes (Inactivo, Se mudó, etc.).</p>
+    <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn d" id="dOk">Eliminar</button></div>`);
+  $('#capa [data-x].btn').onclick=cerrar;
+  confirmarBorrar($('#dOk'),async()=>{const {data,error}=await sb.rpc('gest_eliminar_publicador',{p_nombre:f.nombre});if(error)return toast('Error: '+error.message);
+    cerrar();G=null;FICHAS.delete(f.nombre);toast(data.pendiente?'Eliminado; queda pendiente de aprobación':'Eliminado '+f.nombre);await recargar()});
+}
 
 iniciar();
 </script>
