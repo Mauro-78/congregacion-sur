@@ -149,6 +149,10 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .anL{margin:8px 0 0;padding-left:18px;font-size:14px;columns:2;column-gap:24px}.anScroll{max-height:320px;overflow:auto}
 .fS21{padding:12px 14px;margin-bottom:12px;break-inside:avoid}.fCab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.fCab b{font-size:16px}.fDat{margin:4px 0 8px}
 .chkG{flex-direction:row!important;align-items:center;gap:6px!important;font-size:14px!important;white-space:nowrap;padding-bottom:10px}.chkG input{width:auto;margin:0}.resPR{margin-top:10px}
+.tE td{padding:3px 4px}.tE select,.tE input{font-size:14px;padding:5px 6px;width:100%;min-width:60px}.tE .eN{width:62px;min-width:52px}.tE td:nth-child(2){min-width:130px}.tE td:nth-child(6){min-width:150px}
+.tE td.per,.tE th:first-child{position:sticky;left:0;z-index:2;background:var(--card2)}.tE tr.fReg td.per{background:#e8f5e9}.tE tr.fAux td.per{background:#fff8e1}
+.eAcc{position:sticky;bottom:-20px;background:var(--modal);padding:10px 0 4px;margin-bottom:-4px;align-items:center}.eAcc .sp{flex:1}
+#arriba{position:fixed;right:16px;bottom:18px;width:48px;height:48px;border-radius:50%;border:0;background:var(--azul);color:#fff;font-size:24px;font-weight:800;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s}#arriba.ver{opacity:.92;pointer-events:auto}
 .tImp{font-weight:800;font-size:16px;margin:0 0 10px}.soloPrint{display:none}
 @media(max-width:760px){.sTop,.sGrid,.anG{grid-template-columns:1fr}.anL{columns:1}.tabsG button{flex:0 0 auto}}
 @media print{.noPrint,.tabsG{display:none!important}.soloPrint{display:block}.anScroll{max-height:none}.card{box-shadow:none}}
@@ -280,6 +284,7 @@ let F={filtro:LS('filtro')||'activos',grupo:LS('grupo')||'',mes:mesAct(),q:''};
 let LISTA=[],GRUPOS=[],VISTA=[],FICHAS=new Map(),VISTA_T=LS('vista')||'';
 
 async function cargar(){
+  if(PUEDE===null){const r=await sb.rpc('gest_puede_cargar');PUEDE=!r.error&&!!r.data}
   $('#res')&&($('#res').innerHTML='<div class="vacio">Cargando…</div>');
   const {data,error}=await sb.rpc('gest_listado',{p_filtro:F.filtro,p_grupo:F.grupo,p_mes:F.mes});
   if(error){toast('Error: '+error.message);LISTA=[];return}
@@ -307,7 +312,7 @@ function pintarPub(){
         <div class="fBus"><label for="fQ">Buscar nombre</label><input id="fQ" placeholder="Escribí un nombre…" autocomplete="off"></div>
       </div>
       <div class="barra"><span id="stats" class="sub"></span><span class="sp"></span>
-        <button class="btn s" id="bVista"></button><button class="btn s" id="bCsv">⬇️ CSV</button><button class="btn s" id="bImp">🖨️ Imprimir</button></div>
+        <button class="btn s p" id="bMesG" style="display:none">📅 Mes a un grupo</button><button class="btn s" id="bVista"></button><button class="btn s" id="bCsv">⬇️ CSV</button><button class="btn s" id="bImp">🖨️ Imprimir</button></div>
       <div id="res"></div>`;
     $('#fFil').onchange=e=>{F.filtro=e.target.value;LS('filtro',F.filtro);recargar()};
     $('#fGru').onchange=e=>{F.grupo=e.target.value;LS('grupo',F.grupo);recargar()};
@@ -315,7 +320,7 @@ function pintarPub(){
     document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{F.mes=numPer(perNum(F.mes)+(+b.dataset.m));recargar()});
     $('#fQ').oninput=e=>{F.q=e.target.value;pintarLista()};
     $('#bVista').onclick=()=>{VISTA_T=modoVista()==='tarjetas'?'tabla':'tarjetas';LS('vista',VISTA_T);pintarLista()};
-    $('#bCsv').onclick=csvLista;$('#bImp').onclick=()=>window.print();
+    $('#bCsv').onclick=csvLista;if(PUEDE){$('#bMesG').style.display='';$('#bMesG').onclick=mesAGrupo}$('#bImp').onclick=()=>window.print();
   }
   $('#fFil').value=F.filtro;
   const n=perNum(mesAct());let op='';for(let k=n+1;k>=n-36;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
@@ -370,7 +375,7 @@ async function verFicha(i){
     <h2 class="fNom">${esc(f.nombre)}</h2>
     <div class="kvs">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
-    <div class="fAcc">${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button></div>
+    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button></div>
     <div id="prom"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
@@ -379,6 +384,7 @@ async function verFicha(i){
   $('#bFCsv').onclick=()=>descargar(`ficha_${f.nombre}.csv`,[['Período','Servicio','Horas','H otros','Estudios','Observaciones','Grupo'],...f.meses.map(m=>[m.periodo,m.servicio,m.horas,m.hOtros,m.estudios,m.observac,m.grupo])]);
   $('#bFImp').onclick=()=>{document.body.classList.add('impFicha');window.print();setTimeout(()=>document.body.classList.remove('impFicha'),500)};
   if($('#bProm'))$('#bProm').onclick=()=>promedios(f,reg);
+  if($('#bEdit')){$('#bEdit').onclick=()=>editarMeses(f,i);$('#bMes').onclick=()=>agregarMes(f,i)}
   if(VISTA[i+1])traerFicha(VISTA[i+1].nombre).catch(()=>{});
 }
 function promedios(f,reg){
@@ -591,6 +597,91 @@ function promPR(ms){
   return `<div class="resPR"><div class="sub"><b>Promedios como P. Regular</b> (meses del rango elegido)</div><div class="tw"><table class="tM"><thead><tr><th>Año de servicio</th><th>Meses</th><th>Horas</th><th>H otros</th><th>Total</th><th>Promedio mensual</th></tr></thead><tbody>
     ${ys.map(y=>{const a=porA[y];return `<tr><td>${y} <span class="sub">(sep ${String(y-1).slice(2)} – ago ${String(y).slice(2)})</span></td><td>${a.n}</td><td>${fmt1(a.h)}</td><td class="hot">${fmt1(a.o)}</td><td><b>${fmt1(a.h+a.o)}</b></td><td><b>${fmt1((a.h+a.o)/a.n)}</b> <span class="sub">(${fmt1(a.h/a.n)} + ${fmt1(a.o/a.n)})</span></td></tr>`}).join('')}</tbody></table></div></div>`;
 }
+
+// ===== Etapa 3: carga de informes =====
+let PUEDE=null,EDIT=null;
+const SERVICIOS=['Publicador','P. Regular','P. Auxiliar 15','P. Auxiliar 30','Irregular','Inactivo','Sacado','Fallecido','Se mudo'];
+const INACTIVADORES=['se mudo','fallecido','sacado','inactivo'];
+const conHorasNum=s=>/^(p\. regular|p\. auxiliar 15|p\. auxiliar 30)$/i.test(String(s||'').trim());
+function ctrlHoras(i,serv,val){val=String(val||'').trim();const esNum=val!==''&&!isNaN(parseFloat(val.replace(',','.')))&&parseFloat(val.replace(',','.'))>0;
+  if(conHorasNum(serv)||(esNum&&String(serv).toLowerCase()!=='publicador'))return `<input class="eH" data-i="${i}" data-c="horas" inputmode="decimal" value="${esc(/^(sí|si|no)$/i.test(val)?'':val)}">`;
+  const v=/^s[ií]$/i.test(val)||(esNum)?'Sí':/^no$/i.test(val)?'No':'';
+  return `<select class="eH" data-i="${i}" data-c="horas"><option value="">—</option><option ${v==='Sí'?'selected':''}>Sí</option><option ${v==='No'?'selected':''}>No</option></select>`}
+function filaEdit(m,i){return `<tr class="${claseServ(m.servicio)}" data-r="${i}"><td class="per">${esc(m.periodo)}</td>
+  <td><select data-i="${i}" data-c="servicio"><option value="">—</option>${SERVICIOS.map(s=>`<option ${s===m.servicio?'selected':''}>${s}</option>`).join('')}</select></td>
+  <td class="cH">${ctrlHoras(i,m.servicio,m.horas)}</td><td><input class="eN hot" data-i="${i}" data-c="hOtros" inputmode="decimal" value="${esc(m.hOtros||'')}"></td>
+  <td><input class="eN" data-i="${i}" data-c="estudios" inputmode="numeric" value="${esc(m.estudios||'')}"></td><td><input data-i="${i}" data-c="observac" value="${esc(m.observac||'')}"></td>
+  <td><input class="eN" data-i="${i}" data-c="grupo" inputmode="numeric" value="${esc(m.grupo||'')}"></td></tr>`}
+function editarMeses(f,i){
+  EDIT={f,i,meses:(f.meses||[]).map(m=>({...m})),orig:JSON.stringify(f.meses||[])};
+  $('#ficha').innerHTML=`<div class="fNav"><b>Cargar / corregir meses</b></div><h2 class="fNom">${esc(f.nombre)}</h2>
+    <div class="sub">Tocá el mes que querés cargar. Para Publicadores, en Horas elegí Sí o No; para precursores, escribí las horas. Si marca "No", ese mes pasa a Irregular.</div>
+    <div id="eAviso"></div>
+    <div class="tw tMw"><table class="tM tE"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>${EDIT.meses.map(filaEdit).join('')}</tbody></table></div>
+    <div class="fAcc eAcc"><button class="btn" id="eCan">Cancelar</button><span class="sp"></span><button class="btn p" id="eOk">💾 Guardar</button>${VISTA[i+1]?'<button class="btn p" id="eSig">💾 Guardar y siguiente ►</button>':''}</div>`;
+  const tw=$('#ficha .tMw');tw.scrollTop=tw.scrollHeight;
+  const tb=$('#ficha .tE tbody');
+  tb.addEventListener('input',onEdit);tb.addEventListener('change',onEdit);
+  $('#eCan').onclick=()=>{if(sucio()&&!confirm('Hay cambios sin guardar. ¿Descartarlos?'))return;EDIT=null;verFicha(i)};
+  $('#eOk').onclick=()=>guardarEdit(false);if($('#eSig'))$('#eSig').onclick=()=>guardarEdit(true);
+  const x=$('#capa .xCerrar');if(x)x.onclick=()=>{if(sucio()&&!confirm('Hay cambios sin guardar. ¿Descartarlos?'))return;EDIT=null;cerrar()};
+}
+const sucio=()=>EDIT&&JSON.stringify(EDIT.meses)!==EDIT.orig;
+function onEdit(e){const el=e.target,i=+el.dataset.i,c=el.dataset.c;if(!c)return;const m=EDIT.meses[i];m[c]=el.value;
+  const tr=el.closest('tr');
+  if(c==='servicio'){tr.className=claseServ(m.servicio);tr.querySelector('.cH').innerHTML=ctrlHoras(i,m.servicio,m.horas);m.horas=tr.querySelector('.eH').value}
+  if(c==='horas'&&e.type==='change'&&/^no$/i.test(m.horas)&&/^(publicador|)$/i.test(m.servicio)){m.servicio='Irregular';tr.querySelector('[data-c="servicio"]').value='Irregular';tr.className='';avisoE('Marcó "No": ese mes pasa a Irregular.')}
+  if(e.type==='change')reglasUI();
+}
+function avisoE(t){$('#eAviso').innerHTML=t?`<div class="aviso2 amar">${esc(t)}</div>`:''}
+function reglasUI(){const l=EDIT.meses.filter(m=>kPer(m.periodo)).slice().sort((a,b)=>kPer(a.periodo)-kPer(b.periodo));if(!l.length)return;
+  const u=l[l.length-1],sinI=m=>{const h=String(m.horas||'').trim().toLowerCase(),s=String(m.servicio||'').trim().toLowerCase();return h==='no'||(h==='0'&&['','publicador','irregular'].includes(s))};
+  let seis=l.length>=6&&!INACTIVADORES.includes(String(u.servicio).toLowerCase());
+  if(seis){let k=kPer(u.periodo);for(let j=0;j<6;j++){const m=l[l.length-1-j];if(kPer(m.periodo)!==k||!sinI(m)){seis=false;break}k=antK2(k)}}
+  if(seis)avisoE(`6 meses seguidos sin informar: al guardar, ${u.periodo} pasa a Inactivo y la persona queda inactiva.`);
+  else if(INACTIVADORES.includes(String(u.servicio).toLowerCase())&&String(EDIT.f.condicion).toLowerCase()==='activo')avisoE(`Al guardar, la condición pasa a Inactivo (${u.servicio} en ${u.periodo}).`);
+}
+async function guardarEdit(sig){
+  const orig=JSON.parse(EDIT.orig),cambios=EDIT.meses.filter((m,j)=>JSON.stringify(m)!==JSON.stringify(orig[j]));
+  const {f,i}=EDIT;
+  if(cambios.length){
+    document.querySelectorAll('.eAcc .btn').forEach(b=>b.disabled=true);
+    const {data,error}=await sb.rpc('gest_guardar_meses',{p_nombre:f.nombre,p_meses:cambios});
+    if(error){document.querySelectorAll('.eAcc .btn').forEach(b=>b.disabled=false);return toast('Error: '+error.message)}
+    FICHAS.delete(f.nombre);G=null;
+    const aj=(data&&data.ajustes)||[];toast(aj.length?'Guardado · '+aj.join(' · '):'Guardado');
+  }else toast('No había cambios');
+  EDIT=null;
+  if(sig&&VISTA[i+1]){const sf=await traerFicha(VISTA[i+1].nombre).catch(()=>null);await verFicha(i+1);if(sf&&PUEDE)editarMeses(sf,i+1)}else verFicha(i);
+}
+async function agregarMes(f,i){
+  const ya=new Set((f.meses||[]).map(m=>m.periodo)),n=perNum(mesAct());let op='';
+  for(let k=n;k>=n-24;k--){const p=numPer(k);if(!ya.has(p))op+=`<option value="${p}" ${p===F.mes?'selected':''}>${perTxt(p)}</option>`}
+  $('#ficha').innerHTML=`<h2 class="fNom">${esc(f.nombre)}</h2><label>Mes a agregar <select id="mA">${op}</select></label>
+    <div class="sub" style="margin-top:6px">Se agrega vacío, con el servicio y el grupo del último mes. Después lo cargás.</div>
+    <div class="fAcc"><button class="btn" id="mCan">Cancelar</button><button class="btn p" id="mOk">➕ Agregar y cargar</button></div>`;
+  $('#mCan').onclick=()=>verFicha(i);
+  $('#mOk').onclick=async()=>{const p=$('#mA').value;$('#mOk').disabled=true;const {error}=await sb.rpc('gest_agregar_mes',{p_nombre:f.nombre,p_per:p});
+    if(error){$('#mOk').disabled=false;return toast('Error: '+error.message)}
+    FICHAS.delete(f.nombre);G=null;toast('Se agregó '+perTxt(p));const nf=await traerFicha(f.nombre);editarMeses(nf,i)};
+}
+function mesAGrupo(){
+  const n=perNum(mesAct());let op='';for(let k=n;k>=n-6;k--){const p=numPer(k);op+=`<option value="${p}" ${p===numPer(n-1)?'selected':''}>${perTxt(p)}</option>`}
+  modal(`<h2>📅 Mes a un grupo</h2><div class="sub">Agrega el mes, vacío, a todos los publicadores activos del grupo que todavía no lo tienen.</div>
+    <div class="filaG" style="margin-top:12px"><label>Grupo <select id="gG">${(GRUPOS.length?GRUPOS:[1,2,3,4,5,6,7]).map(g=>`<option ${String(g)===F.grupo?'selected':''}>${g}</option>`).join('')}</select></label><label>Mes <select id="gP">${op}</select></label></div>
+    <div class="fAcc"><button class="btn" data-x>Cancelar</button><button class="btn p" id="gOk">Agregar</button></div>`);
+  $('#capa [data-x].btn').onclick=cerrar;
+  $('#gOk').onclick=async()=>{const g=$('#gG').value,p=$('#gP').value;if(!confirm(`¿Agregar ${perTxt(p)} al grupo ${g}?`))return;$('#gOk').disabled=true;
+    const {data,error}=await sb.rpc('gest_mes_grupo',{p_grupo:g,p_per:p});if(error){$('#gOk').disabled=false;return toast('Error: '+error.message)}
+    cerrar();FICHAS.clear();G=null;const a=(data.agregados||[]).length;
+    toast(`Se agregó ${perTxt(p)} a ${a} publicador${a!==1?'es':''} del grupo ${g}`+(data.omitidos?` (${data.omitidos} ya lo tenían)`:''));await recargar()};
+}
+// Botón para volver arriba en listas largas
+(function(){const b=document.createElement('button');b.id='arriba';b.className='noPrint';b.title='Volver arriba';b.setAttribute('aria-label','Volver arriba');b.textContent='↑';document.body.appendChild(b);
+  const sc=()=>{const m=document.querySelector('#capa .fondoM');return m&&m.scrollTop>0?m:null};
+  const upd=()=>{const m=document.querySelector('#capa .fondoM');b.classList.toggle('ver',(m?m.scrollTop:scrollY)>500)};
+  addEventListener('scroll',upd,{passive:true});document.addEventListener('scroll',upd,{capture:true,passive:true});
+  b.onclick=()=>{const m=document.querySelector('#capa .fondoM');(m||window).scrollTo({top:0,behavior:'smooth'});const t=document.querySelector('#capa .tMw');if(m&&t)t.scrollTo({top:0,behavior:'smooth'})}})();
 
 iniciar();
 </script>
