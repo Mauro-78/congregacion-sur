@@ -148,6 +148,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .anG{display:grid;grid-template-columns:1fr 1fr;gap:10px}.anC{padding:12px 14px;margin-bottom:10px}.anH{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.anN{font-size:28px;font-weight:800}
 .anL{margin:8px 0 0;padding-left:18px;font-size:14px;columns:2;column-gap:24px}.anScroll{max-height:320px;overflow:auto}
 .fS21{padding:12px 14px;margin-bottom:12px;break-inside:avoid}.fCab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.fCab b{font-size:16px}.fDat{margin:4px 0 8px}
+.oriC{font-size:12px;font-weight:700;color:var(--azul);white-space:nowrap}.fInac td,.pc.fInac{opacity:.62}.hOff td{opacity:.45}.arcH{padding:10px 14px;margin-bottom:10px}.arcF{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
 .chkG{flex-direction:row!important;align-items:center;gap:6px!important;font-size:14px!important;white-space:nowrap;padding-bottom:10px}.chkG input{width:auto;margin:0}.resPR{margin-top:10px}
 .tE td{padding:3px 4px}.tE select,.tE input{font-size:14px;padding:5px 6px;width:100%;min-width:60px}.tE .eN{width:62px;min-width:52px}.tE td:nth-child(2){min-width:130px}.tE td:nth-child(6){min-width:150px}
 .tE td.per,.tE th:first-child{position:sticky;left:0;z-index:2;background:var(--card2)}.tE tr.fReg td.per{background:#e8f5e9}.tE tr.fAux td.per{background:#fff8e1}
@@ -391,10 +392,10 @@ async function verFicha(i){
     <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div>
     <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
-    <div class="fAcc">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button><button class="btn s p" id="bEdit">✏️ Cargar / corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button>${ADMIN?'<button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
-    <div id="prom"></div>
+    <div class="fAcc">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button><button class="btn s p" id="bEdit">✏️ Cargar / corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button><button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button>${ADMIN?'<button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
+    <div id="prom"></div><div id="fArch"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
-      ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
+      ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${m.origen?`<span class="oriC">🔁 ${esc(m.origen)}</span> `:''}${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
   const tw=$('#ficha .tMw');if(tw)tw.scrollTop=tw.scrollHeight;
   document.querySelectorAll('#ficha [data-n]').forEach(b=>b.onclick=()=>verFicha(i+(+b.dataset.n)));
   $('#bFCsv').onclick=()=>descargar(`ficha_${f.nombre}.csv`,[['Período','Servicio','Horas','H otros','Estudios','Observaciones','Grupo'],...f.meses.map(m=>[m.periodo,m.servicio,m.horas,m.hOtros,m.estudios,m.observac,m.grupo])]);
@@ -403,7 +404,8 @@ async function verFicha(i){
   if($('#bDel'))$('#bDel').onclick=()=>eliminarPub(f);
   $('#bVerD').onclick=()=>{LS('verDatos',verDatos()?'0':'1');verFicha(i)};
   if($('#bDat'))$('#bDat').onclick=()=>editarDatos(f,i);
-  if($('#bEdit')){$('#bEdit').onclick=()=>editarMeses(f,i);$('#bMes').onclick=()=>agregarMes(f,i)}
+  if($('#bEdit')){$('#bEdit').onclick=()=>editarMeses(f,i);$('#bMes').onclick=()=>agregarMes(f,i);$('#bHist').onclick=()=>traerHistorial(f,i)}
+  pintarArchivos(f,i);
   if(VISTA[i+1])traerFicha(VISTA[i+1].nombre).catch(()=>{});
 }
 function promedios(f,reg){
@@ -422,8 +424,8 @@ async function datos(){
   if(G)return G;
   const {data,error}=await sb.rpc('gest_datos');if(error)throw error;
   const H={};
-  (data.inf||[]).forEach(([n,p,s,h,ho,e,o,g])=>{n=String(n||'').trim();if(!n||!/^\d{2}-\d{4}$/.test(p||''))return;
-    (H[n.toUpperCase()]=H[n.toUpperCase()]||[]).push({n,p,k:+p.slice(3)*100+ +p.slice(0,2),s:String(s||'').trim(),h:String(h??'').trim(),ho:String(ho??'').trim(),e:String(e??'').trim(),o:String(o||''),g:String(g??'').trim()})});
+  (data.inf||[]).forEach(([n,p,s,h,ho,e,o,g,x])=>{n=String(n||'').trim();if(!n||!/^\d{2}-\d{4}$/.test(p||''))return;
+    (H[n.toUpperCase()]=H[n.toUpperCase()]||[]).push({n,p,k:+p.slice(3)*100+ +p.slice(0,2),s:String(s||'').trim(),h:String(h??'').trim(),ho:String(ho??'').trim(),e:String(e??'').trim(),o:String(o||''),g:String(g??'').trim(),x:String(x||'').trim()})});
   Object.values(H).forEach(l=>l.sort((a,b)=>a.k-b.k));
   const pubs=(data.pubs||[]).map(([n,g,s,c,r,nac,bau,cel,tel])=>({n:String(n).trim(),g:g||'',s:String(s||'').trim(),c:c||'',r:r||'',nac:nac||'',bau:bau||'',cel:cel||'',tel:tel||''}));
   const asis=(data.asis||[]).map(([f,p,t,pr,v,tot])=>{const m=String(f||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return null;
@@ -462,7 +464,7 @@ function activoEnMes(condActivo,filaMes,hist,per){
 function informeSucursal(per){
   let totalActivos=0;const pub={informes:0,cursos:0,personas:[]},aux={informes:0,horas:0,hOtros:0,cursos:0,personas:[]},reg={informes:0,horas:0,hOtros:0,cursos:0,personas:[]},sinInforme=[];
   G.pubs.forEach(p=>{
-    const hist=G.H[p.n.toUpperCase()]||[],m=hist.find(h=>h.p===per),act=activoEnMes(p.c.toLowerCase()==='activo',m,hist,per),grupo=p.g||'Sin grupo';
+    const hist=G.H[p.n.toUpperCase()]||[],m=hist.find(h=>h.p===per);if(m&&m.x)return;const act=activoEnMes(p.c.toLowerCase()==='activo',m,hist,per),grupo=p.g||'Sin grupo';
     if(act)totalActivos++;
     if(!m){if(act)sinInforme.push({n:p.n,g:grupo,motivo:'No tiene cargado '+perTxt(per)});return}
     const ts=tipoServ(m.s),hN=num(m.h),hoN=num(m.ho),eN=num(m.e),g=m.g||grupo,ht=m.h.toLowerCase();
@@ -523,12 +525,12 @@ function analisis(desde,hasta,grupo){
   const kD=kPer(periodos[0]),kH=kPer(periodos[periodos.length-1]);let kx=kD;for(let i=0;i<12;i++)kx=antK2(kx);
   G.pubs.forEach(pers=>{
     if(grupo&&pers.g!==grupo)return;
-    const hist=G.H[pers.n.toUpperCase()]||[],por={};hist.forEach(h=>por[h.k]={...h,part:participo(h.s,h.h)});
+    const hist=G.H[pers.n.toUpperCase()]||[],por={};hist.forEach(h=>por[h.k]={...h,part:!h.x&&participo(h.s,h.h)});
     let partU6=false,ultS=pers.s;ult6.forEach(p=>{const h=por[kPer(p)];if(h){ultS=h.s||ultS;if(h.part)partU6=true}});
     if(!hist.length&&pers.c.toLowerCase()==='activo')partU6=true;
     if(partU6&&!excluido(ultS))activos.push({n:pers.n,s:ultS,g:pers.g});
     const primera=hist.length?hist[0].k:Infinity,sec=[];
-    for(let k=kx;k<=kH;k=sigK2(k)){const h=por[k];sec.push({k,part:h?!!h.part:false,sinDatos:(!h&&k<primera)||k>=hk,en:k>=kD&&k<=kH})}
+    for(let k=kx;k<=kH;k=sigK2(k)){const h=por[k];sec.push({k,part:h?!!h.part:false,sinDatos:(!h&&k<primera)||k>=hk||!!(h&&h.x),en:k>=kD&&k<=kH})}
     let inact=false,racha=0,rAntes=0,partAntes=false;
     for(const s of sec){if(s.sinDatos)continue;if(s.part)partAntes=true;
       if(!s.en){if(!s.part)rAntes++;else rAntes=0;racha=rAntes;continue}
@@ -536,7 +538,7 @@ function analisis(desde,hasta,grupo){
     if(inact)nuevosInact.push({n:pers.n,g:pers.g});
     let esN=false,esR=false,r2=0;
     for(const s of sec){if(s.sinDatos)continue;if(!s.part){r2++;continue}
-      if(s.en){const hp=por[antK2(s.k)],ha=por[s.k]||{},obs=String(ha.o||'').toLowerCase(),sp=String((hp&&hp.s)||'').trim(),hpH=String((hp&&hp.h)||'').trim();
+      if(s.en){if(por[s.k]&&por[s.k].x){r2=0;continue}const hp=por[antK2(s.k)];if(hp&&hp.x)break;const ha=por[s.k]||{},obs=String(ha.o||'').toLowerCase(),sp=String((hp&&hp.s)||'').trim(),hpH=String((hp&&hp.h)||'').trim();
         if(!(hp&&hp.part)){if(obs.includes('primer'))esN=true;else if(sp&&excluido(sp))esR=true;else if(!hp||(!sp&&!hpH))esN=true;else if(r2>=6)esR=true}
         if(esN||esR)break}
       r2=0}
@@ -604,7 +606,7 @@ async function vS21(){
     return `<div class="card fS21"><div class="fCab"><b>${esc(p.n)}</b><span class="sub">${[p.r,p.c||'Inactivo','Grupo '+(p.g||'—')].filter(Boolean).map(esc).join(' · ')}</span></div>
       <div class="sub fDat">Nac.: ${esc(p.nac||'—')} · Bautismo: ${esc(p.bau||'—')} · Cel.: ${esc(p.cel||'—')}${p.tel?' · Tel.: '+esc(p.tel):''}</div>
       <div class="tw"><table class="tM"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
-      ${ms.map(m=>`<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
+      ${ms.map(m=>`<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${m.x?`<span class="oriC">🔁 ${esc(m.x)}</span> `:''}${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
       ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div>${S21C.prom?promPR(ms):''}</div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
 }
 
@@ -826,29 +828,31 @@ function editarDatos(f,i){
 
 // ===== Etapa 5: grupos de predicación =====
 let GR=null,GRsel=LS('grSel')||'';
+let GR_INAC=LS('grInac')==='1';
 async function vGrupos(){
   $('#cuerpo').innerHTML='<div class="vacio">Cargando…</div>';
   if(!GR){const {data,error}=await sb.rpc('gest_grupos');if(error){$('#cuerpo').innerHTML=`<div class="vacio">Error: ${esc(error.message)}</div>`;return}GR=data}
   const fun={};(GR.funciones||[]).forEach(f=>fun[f.grupo]=f);
   const gs=[...new Set(GR.personas.map(p=>p.grupo).filter(Boolean))].sort((a,b)=>a-b);
   if(!GRsel||!gs.includes(GRsel))GRsel=gs[0]||'';
-  const ps=GR.personas.filter(p=>p.grupo===GRsel),f=fun[GRsel]||{},peso=p=>p.nombre===f.sg?0:p.nombre===f.ag?1:2;
+  const ps=GR.personas.filter(p=>p.grupo===GRsel&&(GR_INAC||!p.inactivo)),nIn=GR.personas.filter(p=>p.grupo===GRsel&&p.inactivo).length,f=fun[GRsel]||{},peso=p=>p.nombre===f.sg?0:p.nombre===f.ag?1:p.inactivo?3:2;
   ps.sort((a,b)=>peso(a)-peso(b)||a.nombre.localeCompare(b.nombre,'es'));
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="segG">${gs.map(g=>`<button data-gr="${g}" class="${g===GRsel?'on':''}">Grupo ${g}</button>`).join('')}</div>
-    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><span class="sp"></span>${ADMIN?'<button class="btn s p" id="grF">⭐ Asignar funciones</button>':''}<button class="btn s" id="grV">${modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas'}</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
-    <div class="tImp">Grupo ${esc(GRsel)} · ${ps.length} publicadores activos</div>
+    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><label class="chkG" style="padding:0"><input type="checkbox" id="grI" ${GR_INAC?'checked':''}> Mostrar inactivos (${nIn})</label><span class="sp"></span>${ADMIN?'<button class="btn s p" id="grF">⭐ Asignar funciones</button>':''}<button class="btn s" id="grV">${modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas'}</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
+    <div class="tImp">Grupo ${esc(GRsel)} · ${ps.length-(GR_INAC?nIn:0)} publicadores activos${GR_INAC&&nIn?` y ${nIn} inactivo${nIn>1?'s':''}`:''}</div>
     ${modoVista()==='tabla'?`<div class="card tw"><table class="tL tG"><thead><tr><th>Nombre</th><th>Servicio</th><th>Dirección</th><th>Celular</th><th>Teléfono</th><th>DPA</th><th>S-290</th><th>Familiar o amigo</th>${PUEDE?'<th class="noPrint"></th>':''}</tr></thead><tbody>
-      ${ps.map((p,k)=>`<tr><td class="nom">${esc(p.nombre)}${p.nombre===f.sg?' <span class="badge act">SG</span>':p.nombre===f.ag?' <span class="badge act">AG</span>':''}</td><td>${esc([p.servicio,p.resp].filter(Boolean).join(' · '))}</td><td>${esc(p.direccion||'')}</td>
+      ${ps.map((p,k)=>`<tr class="${p.inactivo?'fInac':''}"><td class="nom">${esc(p.nombre)}${p.inactivo?' <span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?' <span class="badge act">SG</span>':p.nombre===f.ag?' <span class="badge act">AG</span>':''}</td><td>${esc([p.servicio,p.resp].filter(Boolean).join(' · '))}</td><td>${esc(p.direccion||'')}</td>
         <td>${p.celular?`<a href="tel:${esc(p.celular)}">${esc(p.celular)}</a>`:''}</td><td>${p.telefono?`<a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a>`:''}</td><td>${esc(p.dpa||'')}</td><td>${esc(p.s290||'')}</td>
-        <td>${esc([p.familiar1,p.telefono1].filter(Boolean).join(' · '))}</td>${PUEDE?`<td class="noPrint"><button class="btn s" data-gc="${k}">✏️</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:`<div class="cards">${ps.map((p,k)=>`<div class="card pc"><div class="pcT"><b>${esc(p.nombre)}</b>${p.nombre===f.sg?'<span class="badge act">SG</span>':p.nombre===f.ag?'<span class="badge act">AG</span>':''}</div>
+        <td>${esc([p.familiar1,p.telefono1].filter(Boolean).join(' · '))}</td>${PUEDE?`<td class="noPrint"><button class="btn s" data-gc="${k}">✏️</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:`<div class="cards">${ps.map((p,k)=>`<div class="card pc ${p.inactivo?'fInac':''}"><div class="pcT"><b>${esc(p.nombre)}</b>${p.inactivo?'<span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?'<span class="badge act">SG</span>':p.nombre===f.ag?'<span class="badge act">AG</span>':''}</div>
       <div class="sub">${[p.servicio,p.resp].filter(Boolean).map(esc).join(' · ')}</div><div class="sub">${esc(p.direccion||'Sin dirección')}</div>
       <div class="chips">${p.celular?`<a class="chip tel" href="tel:${esc(p.celular)}">📞 ${esc(p.celular)}</a>`:''}${p.telefono?`<a class="chip tel" href="tel:${esc(p.telefono)}">☎️ ${esc(p.telefono)}</a>`:''}${p.dpa?`<span class="chip">DPA: ${esc(p.dpa)}</span>`:''}${p.s290?`<span class="chip">S-290: ${esc(p.s290)}</span>`:''}</div>
       ${p.familiar1?`<div class="sub">🏠 ${esc(p.familiar1)}${p.telefono1?' · '+esc(p.telefono1):''}</div>`:''}
       ${PUEDE?`<button class="btn s noPrint" data-gc="${k}" style="margin-top:8px">✏️ Datos de contacto</button>`:''}</div>`).join('')}</div>`}`;
   document.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{GRsel=b.dataset.gr;LS('grSel',GRsel);vGrupos()});
+  $('#grI').onchange=e=>{GR_INAC=e.target.checked;LS('grInac',GR_INAC?'1':'0');vGrupos()};
   $('#grV').onclick=()=>{VISTA_T=modoVista()==='tarjetas'?'tabla':'tarjetas';LS('vista',VISTA_T);vGrupos()};
   document.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>contactoGrupo(ps[+b.dataset.gc]));
-  if($('#grF'))$('#grF').onclick=()=>{const op=sel=>'<option value="">—</option>'+GR.personas.filter(p=>p.grupo===GRsel).map(p=>`<option ${p.nombre===sel?'selected':''}>${esc(p.nombre)}</option>`).join('');
+  if($('#grF'))$('#grF').onclick=()=>{const op=sel=>'<option value="">—</option>'+GR.personas.filter(p=>p.grupo===GRsel&&!p.inactivo).map(p=>`<option ${p.nombre===sel?'selected':''}>${esc(p.nombre)}</option>`).join('');
     $('#grFF').innerHTML=`<div class="filaG" style="margin-top:10px"><label>Superintendente <select id="gSG">${op(f.sg)}</select></label><label>Auxiliar <select id="gAG">${op(f.ag)}</select></label><button class="btn s p" id="gOk2">💾 Guardar</button></div>`;
     $('#gOk2').onclick=async()=>{const {error}=await sb.rpc('gest_guardar_funciones',{p_grupo:GRsel,p_sg:$('#gSG').value,p_ag:$('#gAG').value});if(error)return toast('Error: '+error.message);toast('Funciones guardadas');GR=null;vGrupos()}};
 }
@@ -923,6 +927,140 @@ function formNovedad(n,tipo){
     $('#nOk').disabled=true;const {error}=await sb.rpc('gest_guardar_novedad',{p});if(error){$('#nOk').disabled=false;return toast('Error: '+error.message)}
     cerrar();toast('Guardado');NOV=null;vNovedades()};
   if($('#nDel'))confirmarBorrar($('#nDel'),async()=>{const {error}=await sb.rpc('gest_borrar_novedad',{p_id:n.id});if(error)return toast('Error: '+error.message);cerrar();toast('Borrado');NOV=null;vNovedades()});
+}
+// ===== Etapa 7: historial traído de otra congregación (PDF del S-21, CSV o a mano) =====
+const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const SERV_H=['Publicador','P. Auxiliar 15','P. Auxiliar 30','P. Regular','Irregular','Inactivo'];
+let HI=null;
+const sinAc=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const mesDe=t=>{t=sinAc(t).replace(/^setiembre/,'septiembre');for(let i=0;i<12;i++)if(t.startsWith(MESES_ES[i])||(t.length>=3&&t===MESES_ES[i].slice(0,3)))return i+1;return 0};
+// Año de servicio Y: septiembre a diciembre son del año Y-1
+const perAS=(mes,anioServ)=>String(mes).padStart(2,'0')+'-'+(mes>=9?anioServ-1:anioServ);
+
+function pintarArchivos(f,i){
+  const box=$('#fArch');if(!box)return;const l=f.archivos||[];
+  box.innerHTML=l.length?`<div class="card arcH"><b>📎 Respaldo de otra congregación</b>${l.map(a=>`<div class="arcF"><span>${esc(a.archivo||'archivo')} <span class="sub">· ${esc(a.origen)} · ${esc(a.subido)}${a.por?' · '+esc(a.por):''}</span></span><span class="sp"></span><button class="btn s" data-av="${a.id}">👁 Ver</button>${PUEDE?`<button class="btn s d" data-ab="${a.id}">🗑</button>`:''}</div>`).join('')}</div>`:'';
+  box.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{const a=l.find(x=>x.id==b.dataset.av);const w=window.open('','_blank');
+    const {data,error}=await sb.storage.from('gestion').createSignedUrl(a.ruta,300);if(error){if(w)w.close();return toast('Error: '+error.message)}if(w)w.location=data.signedUrl;else location.href=data.signedUrl});
+  box.querySelectorAll('[data-ab]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar este archivo de respaldo? Los meses cargados no se tocan.'))return;
+    const {data,error}=await sb.rpc('gest_borrar_archivo_historial',{p_id:+b.dataset.ab});if(error)return toast('Error: '+error.message);
+    if(data&&data.ruta)await sb.storage.from('gestion').remove([data.ruta]);toast('Archivo borrado');FICHAS.delete(f.nombre);verFicha(i)});
+}
+
+function traerHistorial(f,i){
+  HI={f,i,filas:[],archivo:null};
+  modal(`<h2>📥 Historial de otra congregación</h2><div class="sub">${esc(f.nombre)}</div>
+    <div class="aviso2" style="margin-top:10px">Los meses que cargues acá se ven en su S-21 y en sus promedios, pero <b>no cuentan</b> en los totales de la congregación ni en el Informe a Sucursal.</div>
+    <label>Congregación de origen</label><input id="hO" class="mayus" placeholder="Ej.: Congregación Norte (Santa Rosa)">
+    <div class="g2N"><div><label>Archivo (PDF del S-21 o CSV) <span class="sub">— opcional</span></label><input type="file" id="hA" accept=".pdf,.csv,.txt,application/pdf,text/csv"></div>
+      <div><label>O armar los meses a mano</label><div class="mesNav"><select id="hD">${opMeses(-36)}</select><select id="hH">${opMeses(-1)}</select><button class="btn s" id="hMan">Armar</button></div></div></div>
+    <div id="hEst" class="sub" style="margin:8px 0"></div><div id="hGrid"></div>
+    <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn p" id="hOk" disabled>💾 Guardar meses</button></div>`);
+  $('#capa .modal').classList.add('ancha');
+  $('#capa [data-x].btn').onclick=cerrar;
+  $('#hD').value=numPer(perNum(mesAct())-12);$('#hH').value=numPer(perNum(mesAct())-1);
+  $('#hMan').onclick=()=>{const ps=periodosEntre($('#hD').value,$('#hH').value);HI.filas=ps.map(p=>({inc:true,periodo:p,servicio:'Publicador',horas:'Sí',estudios:'',observac:''}));estH('Completá o corregí los meses. Con “Sí a todos” marcás que informó todos los meses.');grillaH()};
+  $('#hA').onchange=async e=>{const file=e.target.files[0];if(!file)return;HI.archivo=file;estH('Leyendo '+file.name+'…');
+    try{const filas=/\.pdf$/i.test(file.name)||file.type==='application/pdf'?await leerPdfS21(file):leerCsvHist(await file.text());
+      HI.filas=filas;estH(filas.length?`Se leyeron ${filas.length} meses de <b>${esc(file.name)}</b>. <b>Revisalos antes de guardar</b>: la lectura automática puede equivocarse.`:`No se pudieron leer meses de ${esc(file.name)} (puede ser una foto o un escaneo). El archivo igual queda guardado como respaldo: armá los meses a mano.`);grillaH()}
+    catch(err){estH('No se pudo leer el archivo: '+esc(err.message)+'. Podés armar los meses a mano; el archivo queda como respaldo.')}};
+  $('#hOk').onclick=guardarHist;
+}
+function opMeses(desde){const n=perNum(mesAct());let op='';for(let k=n;k>=n-72;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}return op}
+function estH(t){$('#hEst').innerHTML=t}
+function grillaH(){
+  const F=HI.filas;$('#hOk').disabled=!F.length;
+  if(!F.length){$('#hGrid').innerHTML='';return}
+  $('#hGrid').innerHTML=`<div class="filaG" style="margin-bottom:8px"><button class="btn s" id="hSi">✅ Sí a todos</button><label>Servicio para todos <select id="hST"><option value="">—</option>${SERV_H.map(s=>`<option>${s}</option>`).join('')}</select></label></div>
+    <div class="tw tMw"><table class="tM"><thead><tr><th></th><th>Período</th><th>Servicio</th><th>Participó / Horas</th><th>Cursos</th><th>Notas</th></tr></thead><tbody>
+    ${F.map((m,k)=>`<tr class="${m.inc?'':'hOff'}"><td><input type="checkbox" data-k="${k}" data-c="inc" ${m.inc?'checked':''}></td><td><input data-k="${k}" data-c="periodo" value="${esc(m.periodo)}" style="width:90px"></td>
+      <td><select data-k="${k}" data-c="servicio">${SERV_H.map(s=>`<option ${s===m.servicio?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td><input data-k="${k}" data-c="horas" value="${esc(m.horas)}" style="width:80px" placeholder="Sí / No / horas"></td><td><input data-k="${k}" data-c="estudios" value="${esc(m.estudios)}" style="width:60px" inputmode="numeric"></td>
+      <td><input data-k="${k}" data-c="observac" value="${esc(m.observac)}"></td></tr>`).join('')}</tbody></table></div><div class="sub">${F.filter(m=>m.inc).length} meses marcados para guardar. Destildá los que no correspondan.</div>`;
+  $('#hGrid').querySelectorAll('[data-c]').forEach(el=>el.onchange=()=>{const m=F[+el.dataset.k];m[el.dataset.c]=el.type==='checkbox'?el.checked:el.value.trim();if(el.dataset.c==='inc')grillaH()});
+  $('#hSi').onclick=()=>{F.forEach(m=>{if(m.inc&&!/^\d/.test(m.horas))m.horas='Sí'});grillaH()};
+  $('#hST').onchange=e=>{if(!e.target.value)return;F.forEach(m=>{if(m.inc)m.servicio=e.target.value});grillaH()};
+}
+async function guardarHist(){
+  const org=$('#hO').value.trim(),F=HI.filas.filter(m=>m.inc);
+  if(!org)return toast('Escribí la congregación de origen');if(!F.length)return toast('No hay meses marcados');
+  const mal=F.find(m=>!/^\d{2}-\d{4}$/.test(m.periodo));if(mal)return toast('Período inválido: '+mal.periodo+' (usá MM-AAAA)');
+  const btn=$('#hOk');btn.disabled=true;btn.textContent='Guardando…';
+  let ruta='',nom='';
+  try{
+    if(HI.archivo){nom=HI.archivo.name;ruta='historial/'+sinAc(HI.f.nombre).replace(/[^a-z0-9]+/g,'_')+'/'+Date.now()+'_'+sinAc(nom).replace(/[^a-z0-9.]+/g,'_');
+      const {error}=await sb.storage.from('gestion').upload(ruta,HI.archivo,{contentType:HI.archivo.type||undefined});if(error)throw new Error('No se pudo subir el archivo: '+error.message)}
+    const send=(pisar)=>sb.rpc('gest_importar_historial',{p_nombre:HI.f.nombre,p_origen:org,p_meses:F.map(({periodo,servicio,horas,estudios,observac})=>({periodo,servicio,horas,estudios,observac})),p_pisar:pisar,p_ruta:ruta,p_archivo:nom});
+    let {data,error}=await send(false);if(error)throw error;
+    if(data.omitidos&&data.omitidos.length&&confirm(`Estos meses ya están cargados en esta congregación y no se tocaron:\n${data.omitidos.join(', ')}\n\n¿Querés reemplazarlos por los de ${org}?`)){
+      const r=await send(true);if(r.error)throw r.error;data=r.data}
+    cerrar();toast(`Se guardaron ${(data.cargados||[]).length} meses de ${org}`);FICHAS.delete(HI.f.nombre);G=null;verFicha(HI.i);
+  }catch(e){btn.disabled=false;btn.textContent='💾 Guardar meses';toast('Error: '+e.message)}
+}
+
+// ---------- CSV ----------
+function partirCsv(txt){
+  const lineas=txt.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());if(!lineas.length)return[];
+  const sep=[';','\t',','].map(s=>[s,(lineas[0].match(new RegExp(s==='\t'?'\t':'\\'+s,'g'))||[]).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  return lineas.map(l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'&&l[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"')q=true;else if(c===sep){out.push(cur.trim());cur=''}else cur+=c}out.push(cur.trim());return out});
+}
+function leerCsvHist(txt){
+  const R=partirCsv(txt);if(R.length<2)return[];const h=R[0].map(sinAc);
+  const col=(...k)=>h.findIndex(x=>k.some(y=>x.includes(y)));
+  const cPer=col('periodo','mes'),cAnio=col('ano','año','anio'),cPart=col('particip','informo','informó'),cHor=col('hora'),cCur=col('curso','estudio'),cServ=col('servicio','precursor','tipo'),cNot=col('nota','observ','coment');
+  let asY=0;const m0=sinAc(txt).match(/ano de servicio\D{0,5}(\d{4})/);if(m0)asY=+m0[1];
+  const out=[];
+  R.slice(1).forEach(r=>{
+    const v=i=>i>=0?(r[i]||'').trim():'';let per='';const p=v(cPer);
+    let m=p.match(/^(\d{1,2})[-\/](\d{4})$/);if(m)per=m[1].padStart(2,'0')+'-'+m[2];
+    if(!per&&(m=p.match(/^(\d{4})[-\/](\d{1,2})/)))per=m[2].padStart(2,'0')+'-'+m[1];
+    if(!per){const mes=mesDe(p);const y=+(v(cAnio).match(/\d{4}/)||(p.match(/\d{4}/))||[0])[0];if(mes&&y)per=String(mes).padStart(2,'0')+'-'+y;else if(mes&&asY)per=perAS(mes,asY)}
+    if(!per)return;
+    const hor=v(cHor),part=sinAc(v(cPart)),serv=sinAc(v(cServ));
+    let servicio=/regular/.test(serv)?'P. Regular':/aux/.test(serv)?(num(hor)>=30?'P. Auxiliar 30':'P. Auxiliar 15'):'Publicador';
+    const si=/^(si|s|x|true|1|yes|✓|✔)$/.test(part);
+    const horas=servicio==='Publicador'?(si||num(hor)>0?'Sí':(part||hor?'No':'')):hor;
+    out.push({inc:!!(horas||v(cCur)||v(cNot)),periodo:per,servicio,horas,estudios:v(cCur),observac:v(cNot)});
+  });
+  return out.sort((a,b)=>perNum(a.periodo)-perNum(b.periodo));
+}
+
+// ---------- PDF del S-21 (texto y campos del formulario) ----------
+async function cargarPdfJs(){
+  if(window.pdfjsLib)return window.pdfjsLib;
+  await new Promise((ok,mal)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=()=>mal(new Error('no se pudo cargar el lector de PDF'));document.head.appendChild(s)});
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return pdfjsLib;
+}
+async function leerPdfS21(file){
+  const lib=await cargarPdfJs();const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;const lineas=[];
+  for(let n=1;n<=pdf.numPages;n++){
+    const pg=await pdf.getPage(n),items=[];
+    (await pg.getTextContent()).items.forEach(t=>{if(t.str&&t.str.trim())items.push({x:t.transform[4],y:t.transform[5],t:t.str.trim()})});
+    (await pg.getAnnotations()).forEach(a=>{if(a.subtype!=='Widget'||!a.rect)return;let t='';
+      if(a.checkBox||a.radioButton)t=(a.fieldValue&&a.fieldValue!=='Off'&&a.fieldValue!==false)?'✓':'';else if(a.fieldValue!=null)t=String(a.fieldValue).trim();
+      if(t)items.push({x:a.rect[0],y:(a.rect[1]+a.rect[3])/2,t})});
+    items.sort((a,b)=>b.y-a.y||a.x-b.x);
+    let fila=[],yF=null;const cerrarF=()=>{if(fila.length)lineas.push(fila.sort((a,b)=>a.x-b.x).map(i=>i.t));fila=[]};
+    items.forEach(i=>{if(yF!==null&&Math.abs(i.y-yF)>4)cerrarF();if(!fila.length)yF=i.y;fila.push(i)});cerrarF();
+  }
+  return interpretarS21(lineas);
+}
+function interpretarS21(lineas){
+  let asY=0,regular=false,regPend=false;const out=[];
+  lineas.forEach(L=>{
+    const s=sinAc(L.join(' '));
+    const y=s.match(/ano de servicio\D{0,8}(\d{4})/);if(/precursor regular/.test(s)&&L.includes('✓'))regPend=true;
+    if(y){asY=+y[1];regular=regPend;regPend=false;return}
+    const mes=mesDe(L[0]||'');if(!mes||!asY)return;
+    const resto=L.slice(1),checks=resto.filter(t=>t==='✓'||/^[x☒✔]$/i.test(t)).length;
+    const nums=resto.filter(t=>/^\d+([.,]\d+)?$/.test(t)).map(t=>t.replace(',','.'));
+    const notas=resto.filter(t=>t!=='✓'&&!/^[x☒✔]$/i.test(t)&&!/^\d+([.,]\d+)?$/.test(t)).join(' ');
+    let estudios='',hrs='';if(nums.length>=2){estudios=nums[0];hrs=nums[1]}else if(nums.length===1){if(regular||checks>=2)hrs=nums[0];else estudios=nums[0]}
+    const aux=!regular&&checks>=2,part=checks>0||nums.length>0;
+    const servicio=regular?'P. Regular':aux?(num(hrs)>=30?'P. Auxiliar 30':'P. Auxiliar 15'):'Publicador';
+    out.push({inc:part||!!notas,periodo:perAS(mes,asY),servicio,horas:servicio==='Publicador'?(part?'Sí':''):hrs,estudios,observac:notas});
+  });
+  const vistos=new Set();return out.filter(m=>!vistos.has(m.periodo)&&vistos.add(m.periodo)).sort((a,b)=>perNum(a.periodo)-perNum(b.periodo));
 }
 
 iniciar();
