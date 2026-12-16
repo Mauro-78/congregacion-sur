@@ -148,6 +148,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .anG{display:grid;grid-template-columns:1fr 1fr;gap:10px}.anC{padding:12px 14px;margin-bottom:10px}.anH{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.anN{font-size:28px;font-weight:800}
 .anL{margin:8px 0 0;padding-left:18px;font-size:14px;columns:2;column-gap:24px}.anScroll{max-height:320px;overflow:auto}
 .fS21{padding:12px 14px;margin-bottom:12px;break-inside:avoid}.fCab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.fCab b{font-size:16px}.fDat{margin:4px 0 8px}
+.chkG{flex-direction:row!important;align-items:center;gap:6px!important;font-size:14px!important;white-space:nowrap;padding-bottom:10px}.chkG input{width:auto;margin:0}.resPR{margin-top:10px}
 .tImp{font-weight:800;font-size:16px;margin:0 0 10px}.soloPrint{display:none}
 @media(max-width:760px){.sTop,.sGrid,.anG{grid-template-columns:1fr}.anL{columns:1}.tabsG button{flex:0 0 auto}}
 @media print{.noPrint,.tabsG{display:none!important}.soloPrint{display:block}.anScroll{max-height:none}.card{box-shadow:none}}
@@ -549,7 +550,7 @@ async function vAnalisis(){
 }
 
 // ---------- S-21 de varios publicadores ----------
-let S21C={filtro:'activos',grupo:'',desde:'',hasta:''};
+let S21C={filtro:'activos',grupo:'',desde:'',hasta:'',prom:LS('s21prom')!=='0'};
 function listarG(filtro,grupo,mes,desde,hasta){
   const esAuxF=filtro.includes('auxiliar');const rango=esAuxF&&desde&&hasta?new Set(periodosEntre(desde,hasta)):null;
   return G.pubs.filter(p=>{if(grupo&&p.g!==grupo)return false;const hist=G.H[p.n.toUpperCase()]||[],m=hist.find(h=>h.p===mes);
@@ -566,8 +567,9 @@ async function vS21(){
   const n=perNum(mesAct());let op='';for(let k=n;k>=n-48;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><label>Filtro <select id="tF">${FILTROS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
     <label>Grupo <select id="tG"><option value="">Todos</option>${[1,2,3,4,5,6,7].map(g=>`<option value="${g}">Grupo ${g}</option>`).join('')}</select></label>
-    <label>Desde <select id="tD">${op}</select></label><label>Hasta <select id="tH">${op}</select></label><span class="sp"></span><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div></div><div id="tRes"><div class="vacio">Cargando…</div></div>`;
+    <label>Desde <select id="tD">${op}</select></label><label>Hasta <select id="tH">${op}</select></label><label class="chkG"><input type="checkbox" id="tP" ${S21C.prom?'checked':''}> Promedios de P. Regular</label><span class="sp"></span><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div></div><div id="tRes"><div class="vacio">Cargando…</div></div>`;
   $('#tF').value=S21C.filtro;$('#tG').value=S21C.grupo;$('#tD').value=S21C.desde;$('#tH').value=S21C.hasta;
+  $('#tP').onchange=e=>{S21C.prom=e.target.checked;LS('s21prom',S21C.prom?'1':'0');vS21()};
   ['tF','tG','tD','tH'].forEach((id,i)=>$('#'+id).onchange=e=>{S21C[['filtro','grupo','desde','hasta'][i]]=e.target.value;vS21()});
   try{await datos()}catch(e){$('#tRes').innerHTML=`<div class="vacio">Error: ${esc(e.message)}</div>`;return}
   const per=new Set(periodosEntre(S21C.desde,S21C.hasta)),ps=listarG(S21C.filtro,S21C.grupo,S21C.hasta,S21C.desde,S21C.hasta);
@@ -578,7 +580,16 @@ async function vS21(){
       <div class="sub fDat">Nac.: ${esc(p.nac||'—')} · Bautismo: ${esc(p.bau||'—')} · Cel.: ${esc(p.cel||'—')}${p.tel?' · Tel.: '+esc(p.tel):''}</div>
       <div class="tw"><table class="tM"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${ms.map(m=>`<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
-      ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div></div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
+      ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div>${S21C.prom?promPR(ms):''}</div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
+}
+
+// Resumen de promedios como P. Regular, por año de servicio (sep–ago), dentro del rango elegido
+function promPR(ms){
+  const porA={};ms.forEach(m=>{if(!/(^|[^a-z])regular/i.test(m.s))return;const y=m.k%100>=9?Math.floor(m.k/100)+1:Math.floor(m.k/100);
+    const a=(porA[y]=porA[y]||{h:0,o:0,n:0});a.h+=num(m.h);a.o+=num(m.ho);a.n++});
+  const ys=Object.keys(porA).sort();if(!ys.length)return '';
+  return `<div class="resPR"><div class="sub"><b>Promedios como P. Regular</b> (meses del rango elegido)</div><div class="tw"><table class="tM"><thead><tr><th>Año de servicio</th><th>Meses</th><th>Horas</th><th>H otros</th><th>Total</th><th>Promedio mensual</th></tr></thead><tbody>
+    ${ys.map(y=>{const a=porA[y];return `<tr><td>${y} <span class="sub">(sep ${String(y-1).slice(2)} – ago ${String(y).slice(2)})</span></td><td>${a.n}</td><td>${fmt1(a.h)}</td><td class="hot">${fmt1(a.o)}</td><td><b>${fmt1(a.h+a.o)}</b></td><td><b>${fmt1((a.h+a.o)/a.n)}</b> <span class="sub">(${fmt1(a.h/a.n)} + ${fmt1(a.o/a.n)})</span></td></tr>`}).join('')}</tbody></table></div></div>`;
 }
 
 iniciar();
