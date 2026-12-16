@@ -153,6 +153,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .tE td{padding:3px 4px}.tE select,.tE input{font-size:14px;padding:5px 6px;width:100%;min-width:60px}.tE .eN{width:62px;min-width:52px}.tE td:nth-child(2){min-width:130px}.tE td:nth-child(6){min-width:150px}
 .tE td.per,.tE th:first-child{position:sticky;left:0;z-index:2;background:var(--card2)}.tE tr.fReg td.per{background:#e8f5e9}.tE tr.fAux td.per{background:#fff8e1}
 .eAcc{position:sticky;bottom:-20px;background:var(--modal);padding:10px 0 4px;margin-bottom:-4px;align-items:center}.eAcc .sp{flex:1}
+.btn.p{color:#fff}.btn .ic{flex:none}.btn.ghost{background:transparent;border-color:var(--linea);font-weight:600}.btn.ghost:hover{background:var(--card2);filter:none}.eAcc .btn{padding:7px 14px;font-size:13.5px;border-radius:8px}.fTopB{display:flex;gap:6px;flex-wrap:wrap}
 #arriba{position:fixed;right:16px;bottom:18px;width:48px;height:48px;border-radius:50%;border:0;background:var(--azul);color:#fff;font-size:24px;font-weight:800;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s}#arriba.ver{opacity:.92;pointer-events:auto}
 .g2N{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.coin{margin:6px 0 0;padding-left:18px}.coin li{margin:4px 0}.coin .btn{margin-left:6px}
 .formA{margin-top:12px;padding-top:10px;border-top:1px solid var(--linea)}.nAs{width:90px}.totA{font-size:22px;padding:6px 0}.tA td{padding:7px 10px}.famT{font-weight:800;margin-top:12px}
@@ -287,6 +288,7 @@ async function iniciar(){
 const FILTROS=[['todos','Todos'],['activos','Activos'],['publicador','Publicadores'],['p. regular','P. Regulares'],['p. auxiliar 15','P. Auxiliares 15'],['p. auxiliar 30','P. Auxiliares 30'],['p. auxiliar 15 o 30','P. Auxiliar 15 o 30'],['irregular','Irregulares'],['mudados','Mudados'],['inactivos','Inactivos'],['fallecidos','Fallecidos'],['sacados','Sacados'],['sin_informe','Sin informe del mes']];
 const MES_N=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem('gest2_'+k);localStorage.setItem('gest2_'+k,v)}catch(e){}};
+const IC_OK='<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',IC_IZQ='<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',IC_DER='<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
 const mesAct=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()};
 const perNum=p=>{const m=String(p||'').match(/^(\d{2})-(\d{4})$/);return m?(+m[2])*12+(+m[1]):0};
 const numPer=n=>String((n-1)%12+1).padStart(2,'0')+'-'+Math.floor((n-1)/12);
@@ -389,10 +391,10 @@ async function verFicha(i){
   const kv=(l,v,extra)=>`<div class="kv"><span>${l}</span><b>${esc(v||'—')}${extra?` <small>(${extra})</small>`:''}</b></div>`;
   const reg=(f.meses||[]).filter(m=>String(m.servicio).toLowerCase()==='p. regular');
   $('#ficha').innerHTML=`<div class="fNav"><button class="btn s" data-n="-1" ${i?'':'disabled'}>◄</button><span class="sub">${i+1} de ${VISTA.length}</span><button class="btn s" data-n="1" ${i<VISTA.length-1?'':'disabled'}>►</button></div>
-    <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div>
+    <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><div class="fTopB">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button>':''}<button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div></div>
     <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
-    <div class="fAcc">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button><button class="btn s p" id="bEdit">✏️ Cargar / corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button><button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button>${ADMIN?'<button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
+    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button><button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button>${ADMIN?'<button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div><div id="fArch"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${m.origen?`<span class="oriC">🔁 ${esc(m.origen)}</span> `:''}${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
@@ -635,11 +637,11 @@ function filaEdit(m,i){return `<tr class="${claseServ(m.servicio)}" data-r="${i}
   <td><input class="eN" data-i="${i}" data-c="grupo" inputmode="numeric" value="${esc(m.grupo||'')}"></td></tr>`}
 function editarMeses(f,i){
   EDIT={f,i,meses:(f.meses||[]).map(m=>({...m})),orig:JSON.stringify(f.meses||[])};
-  $('#ficha').innerHTML=`<div class="fNav"><b>Cargar / corregir meses</b></div><h2 class="fNom">${esc(f.nombre)}</h2>
+  $('#ficha').innerHTML=`<div class="fNav"><b>Cargar / Corregir meses</b></div><h2 class="fNom">${esc(f.nombre)}</h2>
     <div class="sub">Tocá el mes que querés cargar. Para Publicadores, en Horas elegí Sí o No; para precursores, escribí las horas. Si marca "No", ese mes pasa a Irregular.</div>
     <div id="eAviso"></div>
     <div class="tw tMw"><table class="tM tE"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>${EDIT.meses.map(filaEdit).join('')}</tbody></table></div>
-    <div class="fAcc eAcc"><button class="btn" id="eCan">Cancelar</button><span class="sp"></span>${i>0?'<button class="btn" id="eAnt">◄ Guardar y anterior</button>':''}<button class="btn p" id="eOk">💾 Guardar</button>${VISTA[i+1]?'<button class="btn p" id="eSig">💾 Guardar y siguiente ►</button>':''}</div>`;
+    <div class="fAcc eAcc"><button class="btn s ghost" id="eCan">Cancelar</button><span class="sp"></span>${i>0?`<button class="btn s ghost" id="eAnt">${IC_IZQ}Guardar y anterior</button>`:''}<button class="btn s p" id="eOk">${IC_OK}Guardar</button>${VISTA[i+1]?`<button class="btn s ghost" id="eSig">Guardar y siguiente${IC_DER}</button>`:''}</div>`;
   const tw=$('#ficha .tMw');tw.scrollTop=tw.scrollHeight;
   const tb=$('#ficha .tE tbody');
   tb.addEventListener('input',onEdit);tb.addEventListener('change',onEdit);
@@ -791,7 +793,7 @@ function formAsis(r,fecha){
     <div class="filaG"><label>Reunión <select id="aT"><option>Fin de semana</option><option>Entre semana</option></select></label></div>
     <div class="g3A"><div><label>Presencial</label><input id="aP" inputmode="numeric" value="${r?r.presencial??'':''}"></div><div><label>Zoom</label><input id="aV" inputmode="numeric" value="${r?r.video??'':''}"></div><div><label>Total</label><div id="aTot" class="totA">0</div></div></div>
     <label>Observaciones</label><input id="aO" value="${esc(r?r.obs||'':'')}">
-    <div class="fAcc">${r?'<button class="btn d" id="aDel">Borrar</button>':''}<span class="sp"></span><button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">💾 Guardar</button></div>`);
+    <div class="fAcc">${r?'<button class="btn d" id="aDel">Borrar</button>':''}<span class="sp"></span><button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">${IC_OK}Guardar</button></div>`);
   $('#capa [data-x].btn').onclick=cerrar;
   $('#aT').value=r?(r.tipo||tipoDia(f)):tipoDia(f);
   const tot=()=>$('#aTot').textContent=(parseInt($('#aP').value)||0)+(parseInt($('#aV').value)||0);tot();
@@ -813,8 +815,8 @@ function editarDatos(f,i){
       <div><label>Fecha de nacimiento</label><input type="date" id="dNac" value="${isoDe(f.nacimiento)}"></div><div><label>Fecha de bautismo</label><input type="date" id="dBau" value="${isoDe(f.bautismo)}"></div></div>
     <label>Dirección</label><input id="dDir" class="mayus" value="${esc(f.direccion||'')}">
     <label>Responsabilidad</label><select id="dR"><option value="">—</option>${['Anciano','S. Ministerial'].map(r=>`<option ${r===String(f.responsabilidad).replace('S.Ministerial','S. Ministerial')?'selected':''}>${r}</option>`).join('')}</select>
-    <div class="sub" style="margin-top:8px">El servicio, el grupo y la condición salen del último mes cargado: se cambian en "Cargar / corregir meses".</div>
-    <div class="fAcc"><button class="btn" id="dCan">Cancelar</button><span class="sp"></span><button class="btn p" id="dOk">💾 Guardar</button></div>`;
+    <div class="sub" style="margin-top:8px">El servicio, el grupo y la condición salen del último mes cargado: se cambian en "Cargar / Corregir meses".</div>
+    <div class="fAcc"><button class="btn" id="dCan">Cancelar</button><span class="sp"></span><button class="btn p" id="dOk">${IC_OK}Guardar</button></div>`;
   document.querySelectorAll('#ficha input.mayus').forEach(x=>x.addEventListener('input',()=>{const p=x.selectionStart;x.value=x.value.toUpperCase();try{x.setSelectionRange(p,p)}catch(e){}}));
   $('#dCan').onclick=()=>verFicha(i);
   $('#dOk').onclick=async()=>{const nom=$('#dN').value.trim();if(!nom)return toast('Falta el nombre');
@@ -853,7 +855,7 @@ async function vGrupos(){
   $('#grV').onclick=()=>{VISTA_T=modoVista()==='tarjetas'?'tabla':'tarjetas';LS('vista',VISTA_T);vGrupos()};
   document.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>contactoGrupo(ps[+b.dataset.gc]));
   if($('#grF'))$('#grF').onclick=()=>{const op=sel=>'<option value="">—</option>'+GR.personas.filter(p=>p.grupo===GRsel&&!p.inactivo).map(p=>`<option ${p.nombre===sel?'selected':''}>${esc(p.nombre)}</option>`).join('');
-    $('#grFF').innerHTML=`<div class="filaG" style="margin-top:10px"><label>Superintendente <select id="gSG">${op(f.sg)}</select></label><label>Auxiliar <select id="gAG">${op(f.ag)}</select></label><button class="btn s p" id="gOk2">💾 Guardar</button></div>`;
+    $('#grFF').innerHTML=`<div class="filaG" style="margin-top:10px"><label>Superintendente <select id="gSG">${op(f.sg)}</select></label><label>Auxiliar <select id="gAG">${op(f.ag)}</select></label><button class="btn s p" id="gOk2">${IC_OK}Guardar</button></div>`;
     $('#gOk2').onclick=async()=>{const {error}=await sb.rpc('gest_guardar_funciones',{p_grupo:GRsel,p_sg:$('#gSG').value,p_ag:$('#gAG').value});if(error)return toast('Error: '+error.message);toast('Funciones guardadas');GR=null;vGrupos()}};
 }
 function contactoGrupo(p){
@@ -863,7 +865,7 @@ function contactoGrupo(p){
     <div class="g2N">${sn('dpa','DPA')}${sn('s290','S-290')}</div>
     <div class="famT">Familiar o amigo 1</div><div class="g2N">${c('familiar1','Nombre / parentesco','class="mayus"')}${c('telefono1','Teléfono')}</div>${c('direccion1','Dirección','class="mayus"')}
     <div class="famT">Familiar o amigo 2</div><div class="g2N">${c('familiar2','Nombre / parentesco','class="mayus"')}${c('telefono2','Teléfono')}</div>${c('direccion2','Dirección','class="mayus"')}
-    <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn p" id="cOk">💾 Guardar</button></div>`);
+    <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn p" id="cOk">${IC_OK}Guardar</button></div>`);
   $('#capa [data-x].btn').onclick=cerrar;
   $('#cOk').onclick=async()=>{const d={};['celular','telefono','direccion','correo','dpa','s290','familiar1','telefono1','direccion1','familiar2','telefono2','direccion2'].forEach(k=>d[k]=$('#c_'+k).value);
     const {error}=await sb.rpc('gest_guardar_contacto',{p_nombre:p.nombre,p:d});if(error)return toast('Error: '+error.message);cerrar();toast('Datos guardados');GR=null;FICHAS.delete(p.nombre);vGrupos()};
@@ -912,7 +914,7 @@ function formNovedad(n,tipo){
       <label>Texto que se muestra</label><input id="vT" value="${v('titulo')}"><div class="sub">Se arma solo con el nombre y las fechas; podés cambiarlo.</div>`
     :`<label>Fecha <span class="sub">(día o solo mes, como en la planilla: 03/11/2026 o 11/2026)</span></label><div class="filaG"><input id="nF" value="${v('fecha')}" placeholder="dd/mm/aaaa"><input type="date" id="nFd" title="Elegir del calendario" style="max-width:170px"></div>
       <div class="g2N">${COLS_NOV.map(([k,l])=>`<div><label>${l}</label><input id="n_${k}" value="${v(k)}"></div>`).join('')}</div>`}
-    <div class="fAcc">${n?'<button class="btn d" id="nDel">Borrar</button>':''}<span class="sp"></span><button class="btn" data-x>Cancelar</button><button class="btn p" id="nOk">💾 Guardar</button></div>`);
+    <div class="fAcc">${n?'<button class="btn d" id="nDel">Borrar</button>':''}<span class="sp"></span><button class="btn" data-x>Cancelar</button><button class="btn p" id="nOk">${IC_OK}Guardar</button></div>`);
   $('#capa [data-x].btn').onclick=cerrar;
   $('#capa .modal').classList.add('ancha');
   if(vis){const arma=()=>{const nom=$('#vN').value.trim(),d=$('#vD').value,h=$('#vH').value;if(!d)return;const a=new Date(d+'T12:00'),b=h?new Date(h+'T12:00'):null;
@@ -955,7 +957,7 @@ function traerHistorial(f,i){
     <div class="g2N"><div><label>Archivo (PDF del S-21 o CSV) <span class="sub">— opcional</span></label><input type="file" id="hA" accept=".pdf,.csv,.txt,application/pdf,text/csv"></div>
       <div><label>O armar los meses a mano</label><div class="mesNav"><select id="hD">${opMeses(-36)}</select><select id="hH">${opMeses(-1)}</select><button class="btn s" id="hMan">Armar</button></div></div></div>
     <div id="hEst" class="sub" style="margin:8px 0"></div><div id="hGrid"></div>
-    <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn p" id="hOk" disabled>💾 Guardar meses</button></div>`);
+    <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn p" id="hOk" disabled>${IC_OK}Guardar meses</button></div>`);
   $('#capa .modal').classList.add('ancha');
   $('#capa [data-x].btn').onclick=cerrar;
   $('#hD').value=numPer(perNum(mesAct())-12);$('#hH').value=numPer(perNum(mesAct())-1);
@@ -995,7 +997,7 @@ async function guardarHist(){
     if(data.omitidos&&data.omitidos.length&&confirm(`Estos meses ya están cargados en esta congregación y no se tocaron:\n${data.omitidos.join(', ')}\n\n¿Querés reemplazarlos por los de ${org}?`)){
       const r=await send(true);if(r.error)throw r.error;data=r.data}
     cerrar();toast(`Se guardaron ${(data.cargados||[]).length} meses de ${org}`);FICHAS.delete(HI.f.nombre);G=null;verFicha(HI.i);
-  }catch(e){btn.disabled=false;btn.textContent='💾 Guardar meses';toast('Error: '+e.message)}
+  }catch(e){btn.disabled=false;btn.innerHTML=IC_OK+'Guardar meses';toast('Error: '+e.message)}
 }
 
 // ---------- CSV ----------
