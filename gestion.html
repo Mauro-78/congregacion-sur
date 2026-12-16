@@ -153,6 +153,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .tE td{padding:3px 4px}.tE select,.tE input{font-size:14px;padding:5px 6px;width:100%;min-width:60px}.tE .eN{width:62px;min-width:52px}.tE td:nth-child(2){min-width:130px}.tE td:nth-child(6){min-width:150px}
 .tE td.per,.tE th:first-child{position:sticky;left:0;z-index:2;background:var(--card2)}.tE tr.fReg td.per{background:#e8f5e9}.tE tr.fAux td.per{background:#fff8e1}
 .eAcc{position:sticky;bottom:-20px;background:var(--modal);padding:10px 0 4px;margin-bottom:-4px;align-items:center}.eAcc .sp{flex:1}
+#stats{white-space:normal}.resM b{color:var(--txt)}@media(max-width:760px){#stats{flex-basis:100%}.resM{display:block;margin-top:2px}.resM .pt{display:none}}
 .btn.p{color:#fff}.btn .ic{flex:none}.btn.ghost{background:transparent;border-color:var(--linea);font-weight:600}.btn.ghost:hover{background:var(--card2);filter:none}.eAcc .btn{padding:7px 14px;font-size:13.5px;border-radius:8px}.fTopB{display:flex;gap:6px;flex-wrap:wrap}
 #arriba{position:fixed;right:16px;bottom:18px;width:48px;height:48px;border-radius:50%;border:0;background:var(--azul);color:#fff;font-size:24px;font-weight:800;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s}#arriba.ver{opacity:.92;pointer-events:auto}
 .g2N{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.coin{margin:6px 0 0;padding-left:18px}.coin li{margin:4px 0}.coin .btn{margin-left:6px}
@@ -297,14 +298,14 @@ const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isNaN(n)
 const fmt1=n=>String(Math.round(n*10)/10).replace('.',',');
 const claseServ=s=>{s=String(s||'').toLowerCase();return s==='p. regular'?'fReg':/auxiliar (15|30)/.test(s)?'fAux':''};
 let F={filtro:LS('filtro')||'activos',grupo:LS('grupo')||'',mes:mesAct(),q:''};
-let LISTA=[],GRUPOS=[],VISTA=[],FICHAS=new Map(),VISTA_T=LS('vista')||'';
+let RES=null,LISTA=[],GRUPOS=[],VISTA=[],FICHAS=new Map(),VISTA_T=LS('vista')||'';
 
 async function cargar(){
   if(PUEDE===null){const r=await sb.rpc('gest_permisos');const d=(!r.error&&r.data)||{};PUEDE=!!d.cargar;ADMIN=!!d.admin;EXTRA=!!d.extra}
   $('#res')&&($('#res').innerHTML='<div class="vacio">Cargando…</div>');
   const {data,error}=await sb.rpc('gest_listado',{p_filtro:F.filtro,p_grupo:F.grupo,p_mes:F.mes});
   if(error){toast('Error: '+error.message);LISTA=[];return}
-  LISTA=data.data||[];GRUPOS=data.grupos||[];FICHAS.clear();
+  LISTA=data.data||[];GRUPOS=data.grupos||[];RES=data.resumen||null;FICHAS.clear();
 }
 let TAB=LS('tab')||'lista';
 const TABS=[['lista','👥 Publicadores'],['asis','🗓️ Asistencia'],['grupos','👪 Grupos'],['novedades','📌 Novedades'],['sucursal','📋 Informe a Sucursal'],['analisis','📈 Análisis'],['s21','📄 S-21']];
@@ -351,7 +352,7 @@ async function recargar(){await cargar();pintarPub()}
 const modoVista=()=>VISTA_T||(innerWidth<760?'tarjetas':'tabla');
 function pintarLista(){
   const q=norm(F.q);VISTA=q?LISTA.filter(p=>norm(p.nombre).includes(q)):LISTA;
-  $('#stats').textContent=`${VISTA.length} publicador${VISTA.length!==1?'es':''}`+(F.filtro==='sin_informe'?' sin informe de '+perTxt(F.mes):'');
+  $('#stats').innerHTML=esc(`${VISTA.length} publicador${VISTA.length!==1?'es':''}`+(F.filtro==='sin_informe'?' sin informe de '+perTxt(F.mes):''))+(RES?`<span class="resM" title="Informes de ${esc(perTxt(F.mes))}${F.grupo?' · Grupo '+esc(F.grupo):''}"><span class="pt"> · </span>${esc(perTxt(F.mes))}: <b>${RES.informaron}</b> informaron · <b>${RES.aux}</b> P. Auxiliares · <b>${RES.reg}</b> P. Regulares</span>`:'');
   $('#bVista').textContent=modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas';
   if(!VISTA.length){$('#res').innerHTML='<div class="vacio">No hay publicadores con esos filtros.</div>';return}
   const badge=c=>`<span class="badge ${String(c).toLowerCase()==='activo'?'act':'ina'}">${esc(c||'Inactivo')}</span>`;
