@@ -153,7 +153,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .tE td{padding:3px 4px}.tE select,.tE input{font-size:14px;padding:5px 6px;width:100%;min-width:60px}.tE .eN{width:62px;min-width:52px}.tE td:nth-child(2){min-width:130px}.tE td:nth-child(6){min-width:150px}
 .tE td.per,.tE th:first-child{position:sticky;left:0;z-index:2;background:var(--card2)}.tE tr.fReg td.per{background:#e8f5e9}.tE tr.fAux td.per{background:#fff8e1}
 .eAcc{position:sticky;bottom:-20px;background:var(--modal);padding:10px 0 4px;margin-bottom:-4px;align-items:center}.eAcc .sp{flex:1}
-#stats{white-space:normal}.resM b{color:var(--txt)}@media(max-width:760px){#stats{flex-basis:100%}.resM{display:block;margin-top:2px}.resM .pt{display:none}}
+.statsF{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:14px;color:var(--sub);border-top:1px solid var(--linea);padding-top:8px;margin-top:2px}.statsF b{color:var(--txt)}@media(max-width:760px){.statsF .stM{flex-basis:100%}.statsF .pt{display:none}}
 .btn.p{color:#fff}.btn .ic{flex:none}.btn.ghost{background:transparent;border-color:var(--linea);font-weight:600}.btn.ghost:hover{background:var(--card2);filter:none}.eAcc .btn{padding:7px 14px;font-size:13.5px;border-radius:8px}.fTopB{display:flex;gap:6px;flex-wrap:wrap}
 #arriba{position:fixed;right:16px;bottom:18px;width:48px;height:48px;border-radius:50%;border:0;background:var(--azul);color:#fff;font-size:24px;font-weight:800;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s}#arriba.ver{opacity:.92;pointer-events:auto}
 .g2N{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.coin{margin:6px 0 0;padding-left:18px}.coin li{margin:4px 0}.coin .btn{margin-left:6px}
@@ -329,8 +329,9 @@ function pintarPub(){
         <div><label>Mes</label><div class="mesNav"><button class="btn s" data-m="-1" aria-label="Mes anterior">◄</button><select id="fMes"></select><button class="btn s" data-m="1" aria-label="Mes siguiente">►</button></div></div>
         <div><label for="fGru">Grupo</label><select id="fGru"></select></div>
         <div class="fBus"><label for="fQ">Buscar nombre</label><input id="fQ" placeholder="Escribí un nombre…" autocomplete="off"></div>
+        <div id="stats" class="statsF"></div>
       </div>
-      <div class="barra"><span id="stats" class="sub"></span><span class="sp"></span>
+      <div class="barra"><span class="sp"></span>
         <button class="btn s p" id="bNuevo" style="display:none">👤 Nuevo publicador</button><button class="btn s p" id="bMesG" style="display:none">📅 Mes a un grupo</button><button class="btn s" id="bVista"></button><button class="btn s" id="bCsv">⬇️ CSV</button><button class="btn s" id="bImp">🖨️ Imprimir</button></div>
       <div id="res"></div>`;
     $('#fFil').onchange=e=>{F.filtro=e.target.value;LS('filtro',F.filtro);recargar()};
@@ -352,7 +353,8 @@ async function recargar(){await cargar();pintarPub()}
 const modoVista=()=>VISTA_T||(innerWidth<760?'tarjetas':'tabla');
 function pintarLista(){
   const q=norm(F.q);VISTA=q?LISTA.filter(p=>norm(p.nombre).includes(q)):LISTA;
-  $('#stats').innerHTML=esc(`${VISTA.length} publicador${VISTA.length!==1?'es':''}`+(F.filtro==='sin_informe'?' sin informe de '+perTxt(F.mes):''))+(RES?`<span class="resM" title="Informes de ${esc(perTxt(F.mes))}${F.grupo?' · Grupo '+esc(F.grupo):''}"><span class="pt"> · </span>${esc(perTxt(F.mes))}: <b>${RES.informaron}</b> publicadores informaron · <b>${RES.aux}</b> P. Auxiliares · <b>${RES.reg}</b> P. Regulares</span>`:'');
+  const nomF={activos:'P. Activos',todos:'personas en total',publicador:'Publicadores','p. regular':'P. Regulares',sin_informe:'activos sin informe de '+perTxt(F.mes)}[F.filtro]||(FILTROS.find(x=>x[0]===F.filtro)||[,''])[1];
+  $('#stats').innerHTML=`<span class="stN"><b>${VISTA.length}</b> ${esc(nomF)}${F.q?' (búsqueda)':''}</span>`+(RES?`<span class="stM"><span class="pt">— </span>${esc(perTxt(F.mes))}${F.grupo?' · Grupo '+esc(F.grupo):''}: <b>${RES.informaron}</b> P. informaron + <b>${RES.aux}</b> P. Aux. + <b>${RES.reg}</b> P. Reg. = <b>${RES.informaron+RES.aux+RES.reg}</b> informes</span>`:'');
   $('#bVista').textContent=modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas';
   if(!VISTA.length){$('#res').innerHTML='<div class="vacio">No hay publicadores con esos filtros.</div>';return}
   const badge=c=>`<span class="badge ${String(c).toLowerCase()==='activo'?'act':'ina'}">${esc(c||'Inactivo')}</span>`;
