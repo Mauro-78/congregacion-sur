@@ -1278,6 +1278,11 @@ function cercanos(t,n=3){
 
 // ---- Encargados por grupo (Ajustes) ----
 let ENC=[],ENC_OK=false,YO_ID=null;
+// Superintendente y auxiliar de grupo: vienen de Gestión (acá solo se muestran)
+async function cargarFuncGest(){try{const {data,error}=await sb.rpc('grupos_funciones');if(error||!Array.isArray(data))return;let cambio=false;
+  data.forEach(f=>{const g=D.grupos.find(x=>x.id==='g'+f.grupo);if(!g)return;const sg=String(f.sg||'').toUpperCase(),ag=String(f.ag||'').toUpperCase();g.roles=g.roles||{};
+    if(g.roles.supGrupo!==sg||g.roles.auxGrupo!==ag){g.roles.supGrupo=sg;g.roles.auxGrupo=ag;cambio=true}});
+  window.FUNC_GEST=true;if(cambio&&CTX.puede)save();if(tab==='grupos')vGrupos()}catch(e){}}
 async function cargarEnc(){try{if(!YO_ID){const {data:u}=await sb.auth.getUser();YO_ID=u&&u.user?u.user.id:null}const {data,error}=await sb.from('encargados_grupo').select('app,grupo,user_id');if(!error){ENC=data||[];ENC_OK=true}}catch(e){}}
 const yoId=()=>YO_ID;
 function gruposSalidaPermitidos(){ // null = todos
@@ -1602,7 +1607,7 @@ function vGrupos(){
   <datalist id="dlr">${nombres.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   ${D.grupos.map(g=>{const n=D.territorios.filter(t=>t.grupo===g.id).length,r=g.roles||{},cong=g.id==='cong';return `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0">
    <div class="row"><input type="color" data-k="color" data-g="${esc(g.id)}" value="${esc(g.color)}" style="width:44px;padding:2px"><input data-k="nombre" data-g="${esc(g.id)}" value="${esc(g.nombre)}" style="flex:1;width:auto"><span class="chip">${n} terr.</span></div>
-   <div class="rol">${ROLES.filter(([k])=>!cong||k==='encTerr'||k==='auxTerr').map(([k,l])=>`<div><label>${l}</label><input class="mayus" list="dlr" data-rol="${k}" data-g="${esc(g.id)}" value="${esc(r[k]||'')}" placeholder="Sin asignar"></div>`).join('')}</div>
+   <div class="rol">${ROLES.filter(([k])=>!cong||k==='encTerr'||k==='auxTerr').map(([k,l])=>`<div><label>${l}</label><input class="mayus" list="dlr" data-rol="${k}" data-g="${esc(g.id)}" value="${esc(r[k]||'')}" placeholder="Sin asignar" ${k==='supGrupo'||k==='auxGrupo'?'readonly title="Se cambia en Gestión → Grupos" style="background:var(--card2,#eee)"':''}></div>`).join('')}</div>${cong?'':'<p class="sub" style="margin:4px 0 0">Superintendente y auxiliar de grupo vienen de Gestión: para cambiarlos, entrá a Gestión → Grupos → ⭐ Asignar funciones.</p>'}
    ${cong?'':`<button class="btn d s" data-del="${esc(g.id)}" style="margin-top:8px">Eliminar grupo</button>`}</div>`}).join('')}
   <button class="btn p" id="addG">+ Agregar grupo</button>
   <h2 style="margin-top:22px">Publicadores (${(D.publicadores||[]).filter(p=>!p.salon).length})</h2>
@@ -1611,7 +1616,7 @@ function vGrupos(){
   <ul class="list publist" id="pubL"></ul>
   <button class="btn p" id="addP">+ Agregar publicador</button>`;
   document.querySelectorAll('[data-k]').forEach(i=>i.onchange=()=>{grupo(i.dataset.g)[i.dataset.k]=i.value;save();dibujar();vistaSel()});
-  document.querySelectorAll('[data-rol]').forEach(i=>i.onchange=()=>{const g=grupo(i.dataset.g);g.roles={...(g.roles||{}),[i.dataset.rol]:nombre(i.value)};i.value=g.roles[i.dataset.rol];save()});
+  document.querySelectorAll('[data-rol]:not([readonly])').forEach(i=>i.onchange=()=>{const g=grupo(i.dataset.g);g.roles={...(g.roles||{}),[i.dataset.rol]:nombre(i.value)};i.value=g.roles[i.dataset.rol];save()});
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>eliminarGrupo(grupo(b.dataset.del)));
   const listaPub=()=>{const q=sinAc($('#pubQ').value.toLowerCase()),gf=$('#pubG').value;
     const ps=(D.publicadores||[]).filter(p=>!p.salon).map(p=>({p,g:grupoDe(p)})).filter(x=>(!q||sinAc(x.p.nombre.toLowerCase()).includes(q))&&(!gf||x.g===gf)).sort((a,b)=>a.p.nombre.localeCompare(b.p.nombre,'es'));
@@ -1911,6 +1916,7 @@ function verManual(){
 
 if(CTX.puede)ponerAyuda();
 cargarEnc().then(()=>{if(tab==='salida')vSalida()});
+cargarFuncGest();
 if(!D0){if(CTX.yo.es_super)toast('Todavía no hay datos en el servidor: en Ajustes → "Cargar copia" subí la copia .json que descargaste de tu territorios.html',9000);else toast('Todavía no se cargaron los datos de territorios.',6000)}
 document.getElementById('cargaPortal').style.display='none';
 try{if(CTX.yo&&CTX.yo.nombre){D.config.usuario=CTX.yo.nombre;actualizarPend();mostrarPendientes(true)}}catch(e){}

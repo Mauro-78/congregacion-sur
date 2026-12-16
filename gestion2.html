@@ -155,6 +155,17 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 #arriba{position:fixed;right:16px;bottom:18px;width:48px;height:48px;border-radius:50%;border:0;background:var(--azul);color:#fff;font-size:24px;font-weight:800;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s}#arriba.ver{opacity:.92;pointer-events:auto}
 .g2N{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.coin{margin:6px 0 0;padding-left:18px}.coin li{margin:4px 0}.coin .btn{margin-left:6px}
 .formA{margin-top:12px;padding-top:10px;border-top:1px solid var(--linea)}.nAs{width:90px}.totA{font-size:22px;padding:6px 0}.tA td{padding:7px 10px}.famT{font-weight:800;margin-top:12px}
+.tL th.num{text-align:right}.tA tr.clic{cursor:pointer}.fNomR{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.g3A{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+.cal{padding:10px;margin-bottom:12px}.calT{text-align:center;font-weight:800;font-size:17px;margin-bottom:6px}.calG{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--linea);border-left:1px solid var(--linea)}
+.calG .cH{font-size:12px;color:var(--sub);text-align:center;padding:6px 0;border-right:1px solid var(--linea);border-bottom:1px solid var(--linea);font-weight:700;text-transform:uppercase}
+.cD{min-height:74px;padding:5px;border-right:1px solid var(--linea);border-bottom:1px solid var(--linea);display:flex;flex-direction:column;gap:3px}.cD.fs{background:var(--card2)}.cD.clic{cursor:pointer}.cD.clic:hover{outline:2px solid var(--azul);outline-offset:-2px}
+.cD.cF{background:#e8f0fd}.cD.cE{background:#e8f5e9}[data-tema=oscuro] .cD.cF{background:#1a2638}[data-tema=oscuro] .cD.cE{background:#1d3324}
+.nD{font-weight:700;font-size:14px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}.nD.hoy{background:var(--azul);color:#fff}
+.aT{font-size:12.5px;font-weight:800;color:#fff;border-radius:6px;padding:2px 6px;background:#1e6be6}.cE .aT{background:#2e9d4f}.aZ{font-size:11.5px;color:var(--sub)}
+.calL{display:flex;gap:8px;align-items:center;margin-top:8px}.lg{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid var(--linea)}.lg.cF{background:#e8f0fd}.lg.cE{background:#e8f5e9}
+.modal.movible{resize:both;overflow:auto;max-width:96vw;max-height:94vh;min-width:320px;min-height:180px}.asaM{height:14px;margin:-14px -14px 4px;cursor:move;border-radius:12px 12px 0 0;background:linear-gradient(var(--linea),var(--linea)) center/44px 4px no-repeat}
+.modal.movible h2{cursor:move}body.arrastrando{user-select:none}
+@media(max-width:760px){.cD{min-height:58px;padding:3px}.aT{font-size:11px;padding:1px 4px}.aZ{display:none}.g3A{grid-template-columns:1fr 1fr 1fr}}
 .tImp{font-weight:800;font-size:16px;margin:0 0 10px}.soloPrint{display:none}
 @media(max-width:760px){.sTop,.sGrid,.anG{grid-template-columns:1fr}.anL{columns:1}.tabsG button{flex:0 0 auto}}
 @media print{.noPrint,.tabsG{display:none!important}.soloPrint{display:block}.anScroll{max-height:none}.card{box-shadow:none}}
@@ -364,6 +375,7 @@ async function traerFicha(nombre){
 function fechaP(v){const m=String(v||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?{d:+m[1],m:+m[2],y:+m[3]}:null}
 function anios(v){const f=fechaP(v);if(!f)return null;const h=new Date();let a=h.getFullYear()-f.y;if(h.getMonth()+1<f.m||(h.getMonth()+1===f.m&&h.getDate()<f.d))a--;return a<0?null:a}
 let FI=-1;
+const verDatos=()=>{const v=LS('verDatos');return v===null?innerWidth>=760:v==='1'};
 async function verFicha(i){
   FI=i;const p=VISTA[i];if(!p)return;
   modal(`<div id="ficha"><div class="vacio">Cargando ficha…</div></div>`);
@@ -374,8 +386,8 @@ async function verFicha(i){
   const kv=(l,v,extra)=>`<div class="kv"><span>${l}</span><b>${esc(v||'—')}${extra?` <small>(${extra})</small>`:''}</b></div>`;
   const reg=(f.meses||[]).filter(m=>String(m.servicio).toLowerCase()==='p. regular');
   $('#ficha').innerHTML=`<div class="fNav"><button class="btn s" data-n="-1" ${i?'':'disabled'}>◄</button><span class="sub">${i+1} de ${VISTA.length}</span><button class="btn s" data-n="1" ${i<VISTA.length-1?'':'disabled'}>►</button></div>
-    <h2 class="fNom">${esc(f.nombre)}</h2>
-    <div class="kvs">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
+    <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div>
+    <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
     <div class="fAcc">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button><button class="btn s p" id="bEdit">✏️ Cargar / corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button>${ADMIN?'<button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div>
@@ -387,6 +399,7 @@ async function verFicha(i){
   $('#bFImp').onclick=()=>{document.body.classList.add('impFicha');window.print();setTimeout(()=>document.body.classList.remove('impFicha'),500)};
   if($('#bProm'))$('#bProm').onclick=()=>promedios(f,reg);
   if($('#bDel'))$('#bDel').onclick=()=>eliminarPub(f);
+  $('#bVerD').onclick=()=>{LS('verDatos',verDatos()?'0':'1');verFicha(i)};
   if($('#bDat'))$('#bDat').onclick=()=>editarDatos(f,i);
   if($('#bEdit')){$('#bEdit').onclick=()=>editarMeses(f,i);$('#bMes').onclick=()=>agregarMes(f,i)}
   if(VISTA[i+1])traerFicha(VISTA[i+1].nombre).catch(()=>{});
@@ -622,12 +635,12 @@ function editarMeses(f,i){
     <div class="sub">Tocá el mes que querés cargar. Para Publicadores, en Horas elegí Sí o No; para precursores, escribí las horas. Si marca "No", ese mes pasa a Irregular.</div>
     <div id="eAviso"></div>
     <div class="tw tMw"><table class="tM tE"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>${EDIT.meses.map(filaEdit).join('')}</tbody></table></div>
-    <div class="fAcc eAcc"><button class="btn" id="eCan">Cancelar</button><span class="sp"></span><button class="btn p" id="eOk">💾 Guardar</button>${VISTA[i+1]?'<button class="btn p" id="eSig">💾 Guardar y siguiente ►</button>':''}</div>`;
+    <div class="fAcc eAcc"><button class="btn" id="eCan">Cancelar</button><span class="sp"></span>${i>0?'<button class="btn" id="eAnt">◄ Guardar y anterior</button>':''}<button class="btn p" id="eOk">💾 Guardar</button>${VISTA[i+1]?'<button class="btn p" id="eSig">💾 Guardar y siguiente ►</button>':''}</div>`;
   const tw=$('#ficha .tMw');tw.scrollTop=tw.scrollHeight;
   const tb=$('#ficha .tE tbody');
   tb.addEventListener('input',onEdit);tb.addEventListener('change',onEdit);
   $('#eCan').onclick=()=>{if(sucio()&&!confirm('Hay cambios sin guardar. ¿Descartarlos?'))return;EDIT=null;verFicha(i)};
-  $('#eOk').onclick=()=>guardarEdit(false);if($('#eSig'))$('#eSig').onclick=()=>guardarEdit(true);
+  $('#eOk').onclick=()=>guardarEdit(0);if($('#eSig'))$('#eSig').onclick=()=>guardarEdit(1);if($('#eAnt'))$('#eAnt').onclick=()=>guardarEdit(-1);
   const x=$('#capa .xCerrar');if(x)x.onclick=()=>{if(sucio()&&!confirm('Hay cambios sin guardar. ¿Descartarlos?'))return;EDIT=null;cerrar()};
 }
 const sucio=()=>EDIT&&JSON.stringify(EDIT.meses)!==EDIT.orig;
@@ -656,7 +669,8 @@ async function guardarEdit(sig){
     const aj=(data&&data.ajustes)||[];toast(aj.length?'Guardado · '+aj.join(' · '):'Guardado');
   }else toast('No había cambios');
   EDIT=null;
-  if(sig&&VISTA[i+1]){const sf=await traerFicha(VISTA[i+1].nombre).catch(()=>null);await verFicha(i+1);if(sf&&PUEDE)editarMeses(sf,i+1)}else verFicha(i);
+  const j=i+(+sig||0);
+  if(sig&&VISTA[j]){const sf=await traerFicha(VISTA[j].nombre).catch(()=>null);await verFicha(j);if(sf&&PUEDE)editarMeses(sf,j)}else verFicha(i);
 }
 async function agregarMes(f,i){
   const ya=new Set((f.meses||[]).map(m=>m.periodo)),n=perNum(mesAct());let op='';
@@ -744,35 +758,46 @@ const DIAS_S=['domingo','lunes','martes','miércoles','jueves','viernes','sábad
 const tipoDia=f=>{const d=new Date(f+'T12:00').getDay();return d===0||d===6?'Fin de semana':'Entre semana'};
 async function vAsis(){
   if(!ASI.mes)ASI.mes=mesAct();
-  const n=perNum(mesAct());let op='';for(let k=n;k>=n-24;k--){const p=numPer(k);op+=`<option value="${p}" ${p===ASI.mes?'selected':''}>${perTxt(p)}</option>`}
-  $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><label>Mes <select id="asM">${op}</select></label><span class="sp"></span>${PUEDE?'<button class="btn s p" id="asN">➕ Cargar reunión</button>':''}</div><div id="asF"></div></div><div id="asR"><div class="vacio">Cargando…</div></div>`;
-  $('#asM').onchange=e=>{ASI.mes=e.target.value;ASI.edit=null;vAsis()};
-  if($('#asN'))$('#asN').onclick=()=>formAsis(null);
+  const n=perNum(mesAct());let op='';for(let k=n+1;k>=n-24;k--){const p=numPer(k);op+=`<option value="${p}" ${p===ASI.mes?'selected':''}>${perTxt(p)}</option>`}
+  $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><div class="mesNav"><button class="btn s" data-am="-1">◄</button><select id="asM">${op}</select><button class="btn s" data-am="1">►</button></div><button class="btn s" id="asHoy">Hoy</button><span class="sp"></span><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div>
+    <div class="sub" style="margin-top:6px">${PUEDE?'Tocá un día del calendario para cargar o corregir la asistencia (presencial + Zoom).':''}</div></div><div id="asR"><div class="vacio">Cargando…</div></div>`;
+  $('#asM').onchange=e=>{ASI.mes=e.target.value;vAsis()};
+  document.querySelectorAll('[data-am]').forEach(x=>x.onclick=()=>{ASI.mes=numPer(perNum(ASI.mes)+(+x.dataset.am));vAsis()});
+  $('#asHoy').onclick=()=>{ASI.mes=mesAct();vAsis()};
   if(!ASI.lista){const {data,error}=await sb.rpc('gest_asistencia_lista');if(error){$('#asR').innerHTML=`<div class="vacio">Error: ${esc(error.message)}</div>`;return}ASI.lista=data||[]}
-  const [mm,yy]=ASI.mes.split('-'),del=ASI.lista.filter(r=>String(r.fecha).slice(0,7)===yy+'-'+mm);
+  const [mm,yy]=ASI.mes.split('-'),del=ASI.lista.filter(r=>String(r.fecha).slice(0,7)===yy+'-'+mm),porF={};del.forEach(r=>porF[r.fecha]=r);
   const res=t=>{const l=del.filter(r=>(r.tipo||tipoDia(r.fecha))===t&&r.total>0);return l.length?{n:l.length,prom:Math.round(l.reduce((a,r)=>a+(+r.total||0),0)/l.length)}:null};
   const fin=res('Fin de semana'),ent=res('Entre semana');
-  $('#asR').innerHTML=`<div class="tImp soloPrint">Asistencia · ${perTxt(ASI.mes)}</div><div class="anG">${[['Fin de semana',fin,'#1565c0'],['Entre semana',ent,'#2e7d32']].map(([t,r,c])=>`<div class="card anC"><div class="anH"><b>Promedio ${t.toLowerCase()}</b><span class="anN" style="color:${c}">${r?r.prom:'—'}</span></div><div class="sub">${r?r.n+' reunión'+(r.n!==1?'es':''):'Sin reuniones cargadas'}</div></div>`).join('')}</div>
-    <div class="card tw"><table class="tL tA"><thead><tr><th>Fecha</th><th>Reunión</th><th class="num">Presencial</th><th class="num">Zoom</th><th class="num">Total</th><th>Observaciones</th>${PUEDE?'<th></th>':''}</tr></thead><tbody>
-    ${del.map(r=>{const d=new Date(r.fecha+'T12:00');return `<tr><td><b>${DIAS_S[d.getDay()]} ${d.getDate()}</b></td><td>${esc(r.tipo||tipoDia(r.fecha))}</td><td class="num">${r.presencial??''}</td><td class="num">${r.video??''}</td><td class="num"><b>${r.total??''}</b></td><td>${esc(r.obs||'')}</td>${PUEDE?`<td class="num noPrint"><button class="btn s" data-ae="${r.id}">✏️</button></td>`:''}</tr>`}).join('')||`<tr><td colspan="7" class="sub">No hay reuniones cargadas en ${perTxt(ASI.mes)}</td></tr>`}</tbody></table></div>`;
-  document.querySelectorAll('[data-ae]').forEach(b=>b.onclick=()=>formAsis(ASI.lista.find(r=>String(r.id)===b.dataset.ae)));
+  // calendario (lunes a domingo)
+  const ini=new Date(+yy,+mm-1,1),dias=new Date(+yy,+mm,0).getDate(),off=(ini.getDay()+6)%7,hoy=hoyISO();let celdas='';
+  for(let k=0;k<off;k++)celdas+='<div class="cD vac"></div>';
+  for(let d=1;d<=dias;d++){const f=yy+'-'+mm+'-'+String(d).padStart(2,'0'),r=porF[f],fs=tipoDia(f)==='Fin de semana',t=r?(r.tipo||tipoDia(f)):'';
+    celdas+=`<div class="cD ${fs?'fs':''} ${r?(t==='Fin de semana'?'cF':'cE'):''} ${PUEDE?'clic':''}" data-f="${f}"><span class="nD ${f===hoy?'hoy':''}">${d}</span>${r?`<span class="aT">${r.total} asist.</span><span class="aZ">${r.presencial??0} + ${r.video??0} zoom</span>`:''}</div>`}
+  $('#asR').innerHTML=`<div class="tImp soloPrint">Asistencia · ${perTxt(ASI.mes)}</div><div class="anG">${[['Fin de semana',fin,'#1565c0'],['Entre semana',ent,'#2e7d32']].map(([t,r,c])=>`<div class="card anC"><div class="anH"><b>Promedio ${t.toLowerCase()}</b><span class="anN" style="color:${c}">${r?r.prom:'—'}</span></div><div class="sub">${r?r.n+(r.n===1?' reunión':' reuniones'):'Sin reuniones cargadas'}</div></div>`).join('')}</div>
+    <div class="card cal"><div class="calT">${perTxt(ASI.mes)}</div><div class="calG">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<div class="cH">${x}</div>`).join('')}${celdas}</div>
+      <div class="calL sub"><span class="lg cF"></span> Fin de semana <span class="lg cE"></span> Entre semana</div></div>
+    <div id="asF"></div>
+    ${del.length?`<div class="card tw"><table class="tL tA"><thead><tr><th>Fecha</th><th>Reunión</th><th class="num">Presencial</th><th class="num">Zoom</th><th class="num">Total</th><th>Observaciones</th></tr></thead><tbody>
+    ${del.map(r=>{const d=new Date(r.fecha+'T12:00');return `<tr ${PUEDE?`data-f="${r.fecha}" class="clic"`:''}><td><b>${DIAS_S[d.getDay()]} ${d.getDate()}</b></td><td>${esc(r.tipo||tipoDia(r.fecha))}</td><td class="num">${r.presencial??''}</td><td class="num">${r.video??''}</td><td class="num"><b>${r.total??''}</b></td><td>${esc(r.obs||'')}</td></tr>`}).join('')}</tbody></table></div>`:''}`;
+  if(PUEDE)document.querySelectorAll('#asR [data-f]').forEach(x=>x.onclick=()=>formAsis(porF[x.dataset.f]||null,x.dataset.f));
 }
-function formAsis(r){
-  const [mm,yy]=ASI.mes.split('-'),hoy=hoyISO(),defF=hoy.slice(0,7)===yy+'-'+mm?hoy:yy+'-'+mm+'-01';
-  $('#asF').innerHTML=`<div class="formA"><div class="filaG"><label>Fecha <input type="date" id="aF" value="${r?r.fecha:defF}"></label><label>Reunión <select id="aT"><option>Fin de semana</option><option>Entre semana</option></select></label>
-    <label>Presencial <input id="aP" inputmode="numeric" value="${r?r.presencial??'':''}" class="nAs"></label><label>Zoom <input id="aV" inputmode="numeric" value="${r?r.video??'':''}" class="nAs"></label><label>Total <b id="aTot" class="totA">0</b></label></div>
-    <label>Observaciones <input id="aO" value="${esc(r?r.obs||'':'')}"></label>
-    <div class="fAcc">${r?'<button class="btn s d" id="aDel">Borrar</button>':''}<span class="sp"></span><button class="btn s" id="aCan">Cancelar</button><button class="btn s p" id="aOk">💾 Guardar</button></div></div>`;
-  $('#aT').value=r?(r.tipo||tipoDia(r.fecha)):tipoDia($('#aF').value);
+function formAsis(r,fecha){
+  const f=r?r.fecha:fecha,d=new Date(f+'T12:00');
+  modal(`<h2>🗓️ ${DIAS_S[d.getDay()]} ${d.getDate()} de ${MES_N[d.getMonth()].toLowerCase()} de ${d.getFullYear()}</h2>
+    <div class="filaG"><label>Reunión <select id="aT"><option>Fin de semana</option><option>Entre semana</option></select></label></div>
+    <div class="g3A"><div><label>Presencial</label><input id="aP" inputmode="numeric" value="${r?r.presencial??'':''}"></div><div><label>Zoom</label><input id="aV" inputmode="numeric" value="${r?r.video??'':''}"></div><div><label>Total</label><div id="aTot" class="totA">0</div></div></div>
+    <label>Observaciones</label><input id="aO" value="${esc(r?r.obs||'':'')}">
+    <div class="fAcc">${r?'<button class="btn d" id="aDel">Borrar</button>':''}<span class="sp"></span><button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">💾 Guardar</button></div>`);
+  $('#capa [data-x].btn').onclick=cerrar;
+  $('#aT').value=r?(r.tipo||tipoDia(f)):tipoDia(f);
   const tot=()=>$('#aTot').textContent=(parseInt($('#aP').value)||0)+(parseInt($('#aV').value)||0);tot();
-  $('#aP').oninput=tot;$('#aV').oninput=tot;$('#aF').onchange=()=>{if(!r)$('#aT').value=tipoDia($('#aF').value)};
-  $('#aCan').onclick=()=>$('#asF').innerHTML='';
-  $('#aOk').onclick=async()=>{const f=$('#aF').value;if(!f)return toast('Falta la fecha');$('#aOk').disabled=true;
+  $('#aP').oninput=tot;$('#aV').oninput=tot;
+  $('#aOk').onclick=async()=>{$('#aOk').disabled=true;
     const {error}=await sb.rpc('gest_guardar_asistencia',{p:{id:r?r.id:'',fecha:f,tipo:$('#aT').value,presencial:$('#aP').value,videoconferencia:$('#aV').value,observac:$('#aO').value}});
     if(error){$('#aOk').disabled=false;return toast('Error: '+error.message)}
-    toast('Asistencia guardada');ASI.lista=null;G=null;ASI.mes=f.slice(5,7)+'-'+f.slice(0,4);vAsis()};
-  if($('#aDel'))confirmarBorrar($('#aDel'),async()=>{const {error}=await sb.rpc('gest_borrar_asistencia',{p_id:r.id});if(error)return toast('Error: '+error.message);toast('Reunión borrada');ASI.lista=null;G=null;vAsis()});
-  $('#aP').focus();
+    cerrar();toast('Asistencia guardada');ASI.lista=null;G=null;vAsis()};
+  if($('#aDel'))confirmarBorrar($('#aDel'),async()=>{const {error}=await sb.rpc('gest_borrar_asistencia',{p_id:r.id});if(error)return toast('Error: '+error.message);cerrar();toast('Reunión borrada');ASI.lista=null;G=null;vAsis()});
+  setTimeout(()=>$('#aP')&&$('#aP').focus(),50);
 }
 
 // ===== Etapa 5: datos de la ficha =====
@@ -808,14 +833,18 @@ async function vGrupos(){
   const ps=GR.personas.filter(p=>p.grupo===GRsel),f=fun[GRsel]||{},peso=p=>p.nombre===f.sg?0:p.nombre===f.ag?1:2;
   ps.sort((a,b)=>peso(a)-peso(b)||a.nombre.localeCompare(b.nombre,'es'));
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="segG">${gs.map(g=>`<button data-gr="${g}" class="${g===GRsel?'on':''}">Grupo ${g}</button>`).join('')}</div>
-    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><span class="sp"></span>${ADMIN?'<button class="btn s p" id="grF">⭐ Asignar funciones</button>':''}<button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
+    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><span class="sp"></span>${ADMIN?'<button class="btn s p" id="grF">⭐ Asignar funciones</button>':''}<button class="btn s" id="grV">${modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas'}</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
     <div class="tImp">Grupo ${esc(GRsel)} · ${ps.length} publicadores activos</div>
-    <div class="cards">${ps.map((p,k)=>`<div class="card pc"><div class="pcT"><b>${esc(p.nombre)}</b>${p.nombre===f.sg?'<span class="badge act">SG</span>':p.nombre===f.ag?'<span class="badge act">AG</span>':''}</div>
+    ${modoVista()==='tabla'?`<div class="card tw"><table class="tL tG"><thead><tr><th>Nombre</th><th>Servicio</th><th>Dirección</th><th>Celular</th><th>Teléfono</th><th>DPA</th><th>S-290</th><th>Familiar o amigo</th>${PUEDE?'<th class="noPrint"></th>':''}</tr></thead><tbody>
+      ${ps.map((p,k)=>`<tr><td class="nom">${esc(p.nombre)}${p.nombre===f.sg?' <span class="badge act">SG</span>':p.nombre===f.ag?' <span class="badge act">AG</span>':''}</td><td>${esc([p.servicio,p.resp].filter(Boolean).join(' · '))}</td><td>${esc(p.direccion||'')}</td>
+        <td>${p.celular?`<a href="tel:${esc(p.celular)}">${esc(p.celular)}</a>`:''}</td><td>${p.telefono?`<a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a>`:''}</td><td>${esc(p.dpa||'')}</td><td>${esc(p.s290||'')}</td>
+        <td>${esc([p.familiar1,p.telefono1].filter(Boolean).join(' · '))}</td>${PUEDE?`<td class="noPrint"><button class="btn s" data-gc="${k}">✏️</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:`<div class="cards">${ps.map((p,k)=>`<div class="card pc"><div class="pcT"><b>${esc(p.nombre)}</b>${p.nombre===f.sg?'<span class="badge act">SG</span>':p.nombre===f.ag?'<span class="badge act">AG</span>':''}</div>
       <div class="sub">${[p.servicio,p.resp].filter(Boolean).map(esc).join(' · ')}</div><div class="sub">${esc(p.direccion||'Sin dirección')}</div>
       <div class="chips">${p.celular?`<a class="chip tel" href="tel:${esc(p.celular)}">📞 ${esc(p.celular)}</a>`:''}${p.telefono?`<a class="chip tel" href="tel:${esc(p.telefono)}">☎️ ${esc(p.telefono)}</a>`:''}${p.dpa?`<span class="chip">DPA: ${esc(p.dpa)}</span>`:''}${p.s290?`<span class="chip">S-290: ${esc(p.s290)}</span>`:''}</div>
       ${p.familiar1?`<div class="sub">🏠 ${esc(p.familiar1)}${p.telefono1?' · '+esc(p.telefono1):''}</div>`:''}
-      ${PUEDE?`<button class="btn s noPrint" data-gc="${k}" style="margin-top:8px">✏️ Datos de contacto</button>`:''}</div>`).join('')}</div>`;
+      ${PUEDE?`<button class="btn s noPrint" data-gc="${k}" style="margin-top:8px">✏️ Datos de contacto</button>`:''}</div>`).join('')}</div>`}`;
   document.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{GRsel=b.dataset.gr;LS('grSel',GRsel);vGrupos()});
+  $('#grV').onclick=()=>{VISTA_T=modoVista()==='tarjetas'?'tabla':'tarjetas';LS('vista',VISTA_T);vGrupos()};
   document.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>contactoGrupo(ps[+b.dataset.gc]));
   if($('#grF'))$('#grF').onclick=()=>{const op=sel=>'<option value="">—</option>'+GR.personas.filter(p=>p.grupo===GRsel).map(p=>`<option ${p.nombre===sel?'selected':''}>${esc(p.nombre)}</option>`).join('');
     $('#grFF').innerHTML=`<div class="filaG" style="margin-top:10px"><label>Superintendente <select id="gSG">${op(f.sg)}</select></label><label>Auxiliar <select id="gAG">${op(f.ag)}</select></label><button class="btn s p" id="gOk2">💾 Guardar</button></div>`;
@@ -833,6 +862,18 @@ function contactoGrupo(p){
   $('#cOk').onclick=async()=>{const d={};['celular','telefono','direccion','correo','dpa','s290','familiar1','telefono1','direccion1','familiar2','telefono2','direccion2'].forEach(k=>d[k]=$('#c_'+k).value);
     const {error}=await sb.rpc('gest_guardar_contacto',{p_nombre:p.nombre,p:d});if(error)return toast('Error: '+error.message);cerrar();toast('Datos guardados');GR=null;FICHAS.delete(p.nombre);vGrupos()};
 }
+
+// ===== Ventanas flotantes: se pueden mover (arrastrando el título) y agrandar (esquina) en la computadora =====
+(function(){
+  const esPC=()=>matchMedia('(pointer:fine)').matches&&innerWidth>=760;
+  new MutationObserver(()=>{const m=document.querySelector('#capa .modal');if(!m||m.dataset.mov||!esPC())return;m.dataset.mov=1;m.classList.add('movible');
+    const asa=document.createElement('div');asa.className='asaM';asa.title='Arrastrá para mover';m.prepend(asa);
+    let x0,y0,dx=0,dy=0;
+    const mover=e=>{dx+=e.clientX-x0;dy+=e.clientY-y0;x0=e.clientX;y0=e.clientY;m.style.transform=`translate(${dx}px,${dy}px)`};
+    const soltar=()=>{removeEventListener('mousemove',mover);removeEventListener('mouseup',soltar);document.body.classList.remove('arrastrando')};
+    m.addEventListener('mousedown',e=>{if(!(e.target===asa||e.target.closest('h2'))||e.target.closest('button,input,select,a'))return;e.preventDefault();x0=e.clientX;y0=e.clientY;document.body.classList.add('arrastrando');addEventListener('mousemove',mover);addEventListener('mouseup',soltar)});
+  }).observe(document.getElementById('capa'),{childList:true,subtree:true});
+})();
 
 iniciar();
 </script>
