@@ -232,7 +232,7 @@ async function iniciar(){
     const {data:ses}=await sb.rpc('mi_sesion');
     if(!ses||!ses.activo||ses.debe_cambiar_clave){location.href='./';return}
     YO=ses;
-    let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
+    window.ES_SUPER=!!ses.es_super;let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
     if(!p&&true)p={rol:'ver'};
     if(!p){location.href='./';return}
     EDITA=p.rol==='admin';
@@ -244,6 +244,7 @@ async function iniciar(){
 }
 // ===== Mis datos =====
 const CAMPOS=[
+  ['nombre','Nombre y apellido','text'],['nacimiento','Fecha de nacimiento','fecha'],['bautismo','Fecha de bautismo','fecha'],
   ['celular','Celular','tel'],['telefono','Teléfono fijo','tel'],['direccion','Dirección','text'],['correo','Correo electrónico','email'],
   ['dpa','DPA (Directivas anticipadas de salud)','sino'],['s290','S-290 (Notificación y consentimiento de uso de datos personales)','sino'],
   ['familiar1','Familiar o amigo 1 · Nombre / parentesco','text'],['direccion1','Familiar o amigo 1 · Dirección','text'],['telefono1','Familiar o amigo 1 · Teléfono','tel'],
@@ -252,7 +253,10 @@ const PREG_FAM='En caso de tener que mudarse momentáneamente por un desastre na
 let MD=null,PEND=0,TAB='mis',REV=[],REV_EST='pendiente';
 const tcN=s=>String(s||'').toLowerCase().replace(/(^|[\s.(-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const sino=v=>{v=norm(v);return v==='si'||v==='s'?'Sí':v==='no'?'No':''};
-const normV=(k,v)=>{v=String(v==null?'':v).trim().replace(/\s+/g,' ');if(k==='correo')return v.toLowerCase().replace(/\s/g,'');if(k==='dpa'||k==='s290')return sino(v);return v.toUpperCase()};
+const isoF=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
+const TIPO=k=>(CAMPOS.find(x=>x[0]===k)||[])[2];
+const verV=(k,v)=>TIPO(k)==='fecha'?fGest(isoF(v)):(v||'');
+const normV=(k,v)=>{v=String(v==null?'':v).trim().replace(/\s+/g,' ');if(TIPO(k)==='fecha')return isoF(v);if(k==='correo')return v.toLowerCase().replace(/\s/g,'');if(k==='dpa'||k==='s290')return sino(v);return v.toUpperCase()};
 const fFecha=t=>{if(!t)return '';const d=new Date(t);return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()};
 const fGest=v=>{v=String(v||'');const m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${+m[3]}/${+m[2]}/${m[1]}`:v};
 
@@ -270,13 +274,16 @@ function pintar(){
 // ---------- vista del publicador ----------
 function campoHTML(k,lab,tipo,val,id){
   const v=tipo==='sino'?sino(val):(val==null?'':val);
+  if(tipo==='fecha')return `<input id="${id}" data-k="${k}" type="date" value="${esc(isoF(v))}" max="${new Date().toISOString().slice(0,10)}">`;
   if(tipo==='sino')return `<select id="${id}" data-k="${k}"><option value="">— Sin indicar —</option><option ${v==='Sí'?'selected':''}>Sí</option><option ${v==='No'?'selected':''}>No</option></select>`;
   return `<input id="${id}" data-k="${k}" type="${tipo==='tel'?'tel':tipo==='email'?'email':'text'}" value="${esc(v)}" ${tipo==='email'?'autocapitalize="none" class="minus"':'class="mayus"'} maxlength="${k.startsWith('dir')?120:80}">`;
 }
 function formHTML(vals,pref){
   const c=k=>CAMPOS.find(x=>x[0]===k);
   const f=(k,lab)=>`<div><label for="${pref+k}">${lab||c(k)[1]}</label>${campoHTML(k,c(k)[1],c(k)[2],vals[k],pref+k)}</div>`;
-  return `<div class="g2">${f('celular')}${f('telefono')}</div>
+  return `<div class="g1">${f('nombre')}</div>
+   <div class="g2">${f('nacimiento')}${f('bautismo')}</div>
+   <div class="g2">${f('celular')}${f('telefono')}</div>
    <div class="g1">${f('direccion')}</div>
    <div class="g1">${f('correo')}</div>
    <div class="g2"><div><label for="${pref}dpa">¿Tiene el DPA completo y certificado?<small>DPA: Directivas anticipadas de salud</small></label>${campoHTML('dpa','','sino',vals.dpa,pref+'dpa')}</div>
@@ -307,10 +314,10 @@ function pintarMis(){
    ${!pen&&ul&&ul.estado==='aplicado'?`<div class="card aviso2 verde">✅ Los cambios que informaste se actualizaron el ${fFecha(ul.resuelto)}.${ul.nota?' Nota: '+esc(ul.nota):''}</div>`:''}
    ${!pen&&ul&&ul.estado==='descartado'?`<div class="card aviso2">ℹ️ Los cambios que informaste se revisaron el ${fFecha(ul.resuelto)} y no se aplicaron.${ul.nota?' Motivo: '+esc(ul.nota):''}</div>`:''}
    <div class="card bloque">
-     <h2>Datos de contacto</h2>
-     <p class="sub">Revisá tus datos. Si algo cambió (por ejemplo, tu número de teléfono o te mudaste), corregilo acá y tocá <b>Informar</b>. El secretario lo revisa antes de actualizarlo.</p>
+     <h2>Tus datos</h2>
+     <p class="sub">Revisá tus datos. Si algo está mal escrito o cambió (por ejemplo, tu nombre, una fecha, tu número de teléfono o te mudaste), corregilo acá y tocá <b>Informar</b>. El secretario lo revisa antes de actualizarlo.</p>
      <div id="frm">${formHTML(vals,'m_')}</div>
-     <label for="m_com">¿Hay algo más que corregir? (por ejemplo, tu fecha de nacimiento)</label>
+     <label for="m_com">¿Hay algo más que corregir? Escribilo acá</label>
      <textarea id="m_com" rows="2" maxlength="500" placeholder="Opcional">${esc(pen?pen.comentario:'')}</textarea>
      <div class="acc"><button class="btn" id="mCanc">Cancelar</button><button class="btn p" id="mInf">📨 Informar</button></div>
    </div>`;
@@ -319,6 +326,8 @@ function pintarMis(){
   $('#mCanc').onclick=()=>{pintarMis();toast('Se deshicieron los cambios')};
   $('#mInf').onclick=async()=>{
     const nuevo={};CAMPOS.forEach(([k])=>nuevo[k]=normV(k,$('#m_'+k).value));
+    if(!nuevo.nombre)return toast('Falta tu nombre y apellido');
+    if(nuevo.nacimiento&&nuevo.bautismo&&nuevo.bautismo<nuevo.nacimiento)return toast('Revisá las fechas: el bautismo es anterior al nacimiento');
     if(nuevo.correo&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nuevo.correo))return toast('Revisá el correo electrónico');
     const com=$('#m_com').value.trim();
     const igual=CAMPOS.every(([k])=>nuevo[k]===normV(k,d[k]));
@@ -353,10 +362,10 @@ async function pintarRevisar(){
     if(error)return toast('Error: '+error.message);toast('Descartado');await cargar();pintar()});
 }
 function tarjetaRev(r){
-  const pend=r.estado==='pendiente',a=r.actual||{},n=r.nuevo||{};
+  const pend=r.estado==='pendiente',a=r.actual||{},n={...a,...(r.nuevo||{})};
   const filas=CAMPOS.map(([k,lab,tipo])=>{const cambia=normV(k,a[k])!==normV(k,n[k]);
-    const nuevoCel=pend?campoHTML(k,lab,tipo,n[k],'r'+r.id+'_'+k):`<b>${esc(n[k]||'—')}</b>`;
-    return `<tr class="${cambia?'cambia':'igual'}"><td class="rl">${esc(lab)}</td><td class="ra">${esc(a[k]||'—')}</td><td class="rn">${nuevoCel}</td></tr>`}).join('');
+    const nuevoCel=pend?campoHTML(k,lab,tipo,n[k],'r'+r.id+'_'+k):`<b>${esc(verV(k,n[k])||'—')}</b>`;
+    return `<tr class="${cambia?'cambia':'igual'}"><td class="rl">${esc(lab)}</td><td class="ra">${esc(verV(k,a[k])||'—')}</td><td class="rn">${nuevoCel}</td></tr>`}).join('');
   const nCambios=CAMPOS.filter(([k])=>normV(k,a[k])!==normV(k,n[k])).length;
   return `<div class="card rev ${pend?'pend':''}">
     <div class="revC"><div><div class="nomG">${esc(tcN(r.nombre))}</div><div class="sub">${r.grupo?'Grupo '+r.grupo+' · ':''}informado el ${fFecha(r.creado)} · ${nCambios===1?'1 dato cambiado':nCambios+' datos cambiados'}</div></div>
