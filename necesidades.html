@@ -111,6 +111,8 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .nlf .m{font-weight:800;font-size:16px;text-transform:capitalize}
 .est{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;margin-top:3px;background:var(--tbg);color:var(--ttx)}
 .est.ok{background:var(--gbg);color:var(--gtx)}.est.p{background:var(--abg);color:var(--atx)}.est.falta{background:#c6282822;color:#c62828}
+.hSel{position:relative}.hL{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--card);border:1px solid var(--linea);border-radius:10px;box-shadow:0 6px 18px #0003;max-height:300px;overflow:auto;margin-top:2px}
+.hO{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:9px 12px;border:0;border-bottom:1px solid var(--linea);background:none;color:var(--txt);cursor:pointer}.hO:hover{background:var(--card2)}.hO span{font-size:12.5px;color:var(--sub);text-align:right}.hO.pend span{color:#c62828}
 .nl.ok{border-left:5px solid #2e7d32}.nl.falta{border-left:5px solid #c62828}.nl.p{border-left:5px solid #e0a000}
 .tt{font-weight:650;font-size:15px}
 details{margin-top:5px;font-size:13.5px}details summary{cursor:pointer;color:var(--mes);font-weight:600}
@@ -252,7 +254,7 @@ function pintar(){
   const hers=[...new Set(T.map(t=>t.hermano).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   const q=norm(busca.trim());
   const lista=T.filter(t=>(!q||norm(t.tema+' '+t.fuente+' '+t.hermano+' '+t.nota).includes(q))&&(!fAnio||fechaRef(t).startsWith(fAnio))&&(!fHer||t.hermano===fHer))
-    .sort((a,b)=>fechaRef(a)<fechaRef(b)?1:-1);
+    .sort((a,b)=>(!a.fecha_dada)!==(!b.fecha_dada)?(a.fecha_dada?1:-1):!a.fecha_dada?((a.mes||'')<(b.mes||'')?-1:1):(fechaRef(a)<fechaRef(b)?1:-1));   // primero las que faltan dar
   let html=`<div class="barra"><input id="bq" placeholder="🔎 Buscar tema, fuente o hermano…" style="flex:1;min-width:200px" value="${esc(busca)}">
     <select id="fa" style="width:auto"><option value="">Todos los años</option>${anios.map(a=>`<option>${a}</option>`).join('')}</select>
     <select id="fh" style="width:auto;max-width:180px"><option value="">Todos los hermanos</option>${hers.map(h=>`<option>${esc(h)}</option>`).join('')}</select>
@@ -260,7 +262,7 @@ function pintar(){
     <div class="sub" style="margin-bottom:8px">${lista.length} ${lista.length===1?'tema':'temas'}${q||fAnio||fHer?' encontrados':''}</div>`;
   let anioAnt='';
   for(const t of lista){
-    const a=fechaRef(t).slice(0,4)||'Sin fecha';
+    const a=t.fecha_dada?t.fecha_dada.slice(0,4):'⏳ Por dar';
     if(a!==anioAnt){anioAnt=a;html+=`<div class="mes">${a}</div>`}
     const [cl,txt]=estado(t);
     html+=`<div class="card nl ${EDITA?'cl':''} ${cl}" data-id="${t.id}">
@@ -280,16 +282,26 @@ function pintar(){
 }
 function editar(t){
   const nuevo=!t.id;
-  const nombres=[...new Set(ANCIANOS.concat(T.map(x=>x.hermano)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   modal(`<h2>${nuevo?'Nuevo tema':'Editar tema'}</h2>
     <div class="fila"><div><label>Mes previsto</label><input type="month" id="eM" value="${t.mes?t.mes.slice(0,7):''}"></div>
     <div><label>Mes en que se da</label><input type="month" id="eF" value="${t.fecha_dada?t.fecha_dada.slice(0,7):''}"></div></div>
     <div class="sub" style="margin-top:4px">El mes previsto es cuando se planeó; el mes en que se da es cuando efectivamente se presentó (puede ser otro). Si todavía no se dio, dejalo vacío.</div>
-    <label>Hermano</label><input id="eH" list="dlH" value="${esc(t.hermano||'')}"><datalist id="dlH">${nombres.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <label>Hermano</label><div class="hSel"><input id="eH" autocomplete="off" value="${esc(t.hermano||'')}" placeholder="Tocá para ver los ancianos"><div id="hL" class="hL" hidden></div></div>
     <label>Tema</label><input id="eT" value="${esc(t.tema||'')}">
     <label>Fuente de información o indicaciones de la sucursal</label><textarea id="eFu" style="min-height:110px">${esc(t.fuente||'')}</textarea>
     <label>Nota</label><input id="eN" value="${esc(t.nota||'')}">
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="eDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="eOk">Guardar</button></div>`);
+  // ancianos: primero los que hace más tiempo que no dan uno; los que tienen uno asignado sin dar, al final
+  const tk=x=>norm(x).replace(/[^a-z ]/g,' ').split(/\s+/).filter(Boolean);
+  const esDe=(h,n)=>{const a=tk(h),b=tk(n);return a.length&&a.every(w=>b.includes(w))&&ANCIANOS.filter(z=>a.every(w=>tk(z).includes(w))).length===1};   // "Enzo" o "Reynoso José" también cuentan
+  const info=n=>{const mios=T.filter(x=>x.id!==t.id&&esDe(x.hermano||'',n));const pend=mios.find(x=>!x.fecha_dada);
+    const ult=mios.filter(x=>x.fecha_dada).map(x=>x.fecha_dada).sort().pop()||'';return {n,pend,ult}};
+  const orden=()=>ANCIANOS.map(info).sort((a,b)=>(!!a.pend-!!b.pend)||(a.ult<b.ult?-1:a.ult>b.ult?1:0)||a.n.localeCompare(b.n,'es'));
+  const hL=$('#hL'),eH=$('#eH');
+  const mostrar=()=>{const q=norm(eH.value.trim()),l=orden().filter(x=>!q||norm(x.n).includes(q)||ANCIANOS.some(a=>norm(a)===q));
+    hL.innerHTML=l.map(x=>`<button type="button" class="hO ${x.pend?'pend':''}" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><span>${x.pend?'⏳ Ya tiene uno asignado sin dar'+(x.pend.mes?' ('+nomMes(x.pend.mes)+')':''):x.ult?'Último: '+nomMes(x.ult):'No figura que haya dado uno'}</span></button>`).join('')||'<div class="sub" style="padding:8px">Ningún anciano coincide (podés escribir otro nombre).</div>';
+    hL.hidden=false;hL.querySelectorAll('[data-n]').forEach(b=>b.onmousedown=e=>{e.preventDefault();eH.value=b.dataset.n;hL.hidden=true})};
+  eH.onfocus=mostrar;eH.onclick=mostrar;eH.oninput=mostrar;eH.onblur=()=>setTimeout(()=>{hL.hidden=true},150);
   $('#eOk').onclick=()=>{
     const m=$('#eM').value,fila={mes:m?m+'-01':null,fecha_dada:$('#eF').value?$('#eF').value+'-01':null,hermano:$('#eH').value.trim(),tema:$('#eT').value.trim(),fuente:$('#eFu').value.trim(),nota:$('#eN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
     if(!fila.tema)return toast('Falta el tema');if(!fila.mes&&!fila.fecha_dada)return toast('Poné el mes previsto o la fecha');
