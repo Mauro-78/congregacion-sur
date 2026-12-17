@@ -950,7 +950,7 @@ function hojaMes(m){
       for(const p of ps){const x=P[p.n]||{},pri=x.pri||{},aux=x.aux||{},est=ES_ESTUDIANTE(p.tipo);
         const nm=v=>e(v.n)+(v.a?' - '+e(v.a):'');
         if(est&&conAux&&!cab){h+=`<tr class="cabS"><td></td><td>Sala principal</td><td>Sala auxiliar</td></tr>`;cab=true}
-        const tit=`${p.n}. ${p.min} mins. ${e(p.titulo)}${p.tipo!=='estudio'&&p.desc?`<div class="d">${e(p.desc)}</div>`:''}`;
+        const tit=`${p.n}. ${p.min} mins. ${e(p.titulo)}`;
         if(p.tipo==='estudio'&&s.visita)h+=fila(`${p.n}. 30 mins. Discurso de servicio del superintendente de circuito`,'Superintendente de circuito');
         else if(est&&conAux)h+=`<tr><td>${tit}</td><td>${nm(pri)}</td><td>${nm(aux)}</td></tr>`;
         else h+=fila(tit,nm(pri));
@@ -958,7 +958,7 @@ function hojaMes(m){
     h+=fila('3 mins. Palabras de conclusión',e(a.presidente))+fila('Oración',e(a.oracion_fin))+'</table>';
   }
   const doc=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Vida y Ministerio · ${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</title><style>
-    @page{size:A4;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#111;margin:0}
+    @page{size:A4;margin:12mm}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#111;margin:0}
     h1{font-size:17px;text-align:center;margin:0 0 2px}.encab{text-align:center;font-size:12px;margin-bottom:8px}
     table.sem{width:100%;border-collapse:collapse;margin-bottom:9px;page-break-inside:avoid}td{border:1px solid #bbb;padding:3px 6px;vertical-align:top}
     td:first-child{width:52%}.tit td{background:#1f3a60;color:#fff;font-weight:bold;font-size:12.5px}.tit span{font-weight:normal}
