@@ -131,7 +131,14 @@ mark{background:#ffe066;color:#111;border-radius:3px;padding:0 1px}
 .raP{padding:11px 13px;margin-bottom:8px;border-left:5px solid var(--linea)}.raP.ok{border-left-color:#2e7d32}.raP.p{border-left-color:#e0a000}
 .raPh{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.raPh b{font-size:15.5px}.raPh .btn{margin-left:auto}
 .raD{font-size:14px;margin:4px 0 6px;color:var(--txt)}.raD ul{margin:2px 0;padding-left:22px}.raD p{margin:2px 0}
-.raRes{min-height:44px}.raHist .hR{color:#d32f2f;padding-left:22px}body.oscuro .raHist .hR{color:#ff8a80}.raHist{white-space:pre-wrap;padding:14px 16px;font-size:14.5px;line-height:1.5}.accN input{font-size:14px!important}
+.raRes{min-height:44px}
+.rt ul,.rt ol,.rtEd ul,.rtEd ol{margin:4px 0;padding-left:24px}.rt li,.rtEd li{margin:2px 0}
+.rtBar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;border:1px solid var(--linea);border-bottom:0;border-radius:10px 10px 0 0;background:var(--card2)}
+.rtB{font:inherit;font-size:14px;min-width:36px;height:34px;padding:0 8px;border:1px solid var(--linea);border-radius:8px;background:var(--card);color:var(--txt);cursor:pointer}.rtB:active{transform:scale(.95)}
+.rtSep{width:1px;height:24px;background:var(--linea);margin:0 2px}.rtCols{display:inline-flex;gap:3px}.rtCol{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linea);cursor:pointer;padding:0}
+.rtSel{font-size:13.5px!important;height:34px;padding:0 6px!important;width:auto!important;border-radius:8px}
+.rtEd{min-height:180px;max-height:50vh;overflow:auto;border:1px solid var(--linea);border-radius:0 0 10px 10px;padding:10px 12px;background:var(--card);color:var(--txt);font-size:16px;line-height:1.45;outline:none}.rtEd:focus{border-color:var(--azul)}
+.raP .rtEd{min-height:70px;font-size:15px}.raP .rtBar{padding:4px}.raP .rtB{min-width:32px;height:30px}.raHist .hR{color:#d32f2f;padding-left:22px}body.oscuro .raHist .hR{color:#ff8a80}.raHist{white-space:pre-wrap;padding:14px 16px;font-size:14.5px;line-height:1.5}.accN input{font-size:14px!important}
 
 </style>
 <script>
@@ -245,6 +252,62 @@ async function iniciar(){
   }catch(e){location.href='./?volver='+APP;return}
   await cargar();pintar();
 }
+// ===== Texto con formato (anuncios) =====
+const RT='<!--rt-->';
+const RT_FUENTES={'':'',serif:'Georgia, "Times New Roman", serif',mono:'"Courier New", monospace',redonda:'"Trebuchet MS", Verdana, sans-serif'};
+const RT_TAM={'':'',p:'0.85em',g:'1.25em',xg:'1.55em'};
+const RT_COLORES=['#c62828','#e65100','#2e7d32','#1565c0','#6a1b9a','#8d6e63'];
+function rtLimpio(html){
+  const doc=new DOMParser().parseFromString('<div>'+html+'</div>','text/html'),ok=/^(B|STRONG|I|EM|U|S|STRIKE|DEL|UL|OL|LI|BR|DIV|P|SPAN|FONT)$/;
+  const tamF={1:'0.85em',2:'0.85em',3:'',4:'1.25em',5:'1.25em',6:'1.55em',7:'1.55em'};
+  const limpiar=n=>{[...n.childNodes].forEach(c=>{
+    if(c.nodeType===3)return;
+    if(c.nodeType!==1||!ok.test(c.tagName)){if(c.nodeType===1&&!/^(SCRIPT|STYLE|IFRAME|OBJECT)$/.test(c.tagName)){limpiar(c);c.replaceWith(...c.childNodes)}else c.remove();return}
+    const st=[];const cs=c.style||{};
+    const col=c.getAttribute('color')||cs.color;if(col&&/^(#[0-9a-f]{3,6}|rgb\([\d,\s]+\))$/i.test(col.trim()))st.push('color:'+col.trim());
+    const ff=c.getAttribute('face')||cs.fontFamily;if(ff){const k=Object.keys(RT_FUENTES).find(k=>k&&RT_FUENTES[k].split(',')[0].replace(/"/g,'').toLowerCase()===ff.split(',')[0].replace(/["']/g,'').trim().toLowerCase());if(k)st.push('font-family:'+RT_FUENTES[k])}
+    const fs=c.getAttribute('size')?tamF[c.getAttribute('size')]:cs.fontSize;if(fs&&Object.values(RT_TAM).includes(fs))st.push('font-size:'+fs);
+    if(/bold|[6-9]00/.test(cs.fontWeight||''))st.push('font-weight:700');if(cs.fontStyle==='italic')st.push('font-style:italic');
+    if(/line-through/.test(cs.textDecoration||cs.textDecorationLine||''))st.push('text-decoration:line-through');else if(/underline/.test(cs.textDecoration||cs.textDecorationLine||''))st.push('text-decoration:underline');
+    limpiar(c);
+    let el=c;if(c.tagName==='FONT'){el=doc.createElement('span');el.append(...c.childNodes);c.replaceWith(el)}
+    [...el.attributes].forEach(a=>el.removeAttribute(a.name));if(st.length)el.setAttribute('style',st.join(';'))});};
+  limpiar(doc.body.firstChild);return doc.body.firstChild.innerHTML;
+}
+const rtEsRico=t=>String(t||'').startsWith(RT);
+const rtPlano=t=>rtEsRico(t)?new DOMParser().parseFromString(t.replace(/<br\s*\/?>|<\/(div|p|li)>/gi,'\n'),'text/html').body.textContent:String(t||'');
+const rtMostrar=t=>rtEsRico(t)?`<div class="rt">${rtLimpio(t.slice(RT.length))}</div>`:esc(t||'');
+function rtEditor(id,valor){
+  const ini=rtEsRico(valor)?rtLimpio(valor.slice(RT.length)):esc(valor||'').replace(/\n/g,'<br>');
+  const b=(c,t,tit)=>`<button type="button" class="rtB" data-c="${c}" title="${tit}">${t}</button>`;
+  return `<div class="rtBar" data-para="${id}">
+    ${b('bold','<b>N</b>','Negrita')}${b('italic','<i>C</i>','Cursiva')}${b('underline','<u>S</u>','Subrayado')}${b('strikeThrough','<s>T</s>','Tachado')}
+    <span class="rtSep"></span>${b('insertUnorderedList','• ≡','Viñetas')}${b('insertOrderedList','1. ≡','Numeración')}
+    <span class="rtSep"></span><span class="rtCols">${RT_COLORES.map(c=>`<button type="button" class="rtCol" data-col="${c}" style="background:${c}" title="Color"></button>`).join('')}</span>
+    <span class="rtSep"></span><select class="rtSel" data-s="fuente" title="Tipo de letra"><option value="">Letra normal</option><option value="serif">Clásica</option><option value="redonda">Redonda</option><option value="mono">Máquina</option></select>
+    <select class="rtSel" data-s="tam" title="Tamaño"><option value="">Tamaño normal</option><option value="p">Chica</option><option value="g">Grande</option><option value="xg">Muy grande</option></select>
+    ${b('removeFormat','⌫ Formato','Quitar formato')}</div>
+  <div id="${id}" class="rtEd" contenteditable="true">${ini}</div>`;
+}
+function rtActivar(id){
+  const ed=document.getElementById(id),bar=document.querySelector(`.rtBar[data-para="${id}"]`);
+  try{document.execCommand('styleWithCSS',false,true)}catch(e){}
+  let rango=null;const guardarSel=()=>{const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))rango=s.getRangeAt(0).cloneRange()};
+  const volverSel=()=>{ed.focus();if(rango){const s=getSelection();s.removeAllRanges();s.addRange(rango)}};
+  ['keyup','mouseup','touchend','input'].forEach(e=>ed.addEventListener(e,guardarSel));document.addEventListener('selectionchange',guardarSel);
+  bar.querySelectorAll('button').forEach(x=>{x.onmousedown=e=>e.preventDefault();x.onclick=()=>{volverSel();
+    if(x.dataset.c){document.execCommand(x.dataset.c,false,null);if(x.dataset.c==='removeFormat')document.execCommand('unlink')}
+    else if(x.dataset.col)document.execCommand('foreColor',false,x.dataset.col);guardarSel()}});
+  const envolver=(prop,val)=>{volverSel();const s=getSelection();if(!s.rangeCount||s.isCollapsed)return toast('Primero seleccioná el texto');
+    const sp=document.createElement('span');if(val)sp.style[prop]=val;sp.appendChild(s.getRangeAt(0).extractContents());s.getRangeAt(0).insertNode(sp);guardarSel()};
+  bar.querySelectorAll('.rtSel').forEach(sel=>sel.onchange=()=>{envolver(sel.dataset.s==='fuente'?'fontFamily':'fontSize',(sel.dataset.s==='fuente'?RT_FUENTES:RT_TAM)[sel.value]);sel.value=''});
+  ed.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
+}
+function rtValor(id){const ed=document.getElementById(id);const h=rtLimpio(ed.innerHTML).trim();
+  const plano=ed.innerText.trim();if(!plano)return '';
+  const conFormato=/<(b|strong|i|em|u|s|strike|del|ul|ol|li|span)[\s>]/i.test(h);
+  return conFormato?RT+h:ed.innerText.replace(/ /g,' ').replace(/\n{3,}/g,'\n\n').trim()}
+
 // ---------- Reuniones de ancianos (solo el superusuario) ----------
 let R=[],P=[],VER=null;   // reuniones, puntos, reunión abierta
 async function cargar(){
@@ -316,7 +379,7 @@ function pintarReunion(r){
   const tarjeta=p=>{n++;const [cl,txt]=estadoP(p);return `<div class="card raP ${cl}" id="p${p.id}">
     <div class="raPh"><b>${n}. ${esc(p.titulo)}</b>${p.origen?` <span class="sub">(${esc(p.origen)})</span>`:''}<span class="est ${cl}">${esc(txt)}</span><button class="btn s" data-ed="${p.id}" title="Editar el punto">✏️</button></div>
     ${p.detalle?`<div class="raD">${rich(p.detalle)}</div>`:''}
-    <label>Qué se resolvió</label><textarea class="raRes" data-res="${p.id}" rows="2" placeholder="Anotá lo que se decide…">${esc(p.resuelto||'')}</textarea>
+    <label>Qué se resolvió <span class="sub">(se guarda solo al salir del recuadro)</span></label>${rtEditor('res'+p.id,p.resuelto||'')}
     <div class="raAc">${(p.acciones||[]).map((a,i)=>`<label class="accI ${a.hecho?'hecho':''}"><input type="checkbox" data-acc="${p.id}:${i}" ${a.hecho?'checked':''}> <span>${esc(a.t)}${a.quien?` <b>· ${esc(a.quien)}</b>`:''}${a.hecho&&a.cuando?`<span class="sub"> (hecho ${fCorta(a.cuando)})</span>`:''}</span><button class="btn s xA" data-xa="${p.id}:${i}" title="Quitar">✕</button></label>`).join('')}
       <div class="fila accN"><input data-na="${p.id}" placeholder="+ Acción a hacer (qué)…" style="flex:2"><input data-nq="${p.id}" placeholder="Quién" style="flex:1"><button class="btn s" data-aa="${p.id}">Agregar</button></div></div>
     <label class="chk" style="margin-top:6px"><input type="checkbox" data-cer="${p.id}" ${p.cerrado?'checked':''}> Resuelto (si queda sin tildar, pasa como pendiente a la próxima reunión)</label></div>`};
@@ -333,8 +396,10 @@ function pintarReunion(r){
   $('#cop').onclick=async()=>{const t=textoAgenda(r);try{await navigator.clipboard.writeText(t);toast('Agenda copiada')}catch(e){modal(`<h2>Agenda</h2><textarea rows="18" style="width:100%">${esc(t)}</textarea>`)}};
   $('#imp').onclick=()=>imprimir(r);$('#pdf').onclick=()=>crearPDF(r);
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarPunto(P.find(p=>p.id===+b.dataset.ed)));
-  document.querySelectorAll('[data-res]').forEach(t=>t.onchange=async()=>{const id=+t.dataset.res,p=P.find(x=>x.id===id);
-    const {error}=await sb.from('ra_puntos').update({resuelto:t.value.trim(),actualizado:new Date().toISOString(),por:yoNombre()}).eq('id',id);if(error)return toast('Error: '+error.message);p.resuelto=t.value.trim();toast('Guardado');refrescarEstado(p)});
+  ps.forEach(p=>{const id='res'+p.id;rtActivar(id);const ed=document.getElementById(id);
+    ed.addEventListener('focusout',async e=>{if(ed.contains(e.relatedTarget)||(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(`.rtBar[data-para="${id}"]`)))return;
+      const v=rtValor(id);if(v===(p.resuelto||''))return;
+      const {error}=await sb.from('ra_puntos').update({resuelto:v,actualizado:new Date().toISOString(),por:yoNombre()}).eq('id',p.id);if(error)return toast('Error: '+error.message);p.resuelto=v;toast('Guardado');refrescarEstado(p)})});
   document.querySelectorAll('[data-acc]').forEach(c=>c.onchange=()=>marcarAccion(c.dataset.acc,c.checked));
   document.querySelectorAll('[data-cer]').forEach(c=>c.onchange=async()=>{const id=+c.dataset.cer,p=P.find(x=>x.id===id);
     const {error}=await sb.from('ra_puntos').update({cerrado:c.checked,actualizado:new Date().toISOString(),por:yoNombre()}).eq('id',id);if(error)return toast('Error: '+error.message);p.cerrado=c.checked;toast(c.checked?'✓ Resuelto':'Queda pendiente');refrescarEstado(p)});
@@ -376,7 +441,7 @@ function editarReunion(r,nueva){
     if(!nueva)return guardar(sb.from('ra_reuniones').update(f).eq('id',r.id));
     $('#rOk').disabled=true;
     const {data:nr,error}=await sb.from('ra_reuniones').insert(f).select().single();if(error){$('#rOk').disabled=false;return toast('Error: '+error.message)}
-    let o=0;const copias=pend.map(p=>({reunion_id:nr.id,orden:++o,titulo:p.titulo,detalle:p.detalle+(p.resuelto?`\n- Se resolvió (${fCorta(ult.fecha)}): ${p.resuelto}`:'')+accPend(p).map(a=>`\n- Pendiente: ${a.t}${a.quien?' ('+a.quien+')':''}`).join(''),origen:p.origen||MESES[+ult.fecha.slice(5,7)-1],viene_de:p.id,por:yoNombre()}));
+    let o=0;const copias=pend.map(p=>({reunion_id:nr.id,orden:++o,titulo:p.titulo,detalle:p.detalle+(p.resuelto?`\n- Se resolvió (${fCorta(ult.fecha)}): ${rtPlano(p.resuelto).replace(/\s*\n+\s*/g,' / ').trim()}`:'')+accPend(p).map(a=>`\n- Pendiente: ${a.t}${a.quien?' ('+a.quien+')':''}`).join(''),origen:p.origen||MESES[+ult.fecha.slice(5,7)-1],viene_de:p.id,por:yoNombre()}));
     if(copias.length){const e2=await sb.from('ra_puntos').insert(copias);if(e2.error)return toast('Error: '+e2.error.message)}
     for(const p of bl){const e3=await sb.from('ra_puntos').update({reunion_id:nr.id,orden:++o}).eq('id',p.id);if(e3.error)return toast('Error: '+e3.error.message)}
     VER=nr.id;await guardar(Promise.resolve({}),'Reunión armada');
@@ -408,9 +473,9 @@ function htmlResoluciones(r){
   const ps=puntosDe(r.id),f=r.fecha?r.fecha.split('-').reverse().join('/'):'';
   const det=p=>(p.detalle||'').trim()?'<div class="det">'+rich(p.detalle)+'</div>':'';
   const res=p=>{const t=(p.resuelto||'').trim(),acc=p.acciones||[];if(!t&&!acc.length)return '';
-    return `<div class="res">${t?t.split('\n').map(l=>`<p>${esc(l)}</p>`).join(''):''}${acc.map(a=>`<p>${a.hecho?'✓':'•'} ${esc(a.t)}${a.quien?' ('+esc(a.quien)+')':''}${a.hecho?'':' — pendiente'}</p>`).join('')}</div>`};
+    return `<div class="res">${t?(rtEsRico(t)?rtLimpio(t.slice(RT.length)):t.split('\n').map(l=>`<p>${esc(l)}</p>`).join('')):''}${acc.map(a=>`<p>${a.hecho?'✓':'•'} ${esc(a.t)}${a.quien?' ('+esc(a.quien)+')':''}${a.hecho?'':' — pendiente'}</p>`).join('')}</div>`};
   return `<div class="pdfRA"><style>.pdfRA{font-family:Verdana,Tahoma,Arial,sans-serif;font-size:10pt;color:#000;line-height:1.45;padding:4px 6px}.pdfRA .c p{margin:0}.pdfRA ol{margin:2px 0 0;padding-left:34px}.pdfRA li{margin:0 0 7px;text-align:justify;page-break-inside:avoid}
-    .pdfRA .det ul{margin:1px 0;padding-left:18px}.pdfRA .det p{margin:1px 0}.pdfRA .res{color:#e00000}.pdfRA .res p{margin:2px 0}.pdfRA .pie{margin-top:8px}.pdfRA .pie p{margin:0}</style>
+    .pdfRA .det ul{margin:1px 0;padding-left:18px}.pdfRA .det p{margin:1px 0}.pdfRA .res,.pdfRA .res *{color:#e00000!important;font-family:inherit!important;font-size:inherit!important;background:none!important}.pdfRA .res ul,.pdfRA .res ol{margin:2px 0;padding-left:20px}.pdfRA .res p{margin:2px 0}.pdfRA .pie{margin-top:8px}.pdfRA .pie p{margin:0}</style>
     <div class="c"><p><b>Reunión de Ancianos ${f}</b></p>${r.lugar?`<p><b>Lugar:</b> ${esc(r.lugar)}</p>`:''}${r.hora?`<p><b>Hora:</b> ${esc(r.hora)}</p>`:''}${r.oracion_ini?`<p><b>Oración Inicial:</b> ${esc(r.oracion_ini)}</p>`:''}<p><b>Temas:</b></p></div>
     <ol>${ps.map(p=>`<li>${esc(p.titulo)}${det(p)}${res(p)}</li>`).join('')}</ol>
     <div class="pie">${r.oracion_fin?`<p><b>Oración Final:</b> ${esc(r.oracion_fin)}</p>`:''}${(r.notas||'').trim()?r.notas.split('\n').filter(x=>x.trim()).map(l=>`<p>${esc(l)}</p>`).join(''):''}</div></div>`;
