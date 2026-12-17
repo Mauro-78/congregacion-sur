@@ -962,32 +962,29 @@ async function suEncargados(c){
   const act=PER.filter(p=>p.activo!==false&&!p.extra&&p.sexo!=='M').sort((x,y)=>(y.anc-x.anc)||x.nombre.localeCompare(y.nombre,'es'));
   const e=AJ.encargados||{},pa=AJ.permisos_aux||Object.fromEntries(CAP.map(([k])=>[k,true]));
   const [rp,rm]=await Promise.all([sb.from('perfiles').select('id,nombre,usuario,activo').eq('activo',true).order('nombre'),sb.from('permisos').select('*').eq('app','vmc')]);
-  const perf=rp.data||[],pm=rm.data||[],auxU=pm.filter(x=>x.rol==='aux').map(x=>x.user_id);
+  const perf=rp.data||[],pm=rm.data||[];
   const sel=(id,v)=>`<select id="${id}"><option value="">— Sin elegir —</option>${act.map(p=>`<option value="${p.k}" ${p.k===v?'selected':''}>${esc(p.nombre)}${p.anc?' (anciano)':p.sm?' (S.M.)':''}</option>`).join('')}</select>`;
-  const nomU=u=>{const f=perf.find(x=>x.id===u);return f?f.nombre:'?'};
   c.innerHTML=`<p class="sub">El superintendente y su auxiliar aparecen al final del mensaje del S-89 (“ante cualquier inconveniente podés comunicarte con…”), con el celular de Gestión.</p>
     <label>Superintendente de la reunión Vida y Ministerio Cristianos</label>${sel('eSup',e.sup)}
     <div class="sub">El superintendente ve y puede hacer todo (si tiene el permiso de administrador de esta app en el portal).</div>
     <label style="margin-top:10px">Auxiliar</label>${sel('eAux',e.aux)}
-    <label style="margin-top:8px">Usuario del portal del auxiliar</label><select id="eAuxU"><option value="">— Ninguno —</option>${perf.map(f=>`<option value="${f.id}" ${auxU.includes(f.id)?'selected':''}>${esc(f.nombre||f.usuario)}</option>`).join('')}</select>
-    <div class="sub">${auxU.length?'Hoy tiene permiso de auxiliar: '+auxU.map(u=>esc(nomU(u))).join(', ')+'.':'Nadie tiene todavía el permiso de auxiliar en el portal.'}</div>
     <label style="margin-top:10px">Qué ve y puede hacer el auxiliar</label>
     <div class="capL">${CAP.map(([k,t])=>`<label class="chk"><input type="checkbox" data-cap="${k}" ${pa[k]?'checked':''}> ${t}</label>`).join('')}</div>
     <div class="fila" style="gap:8px;margin-top:4px"><button class="btn s" id="cTodo">Tildar todo</button><button class="btn s" id="cNada">Destildar todo</button></div>
     <div class="sub">Con todo tildado ve y hace lo mismo que el superintendente; con todo destildado solo ve el programa.</div>
     <div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="btn p" id="eOk">Guardar</button></div>`;
   const cs=[...c.querySelectorAll('[data-cap]')];$('#cTodo').onclick=()=>cs.forEach(x=>x.checked=true);$('#cNada').onclick=()=>cs.forEach(x=>x.checked=false);
-  $('#eAux').onchange=()=>{const p=PER.find(x=>x.k===$('#eAux').value);if(!p)return;const t=sinAc(p.completo||p.nombre).split(' ').filter(w=>w.length>2);
-    const f=perf.find(f=>{const n=sinAc(f.nombre||'');return t.filter(w=>n.includes(w)).length>=2});if(f)$('#eAuxU').value=f.id};
+  const usuarioDe=k=>{const p=PER.find(x=>x.k===k);if(!p)return '';const t=sinAc(p.completo||p.nombre).split(' ').filter(w=>w.length>2);
+    const f=perf.find(f=>{const n=sinAc(f.nombre||'');return t.filter(w=>n.includes(w)).length>=Math.min(2,t.length)});return f?f.id:''};
   $('#eOk').onclick=async()=>{
-    const enc={sup:$('#eSup').value||null,aux:$('#eAux').value||null},caps=Object.fromEntries(cs.map(x=>[x.dataset.cap,x.checked])),u=$('#eAuxU').value,por=yoNombre(),ahora=new Date().toISOString();
+    const enc={sup:$('#eSup').value||null,aux:$('#eAux').value||null},caps=Object.fromEntries(cs.map(x=>[x.dataset.cap,x.checked])),u=enc.aux?usuarioDe(enc.aux):'',por=yoNombre(),ahora=new Date().toISOString();
     let r=await sb.from('vmc_ajustes').upsert([{clave:'encargados',valor:enc,actualizado:ahora,por},{clave:'permisos_aux',valor:caps,actualizado:ahora,por}],{onConflict:'clave'});if(r.error)return toast('Error: '+r.error.message);
     // permiso del portal: solo un usuario con rol "auxiliar" en esta app (no se toca a quien es administrador o solo envía)
     for(const x of pm.filter(x=>x.rol==='aux'&&x.user_id!==u)){r=await sb.from('permisos').delete().eq('id',x.id);if(r.error)return toast('Error: '+r.error.message)}
     if(u&&!pm.some(x=>x.user_id===u)){r=await sb.from('permisos').insert({user_id:u,app:'vmc',rol:'aux'});if(r.error)return toast('Error: '+r.error.message)}
     else if(u){const x=pm.find(x=>x.user_id===u&&x.rol==='envios');if(x){r=await sb.from('permisos').update({rol:'aux'}).eq('id',x.id);if(r.error)return toast('Error: '+r.error.message)}
       else if(pm.some(x=>x.user_id===u&&x.rol==='admin'))toast('Ese usuario es administrador de esta app: ya puede hacer todo')}
-    AJ.encargados=enc;AJ.permisos_aux=caps;calcPuede();toast('✓ Guardado');supUsuario('enc')};
+    AJ.encargados=enc;AJ.permisos_aux=caps;calcPuede();toast(enc.aux&&!u?'Guardado, pero el auxiliar no tiene usuario en el portal: crealo en Usuarios y permisos':'✓ Guardado');supUsuario('enc')};
 }
 
 // ---------- Programa del mes para el tablero (imprimir o PDF) ----------
