@@ -131,7 +131,7 @@ mark{background:#ffe066;color:#111;border-radius:3px;padding:0 1px}
 .raP{padding:11px 13px;margin-bottom:8px;border-left:5px solid var(--linea)}.raP.ok{border-left-color:#2e7d32}.raP.p{border-left-color:#e0a000}
 .raPh{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.raPh b{font-size:15.5px}.raPh .btn{margin-left:auto}
 .raD{font-size:14px;margin:4px 0 6px;color:var(--txt)}.raD ul{margin:2px 0;padding-left:22px}.raD p{margin:2px 0}
-.raRes{min-height:44px}.accN input{font-size:14px!important}
+.raRes{min-height:44px}.raHist .hR{color:#d32f2f;padding-left:22px}body.oscuro .raHist .hR{color:#ff8a80}.raHist{white-space:pre-wrap;padding:14px 16px;font-size:14.5px;line-height:1.5}.accN input{font-size:14px!important}
 
 </style>
 <script>
@@ -287,9 +287,9 @@ function pintar(){
   let anioAnt='';
   for(const r of R){
     const a=r.fecha?r.fecha.slice(0,4):'Sin fecha';if(a!==anioAnt){anioAnt=a;html+=`<div class="mes">${a}</div>`}
-    const ps=puntosDe(r.id),ok=ps.filter(p=>p.cerrado).length,fut=r.fecha>hoyISO();
+    const ps=puntosDe(r.id),ok=ps.filter(p=>p.cerrado).length,fut=r.fecha>hoyISO(),hist=r.historico&&!ps.length;
     html+=`<div class="card raR cl ${fut?'p':ok===ps.length&&ps.length?'ok':''}" data-r="${r.id}"><div class="nlf"><div class="m">${r.fecha?fD(r.fecha).getDate()+' '+MESES[fD(r.fecha).getMonth()].slice(0,3):'—'}</div><span class="est ${fut?'p':''}">${fut?'Próxima':'Reunión'}</span></div>
-      <div><div class="tt">Reunión de ancianos${r.fecha?' · '+fLarga(r.fecha):''}</div><div class="sub">${ps.length} puntos · ${ok} resueltos · ${ps.length-ok} abiertos${r.lugar?' · '+esc(r.lugar):''}${r.hora?' · '+esc(r.hora)+' hs':''}</div></div></div>`;
+      <div><div class="tt">Reunión de ancianos${r.fecha?' · '+fLarga(r.fecha):''}</div><div class="sub">${hist?'📜 Registro histórico (resoluciones)':ps.length+' puntos · '+ok+' resueltos · '+(ps.length-ok)+' abiertos'}${r.lugar?' · '+esc(r.lugar):''}${r.hora?' · '+esc(r.hora)+' hs':''}</div></div></div>`;
   }
   if(!R.length)html+='<div class="vacio">Todavía no hay reuniones cargadas</div>';
   $('#vista').innerHTML=html;
@@ -306,6 +306,12 @@ async function marcarAccion(k,v){
   if(error)return toast('Error: '+error.message);p.acciones=acc;toast(v?'✓ Hecho':'Desmarcado');pintar();
 }
 function pintarReunion(r){
+  if(r.historico&&!puntosDe(r.id).length){   // reuniones anteriores: el texto de las resoluciones tal como estaba
+    $('#vista').innerHTML=`<div class="barra"><button class="btn" id="volver">← Reuniones</button></div>
+      <h2 style="margin:6px 0 2px">Reunión de ancianos${r.fecha?' · '+fLarga(r.fecha):''}</h2><div class="sub" style="margin-bottom:8px">📜 Registro histórico${r.archivo?' · copiado de “'+esc(r.archivo)+'”':''}</div>
+      <div class="card raHist">${histHTML(r.historico)}</div>`;
+    $('#volver').onclick=()=>{VER=null;pintar()};return;
+  }
   const ps=puntosDe(r.id),pen=ps.filter(esPend),nue=ps.filter(p=>!esPend(p));let n=0;
   const tarjeta=p=>{n++;const [cl,txt]=estadoP(p);return `<div class="card raP ${cl}" id="p${p.id}">
     <div class="raPh"><b>${n}. ${esc(p.titulo)}</b>${p.origen?` <span class="sub">(${esc(p.origen)})</span>`:''}<span class="est ${cl}">${esc(txt)}</span><button class="btn s" data-ed="${p.id}" title="Editar el punto">✏️</button></div>
@@ -314,7 +320,7 @@ function pintarReunion(r){
     <div class="raAc">${(p.acciones||[]).map((a,i)=>`<label class="accI ${a.hecho?'hecho':''}"><input type="checkbox" data-acc="${p.id}:${i}" ${a.hecho?'checked':''}> <span>${esc(a.t)}${a.quien?` <b>· ${esc(a.quien)}</b>`:''}${a.hecho&&a.cuando?`<span class="sub"> (hecho ${fCorta(a.cuando)})</span>`:''}</span><button class="btn s xA" data-xa="${p.id}:${i}" title="Quitar">✕</button></label>`).join('')}
       <div class="fila accN"><input data-na="${p.id}" placeholder="+ Acción a hacer (qué)…" style="flex:2"><input data-nq="${p.id}" placeholder="Quién" style="flex:1"><button class="btn s" data-aa="${p.id}">Agregar</button></div></div>
     <label class="chk" style="margin-top:6px"><input type="checkbox" data-cer="${p.id}" ${p.cerrado?'checked':''}> Resuelto (si queda sin tildar, pasa como pendiente a la próxima reunión)</label></div>`};
-  let html=`<div class="barra"><button class="btn" id="volver">← Reuniones</button><span class="esp"></span><button class="btn" id="cop">📋 Copiar agenda</button><button class="btn" id="imp">🖨 Imprimir agenda</button><button class="btn" id="edR">✏️ Datos</button></div>
+  let html=`<div class="barra"><button class="btn" id="volver">← Reuniones</button><span class="esp"></span><button class="btn p" id="pdf">📄 Crear PDF</button><button class="btn" id="cop">📋 Copiar agenda</button><button class="btn" id="imp">🖨 Imprimir agenda</button><button class="btn" id="edR">✏️ Datos</button></div>
     <h2 style="margin:6px 0 2px">Reunión de ancianos</h2>
     <div class="raCab">${r.fecha?`<div><b>Fecha:</b> ${fLarga(r.fecha)}</div>`:''}${r.lugar?`<div><b>Lugar:</b> ${esc(r.lugar)}</div>`:''}${r.hora?`<div><b>Hora:</b> ${esc(r.hora)}</div>`:''}${r.oracion_ini?`<div><b>Oración inicial:</b> ${esc(r.oracion_ini)}</div>`:''}</div>
     ${pen.length?'<div class="mes">Pendientes de reuniones anteriores</div>'+pen.map(tarjeta).join(''):''}
@@ -325,7 +331,7 @@ function pintarReunion(r){
   $('#vista').innerHTML=html;
   $('#volver').onclick=()=>{VER=null;pintar()};$('#edR').onclick=()=>editarReunion(r);
   $('#cop').onclick=async()=>{const t=textoAgenda(r);try{await navigator.clipboard.writeText(t);toast('Agenda copiada')}catch(e){modal(`<h2>Agenda</h2><textarea rows="18" style="width:100%">${esc(t)}</textarea>`)}};
-  $('#imp').onclick=()=>imprimir(r);
+  $('#imp').onclick=()=>imprimir(r);$('#pdf').onclick=()=>crearPDF(r);
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarPunto(P.find(p=>p.id===+b.dataset.ed)));
   document.querySelectorAll('[data-res]').forEach(t=>t.onchange=async()=>{const id=+t.dataset.res,p=P.find(x=>x.id===id);
     const {error}=await sb.from('ra_puntos').update({resuelto:t.value.trim(),actualizado:new Date().toISOString(),por:yoNombre()}).eq('id',id);if(error)return toast('Error: '+error.message);p.resuelto=t.value.trim();toast('Guardado');refrescarEstado(p)});
@@ -341,6 +347,8 @@ function pintarReunion(r){
   const addP=async()=>{const t=$('#npN').value.trim();if(!t)return;await guardar(sb.from('ra_puntos').insert({reunion_id:r.id,titulo:t,orden:(ps.length?Math.max(...ps.map(p=>p.orden)):0)+1,por:yoNombre()}),'Punto agregado')};
   $('#npA').onclick=addP;$('#npN').onkeydown=e=>{if(e.key==='Enter')addP()};
 }
+// texto histórico: "» " = lo resuelto (en rojo, como en los PDF), ~~texto~~ = tachado
+const histHTML=t=>t.split('\n').map(l=>{let h=esc(l).replace(/~~(.+?)~~/g,'<s>$1</s>');return /^»\s?/.test(l)?`<div class="hR">${h.replace(/^»\s?/,'')}</div>`:`<div>${h||'&nbsp;'}</div>`}).join('');
 function refrescarEstado(p){const el=$('#p'+p.id);if(!el)return;const [cl,txt]=estadoP(p);el.className='card raP '+cl;const e=el.querySelector('.raPh .est');e.className='est '+cl;e.textContent=txt}
 function editarPunto(p){
   modal(`<h2>${p.reunion_id?'Editar punto':'Punto para la próxima reunión'}</h2>
@@ -392,6 +400,31 @@ function imprimir(r){
     <h2>Temas</h2>${pen.length?'<h3>Pendientes de reuniones anteriores</h3>'+pen.map(item).join(''):''}${nue.length?'<h3>Puntos nuevos</h3>'+nue.map(item).join(''):''}
     <p style="margin-top:14px"><b>Oración final:</b> ${esc(r.oracion_fin||'')}</p><script>setTimeout(()=>print(),300)<\/script><\/body><\/html>`;
   const w=window.open('','_blank');if(w){w.document.write(h);w.document.close()}else toast('Permití las ventanas emergentes para imprimir');
+}
+
+// PDF con lo resuelto (como el que se manda a los demás ancianos): tema en negro, resolución en rojo
+const cargarJs=u=>new Promise((ok,mal)=>{if(document.querySelector(`script[src="${u}"]`))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=mal;document.head.appendChild(s)});
+function htmlResoluciones(r){
+  const ps=puntosDe(r.id),f=r.fecha?r.fecha.split('-').reverse().join('/'):'';
+  const det=p=>(p.detalle||'').trim()?'<div class="det">'+rich(p.detalle)+'</div>':'';
+  const res=p=>{const t=(p.resuelto||'').trim(),acc=p.acciones||[];if(!t&&!acc.length)return '';
+    return `<div class="res">${t?t.split('\n').map(l=>`<p>${esc(l)}</p>`).join(''):''}${acc.map(a=>`<p>${a.hecho?'✓':'•'} ${esc(a.t)}${a.quien?' ('+esc(a.quien)+')':''}${a.hecho?'':' — pendiente'}</p>`).join('')}</div>`};
+  return `<div class="pdfRA"><style>.pdfRA{font-family:Verdana,Tahoma,Arial,sans-serif;font-size:10pt;color:#000;line-height:1.45;padding:4px 6px}.pdfRA .c p{margin:0}.pdfRA ol{margin:2px 0 0;padding-left:34px}.pdfRA li{margin:0 0 7px;text-align:justify;page-break-inside:avoid}
+    .pdfRA .det ul{margin:1px 0;padding-left:18px}.pdfRA .det p{margin:1px 0}.pdfRA .res{color:#e00000}.pdfRA .res p{margin:2px 0}.pdfRA .pie{margin-top:8px}.pdfRA .pie p{margin:0}</style>
+    <div class="c"><p><b>Reunión de Ancianos ${f}</b></p>${r.lugar?`<p><b>Lugar:</b> ${esc(r.lugar)}</p>`:''}${r.hora?`<p><b>Hora:</b> ${esc(r.hora)}</p>`:''}${r.oracion_ini?`<p><b>Oración Inicial:</b> ${esc(r.oracion_ini)}</p>`:''}<p><b>Temas:</b></p></div>
+    <ol>${ps.map(p=>`<li>${esc(p.titulo)}${det(p)}${res(p)}</li>`).join('')}</ol>
+    <div class="pie">${r.oracion_fin?`<p><b>Oración Final:</b> ${esc(r.oracion_fin)}</p>`:''}${(r.notas||'').trim()?r.notas.split('\n').filter(x=>x.trim()).map(l=>`<p>${esc(l)}</p>`).join(''):''}</div></div>`;
+}
+async function crearPDF(r){
+  const b=$('#pdf');b.disabled=true;b.textContent='Armando el PDF…';
+  try{
+    await cargarJs('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+    const cont=document.createElement('div');cont.style.cssText='position:fixed;left:-10000px;top:0;width:740px;background:#fff';cont.innerHTML=htmlResoluciones(r);document.body.appendChild(cont);
+    const nom=`Reunión de Ancianos ${r.fecha?r.fecha.split('-').reverse().join('-'):''} con resoluciones.pdf`;
+    await html2pdf().set({margin:[14,16,14,16],filename:nom,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:'li'}}).from(cont.firstElementChild).save();
+    cont.remove();toast('PDF descargado');
+  }catch(e){toast('No se pudo crear el PDF: '+(e.message||e))}
+  b.disabled=false;b.textContent='📄 Crear PDF';
 }
 
 iniciar();
