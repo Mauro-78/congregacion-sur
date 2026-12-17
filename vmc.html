@@ -141,6 +141,9 @@ h2.mover{cursor:move;user-select:none}
 [data-tema=oscuro] .av2.r{background:#4a1f1f;color:#ffb4b0}[data-tema=oscuro] .av2.a{background:#3d3214;color:#ffd98a}
 .tabsP{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}.famL{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:10px}.famC{padding:8px 10px}.famC .tag{display:inline-block;margin:3px 2px 0}.famC a{text-decoration:none;color:inherit;opacity:.6}
 .tag.r{background:#fde2e1;color:#9b1c1c}.elegir tbody tr{cursor:pointer}.elegir tbody tr:hover{background:var(--card2)}
+.descP{font-size:13px;color:var(--sub);margin-top:3px;line-height:1.35}.envOk td{opacity:.6}.envT td{vertical-align:middle}.envT .btn{margin:0 2px}
+.s38n{background:#e3f4e6;border-radius:6px;padding:5px 8px;margin:4px 0;font-size:13px}.s38q{background:#fde2e1;border-radius:6px;padding:5px 8px;margin:4px 0;font-size:13px;text-decoration:line-through}
+[data-tema=oscuro] .s38n{background:#1d3324}[data-tema=oscuro] .s38q{background:#4a1f1f}.ancG td,.ancG th{text-align:center}.ancG td:first-child,.ancG th:first-child{text-align:left}
 @media(max-width:700px){.gen{grid-template-columns:1fr 1fr}.salas{grid-template-columns:1fr}.cab{flex-direction:column}.cab .acc{flex-direction:row;align-items:center}}
 
 </style>
@@ -165,6 +168,8 @@ header h1 small,header h1 #quien{color:#d6e4ff!important}
 header img,img.logo{border-radius:24%!important}
 #nomDer{color:#e8f0ff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw;margin:0 8px 0 auto;align-self:center;flex-shrink:0}@media(max-width:520px){#nomDer{font-size:11.5px;max-width:22vw;white-space:normal;line-height:1.15;text-align:right;margin-right:6px}header h1{min-width:0;margin-right:8px!important}}
 header .btnTema{font-size:17px!important;padding:6px 10px!important;min-width:42px;border-radius:9px!important;background:rgba(255,255,255,.15)!important;border:1px solid rgba(255,255,255,.45)!important;color:#fff!important}
+/* botones azules siempre con letra blanca */
+.btn.p,.btn.p:hover,button.p{color:#fff!important}
 /* celular: botones fáciles de tocar y sin zoom automático al escribir */
 a,button,.btn,select,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media(pointer:coarse){.btn,.btn.s{min-height:38px}header .btnTema,.btn-portal,.hdrPortal{min-height:40px}input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
@@ -246,7 +251,7 @@ async function iniciar(){
     window.ES_SUPER=!!ses.es_super;let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
     if(!p&&false)p={rol:'ver'};
     if(!p){location.href='./';return}
-    EDITA=p.rol==='admin'||p.rol==='aux';
+    EDITA=p.rol==='admin'||p.rol==='aux';window.ENVIA=EDITA||p.rol==='envios';
     document.body.classList.toggle('solover',!EDITA);
     $('#quien').textContent=(ses.nombre||ses.usuario||'')+(EDITA?' · Puede editar':' · Solo ver');
     document.body.classList.remove('sin-sesion');
@@ -393,14 +398,14 @@ function pintar(){
   const lh=lunes(hoyISO());
   let lista=S.slice();if(filtroS==='prox')lista=lista.filter(s=>s.semana>=masDias(lh,-7));
   let html=`<div class="barra"><select id="fS" style="width:auto"><option value="prox">Próximas semanas</option><option value="todo">Todas</option></select>
-    <span class="esp"></span><button class="btn p" id="bAuto">🤖 Asignar</button><button class="btn" id="bPart">👥 Participantes</button><button class="btn" id="bNom">👤 Nombres</button><button class="btn" id="bS89">🖨 Imprimir S-89 del mes</button><button class="btn" id="bS89i">📲 S-89 del mes (uno por persona)</button><span class="ayudaW"><button class="btn p" id="bPeg">📋 Pegar semanas</button><span class="ayuda">${AYUDA_PEGAR}</span></span></div>
+    <span class="esp"></span><button class="btn p edita" id="bAuto">🤖 Asignar</button><button class="btn edita" id="bPart">👥 Participantes</button><button class="btn edita" id="bNom">👤 Nombres</button>${window.ENVIA?'<button class="btn" id="bEnv">📲 Enviar S-89</button>':''}<button class="btn" id="bImp">🖨 Programa del mes</button><button class="btn edita" id="bTraer">📥 Traer programa</button>${YO&&YO.es_super?'<button class="btn" id="bS38">📘 Revisar S-38</button>':''}</div>
     <div class="semanas">${lista.map(s=>{const e=estadoReunion(s.semana),n=asignaciones(s).length,rp=repetidos(s).length+avisosSemana(s);
       return `<button class="sv ${s.semana===SEL?'on':''} ${s.semana===lh?'hoy':''}" data-s="${s.semana}"><b>${fD(s.semana).getDate()} ${MESES[fD(s.semana).getMonth()].slice(0,3)}</b><span>${e.cancelada?'Sin reunión':(n?n+' asignados':'Sin asignar')}${rp?' · ⚠':''}${s.visita?' · SC':''}</span></button>`}).join('')}</div>
     <div id="det"></div>`;
   $('#vista').innerHTML=html;
   $('#fS').value=filtroS;$('#fS').onchange=e=>{filtroS=e.target.value;pintar()};
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SEL=b.dataset.s;pintar()});
-  $('#bPeg').onclick=pegar;$('#bAuto').onclick=dialogoAuto;$('#bPart').onclick=participantes;$('#bNom').onclick=()=>ajustarNombres(()=>{});$('#bS89').onclick=()=>s89Mes(false);$('#bS89i').onclick=()=>s89Mes(true);
+  $('#bAuto').onclick=dialogoAuto;$('#bPart').onclick=participantes;$('#bNom').onclick=()=>ajustarNombres(()=>{});if($('#bEnv'))$('#bEnv').onclick=()=>enviarS89();$('#bImp').onclick=imprimirMes;$('#bTraer').onclick=traerPrograma;if($('#bS38'))$('#bS38').onclick=revisarS38;
   const on=document.querySelector('.sv.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
   detalle();
 }
@@ -412,7 +417,7 @@ function detalle(){
       <div class="sub">${[s.lectura,s.canciones&&s.canciones.length?'Canciones '+s.canciones.join(', '):'','Reunión: '+fLarga(f)].filter(Boolean).map(esc).join(' · ')}</div>
       ${e.cancelada?`<div class="av r" style="margin-top:6px">No hay reunión esta semana${e.motivo?': '+esc(e.motivo):''}</div>`:e.motivo?`<div class="av a" style="margin-top:6px">${esc(e.motivo)}</div>`:''}
       ${rep.length?`<div class="av r" style="margin-top:6px">⚠ Repetidos: ${rep.map(xs=>`<b>${esc(xs[0].nombre)}</b> (${xs.map(x=>esc(x.et)).join(', ')})`).join(' · ')}</div>`:''}</div>
-      <div class="acc"><span id="est" class="sub"></span><button class="btn s" id="bEst">✏️ Partes</button><button class="btn s" id="bS89s">🖨 Imprimir S-89 de la semana</button><button class="btn s" id="bS89si">📲 S-89 de la semana (uno por persona)</button></div></div>
+      <div class="acc"><span id="est" class="sub"></span></div></div>
     <div class="card gen"><div class="g"><label>Presidente</label>${campo('presidente',a.presidente)}</div><div class="g"><label>Oración inicial</label>${campo('oracion_ini',a.oracion_ini)}</div>
       <div class="g"><label>Oración final</label>${campo('oracion_fin',a.oracion_fin)}</div>
       <div class="g">${s.visita?'<label>Sala auxiliar</label><div class="sub">No hay sala auxiliar en la semana de la visita.</div>':`<label class="chk" style="margin:0 0 5px"><input type="checkbox" id="cAux" ${s.sala_aux?'checked':''}> Sala auxiliar · encargado del mes</label>${s.sala_aux?campo('aux_encargado',a.aux_encargado,'Anciano a cargo'):''}`}</div>
@@ -423,10 +428,10 @@ function detalle(){
     for(const p of ps){
       const x=((a.p||{})[p.n])||{};const est=ES_ESTUDIANTE(p.tipo),ayu=p.tipo==='estudiante';
       if(p.tipo==='estudio'&&s.visita){h+=`<div class="card parte"><div class="pt"><b>${p.n}. Discurso de servicio del superintendente de circuito</b> <span class="sub">(30 min.) · en lugar del Estudio bíblico de la congregación</span></div></div>`;continue}
-      h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${esc(p.titulo)}</b> <span class="sub">(${p.min} min.)${p.ref?' · '+esc(p.ref):''}</span></div><div class="salas">`;
+      h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${esc(p.titulo)}</b> <span class="sub">(${p.min} min.)${p.desc?'':p.ref?' · '+esc(p.ref):''}</span>${p.desc?`<div class="descP">${esc(p.desc)}</div>`:''}</div><div class="salas">`;
       const sala=(k,lab)=>{const v=x[k]||{};return `<div class="sala"><div class="sl">${lab}</div>${campo(p.n+'.'+k+'.n',v.n,est?'Estudiante':(p.tipo==='estudio'?'Conductor':'Hermano'))}
         ${ayu?campo(p.n+'.'+k+'.a',v.a,'Ayudante'):''}
-        ${est&&v.n?`<button class="btn s s89" data-p="${p.n}" data-sala="${k}">🖨 S-89</button>`:''}</div>`};
+</div>`};
       const conAux=est&&s.sala_aux&&!s.visita;
       h+=sala('pri',conAux?'Sala principal':'');
       if(conAux)h+=sala('aux','Sala auxiliar');
@@ -439,9 +444,8 @@ function detalle(){
   if($('#cAux'))$('#cAux').onchange=e=>{s.sala_aux=e.target.checked;programarGuardado(s,true)};
   $('#cVis').onchange=e=>{s.visita=e.target.checked;if(s.visita)s.sala_aux=false;else s.sala_aux=true;programarGuardado(s,true)};
   document.querySelectorAll('input.asg').forEach(i=>mostrarUlt(i,s));
+  if(!EDITA)document.querySelectorAll('#det input,#det select').forEach(i=>{i.disabled=true});document.querySelectorAll('#det .elg').forEach(b=>{if(!EDITA)b.remove()});
   document.querySelectorAll('.elg').forEach(b=>b.onclick=()=>elegir(s,b.dataset.e,n=>{const i=document.querySelector(`input.asg[data-k="${b.dataset.e}"]`);i.value=n;fijar(s,b.dataset.e,n);programarGuardado(s);detalleSuave(s)}));
-  $('#bEst').onclick=()=>editarPartes(s);$('#bS89s').onclick=()=>s89Lote(S89de([s]),'S-89 semana '+s.semana);$('#bS89si').onclick=()=>s89Individual(S89de([s]),'Semana del '+rangoSemana(s.semana));
-  document.querySelectorAll('.s89').forEach(b=>b.onclick=()=>{const it=S89de([s]).find(x=>x.p.n==b.dataset.p&&x.sala===b.dataset.sala);if(it)s89Uno(it)});
 }
 function detalleSuave(s){const y=scrollY;detalle();scrollTo(0,y)}
 function mostrarUlt(i,s){const d=document.querySelector(`[data-u="${i.dataset.k}"]`);if(!d)return;const v=i.value.trim();if(!v){d.textContent='';return}
@@ -459,35 +463,6 @@ function programarGuardado(s,repintar){
   guardando=setTimeout(async()=>{const {error}=await sb.from('vmc_semanas').update({asign:s.asign,sala_aux:s.sala_aux,visita:!!s.visita,actualizado:new Date().toISOString(),por:yoNombre()}).eq('semana',s.semana);
     if(error){$('#est').textContent='';toast('Error al guardar: '+error.message)}else{$('#est').textContent='✓ Guardado';if(repintar)detalleSuave(s);else{const b=document.querySelector(`.sv[data-s="${s.semana}"] span`);if(b){const n=asignaciones(s).length,rp=repetidos(s).length;b.textContent=(n?n+' asignados':'Sin asignar')+(rp?' · ⚠':'')}}}},700);
 }
-// ---------- editar la estructura ----------
-function editarPartes(s){
-  let ps=JSON.parse(JSON.stringify(s.partes||[]));
-  const fila=(p,i)=>`<div class="card" style="padding:8px;margin-bottom:6px"><div class="fila"><div style="flex:0 0 54px"><input data-i="${i}" data-c="n" type="number" value="${p.n}"></div>
-    <div style="flex:0 0 215px"><select data-i="${i}" data-c="sec">${SECC.map(x=>`<option value="${x[0]}" ${x[0]===p.sec?'selected':''}>${x[1]}</option>`).join('')}</select></div>
-    <div><input data-i="${i}" data-c="titulo" value="${esc(p.titulo)}"></div><div style="flex:0 0 64px"><input data-i="${i}" data-c="min" type="number" value="${p.min}"></div></div>
-    <div class="fila" style="margin-top:6px"><div><select data-i="${i}" data-c="tipo">${TIPOS_P.map(t=>`<option value="${t[0]}" ${t[0]===p.tipo?'selected':''}>${t[1]}</option>`).join('')}</select></div>
-    <div><input data-i="${i}" data-c="ref" value="${esc(p.ref||'')}" placeholder="Referencia / escenario"></div><div style="flex:0 0 40px"><button class="btn d s" data-q="${i}">✕</button></div></div></div>`;
-  const ver=()=>{$('#epL').innerHTML=ps.map(fila).join('');
-    document.querySelectorAll('#epL [data-c]').forEach(x=>x.onchange=()=>{const p=ps[+x.dataset.i];p[x.dataset.c]=['n','min'].includes(x.dataset.c)?+x.value:x.value});
-    document.querySelectorAll('#epL [data-q]').forEach(b=>b.onclick=()=>{ps.splice(+b.dataset.q,1);ver()})};
-  modal(`<h2>Partes de la semana del ${rangoSemana(s.semana)}</h2>
-    <div class="fila"><div><label>Lectura semanal</label><input id="epLec" value="${esc(s.lectura||'')}"></div><div><label>Canciones (inicio, medio, final)</label><input id="epCan" value="${(s.canciones||[]).join(', ')}"></div></div>
-    <div id="epL" style="margin-top:10px"></div><button class="btn s" id="epAdd">+ Parte</button>
-    <label>Nota</label><input id="epNota" value="${esc(s.nota||'')}">
-    <div class="pie"><button class="btn d izq" id="epDel">Borrar semana</button><button class="btn" data-x>Cancelar</button><button class="btn p" id="epOk">Guardar</button></div>`);
-  ventanaAncha();ver();
-  $('#epAdd').onclick=()=>{ps.push({n:(ps.length?Math.max(...ps.map(p=>p.n)):0)+1,sec:'vida',titulo:'',min:5,ref:'',tipo:'vida'});ver()};
-  $('#epOk').onclick=()=>{ps.sort((a,b)=>a.n-b.n);guardar(sb.from('vmc_semanas').update({partes:ps,lectura:$('#epLec').value.trim(),canciones:$('#epCan').value.split(/[^\d]+/).filter(Boolean).map(Number),nota:$('#epNota').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()}).eq('semana',s.semana))};
-  confirmarBorrar($('#epDel'),()=>{SEL=null;guardar(sb.from('vmc_semanas').delete().eq('semana',s.semana),'Semana borrada')});
-}
-// ---------- pegar semanas desde wol.jw.org ----------
-const AYUDA_PEGAR=`<b>Cómo cargar las semanas nuevas</b><ol>
-<li>Entrá a <b>wol.jw.org</b> → <b>Reuniones</b> y abrí la primera semana que falta.</li>
-<li>Hacé clic en el texto de la página y apretá <b>Ctrl + A</b> (seleccionar todo) y <b>Ctrl + C</b> (copiar).</li>
-<li>Acá tocá <b>📋 Pegar semanas</b>, hacé clic en el cuadro y apretá <b>Ctrl + V</b>.</li>
-<li>Tocá <b>Ver cómo queda</b>, revisá las partes y tocá <b>Guardar</b>.</li>
-<li>Repetí con cada semana (o pegá varias seguidas en el mismo cuadro).</li></ol>
-<div class="sub">Si la semana ya existía, se actualizan las partes y se conservan los nombres asignados.</div>`;
 const MES_N={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
 function tipoParte(sec,titulo,txt){
   const t=norm(titulo),r=norm(txt);
@@ -506,7 +481,7 @@ function refBreve(sec,tipo,txt){
 }
 function partirSemanas(txt,anio){
   const L=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean),out=[];let cur=null,sec=null,parte=null,buf=[],cerrarParte;
-  cerrarParte=()=>{if(parte){const t=buf.join(' ');parte.tipo=tipoParte(sec,parte.titulo,t);parte.ref=refBreve(sec,parte.tipo,t);cur.partes.push(parte)}parte=null;buf=[]};
+  cerrarParte=()=>{if(parte){const t=buf.join(' ');parte.tipo=tipoParte(sec,parte.titulo,t);parte.ref=refBreve(sec,parte.tipo,t);if(sec==='maestros'&&parte.tipo!=='conductor'||parte.tipo==='lectura')parte.desc=t.replace(/\((?:lmd|th|lff|mrt|w|be|rr)\b[^)]*\)/g,'').replace(/\s+/g,' ').replace(/\s+\./g,'.').trim();cur.partes.push(parte)}parte=null;buf=[]};
   let anioAct=anio,mesAnt=0;
   for(let i=0;i<L.length;i++){const l=L[i];
     const mh=l.match(/^(\d{1,2})(?:\s+DE\s+([A-ZÁÉÍÓÚa-záéíóú]+))?\s*(?:-|–|A)\s*(\d{1,2})\s+DE\s+([A-ZÁÉÍÓÚa-záéíóú]+)$/i);
@@ -528,23 +503,6 @@ function partirSemanas(txt,anio){
     if(parte){const mm=l.match(/^\((\d+)\s*mins?\.?\)\s*(.*)$/);if(mm&&!parte.min){parte.min=+mm[1];buf.push(mm[2])}else buf.push(l)}
   }
   cerrarParte();return out.filter(w=>w.partes.length);
-}
-function pegar(){
-  const y=new Date().getFullYear();
-  modal(`<h2>📋 Pegar semanas de la Guía de actividades</h2>
-    <div class="ayudaM">${AYUDA_PEGAR}</div>
-    <label>Año de la primera semana</label><select id="pgA" style="width:auto">${[y,y+1].map(a=>`<option ${a===(new Date().getMonth()>=10?y+1:y)?'selected':''}>${a}</option>`).join('')}</select>
-    <label>Texto</label><textarea id="pgT" style="min-height:200px" placeholder="4-10 DE ENERO&#10;EZEQUIEL 11, 12&#10;Canción 83 y oración…"></textarea>
-    <div id="pgV"></div>
-    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn" id="pgVer">Ver cómo queda</button><button class="btn p" id="pgOk" disabled>Guardar</button></div>`);
-  let ws=[];
-  $('#pgVer').onclick=()=>{ws=partirSemanas($('#pgT').value,+$('#pgA').value);
-    $('#pgV').innerHTML=ws.length?ws.map(w=>{const ex=S.find(s=>s.semana===w.semana);return `<div class="card" style="padding:8px 10px;margin-top:8px"><b>Semana del ${rangoSemana(w.semana)}</b> <span class="sub">${esc(w.lectura)} · canciones ${w.canciones.join(', ')}</span>
-      ${ex?'<div class="av a" style="margin-top:4px">Ya existe: se actualizan las partes y se conservan los nombres asignados</div>':''}
-      <ol style="margin:6px 0 0;padding-left:20px;font-size:13.5px">${w.partes.map(p=>`<li value="${p.n}">${esc(p.titulo)} <span class="sub">(${p.min} min.) · ${esc(TIPOS_P.find(t=>t[0]===p.tipo)[1])}${p.ref?' · '+esc(p.ref):''}</span></li>`).join('')}</ol></div>`}).join(''):'<div class="sub" style="margin-top:8px">No se reconoció ninguna semana. Fijate que esté el encabezado (por ejemplo “4-10 DE ENERO”).</div>';
-    $('#pgOk').disabled=!ws.length};
-  $('#pgOk').onclick=()=>{const filas=ws.map(w=>({semana:w.semana,lectura:w.lectura,canciones:w.canciones,partes:w.partes,fuente:'Pegado de wol.jw.org',actualizado:new Date().toISOString(),por:yoNombre()}));
-    SEL=filas[0].semana;guardar(sb.from('vmc_semanas').upsert(filas,{onConflict:'semana'}),filas.length+' semanas guardadas')};
 }
 // ---------- S-89 ----------
 function S89de(semanas){
@@ -584,42 +542,6 @@ async function s89Uno(it,silencioso){
     if(!celular&&!silencioso)modal(`<h2>✓ S-89 descargado</h2><div class="sub" style="font-size:14.5px;line-height:1.5">Se guardó <b>${esc(nombre)}</b> en la carpeta <b>Descargas</b>.<br><br>
       Para mandarlo por <b>WhatsApp Web</b>: abrí el chat de ${esc(it.n)}, tocá el <b>📎 clip</b> → <b>Documento</b> y elegí el archivo; o arrastrá el archivo desde la barra de descargas del navegador hasta el chat.</div>
       <div class="pie"><button class="btn p" data-x>Entendido</button></div>`)}catch(e){toast('No se pudo armar el S-89: '+(e.message||e))}
-}
-async function s89Lote(items,titulo){
-  if(!items.length)return toast('No hay estudiantes asignados');
-  try{toast('Armando '+items.length+' formularios…');await plantillaS89();const {PDFDocument}=PDFLib;
-    const out=await PDFDocument.create();let pg=null,i=0;
-    for(const it of items){const one=await llenarS89(it);const [emb]=await out.embedPdf(await one.save());
-      if(i%4===0)pg=out.addPage([595.28,841.89]);const col=i%2,row=Math.floor((i%4)/2);
-      pg.drawPage(emb,{x:40+col*270,y:841.89-60-(row+1)*340,width:241,height:320.3});i++}
-    descargar(await out.save(),titulo+'.pdf');toast('Listo: '+items.length+' formularios (4 por hoja)')}catch(e){toast('No se pudo armar: '+(e.message||e))}
-}
-function s89Mes(individual){
-  const meses=[...new Set(S.map(s=>fechaReunion(s.semana).slice(0,7)))];const act=hoyISO().slice(0,7);
-  modal(`<h2>${individual?'📲 S-89 del mes, uno por persona':'🖨 Imprimir S-89 del mes'}</h2><div class="sub">${individual?'Se arma un archivo PDF para cada estudiante, para mandarlo por WhatsApp.':'Se arman todos los S-89 de los estudiantes asignados, 4 por hoja, listos para imprimir.'}</div>
-    <label>Mes</label><select id="smM">${meses.map(m=>`<option value="${m}" ${m===act?'selected':''}>${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>
-    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="smOk">${individual?'Ver la lista':'Armar PDF'}</button></div>`);
-  $('#smOk').onclick=async()=>{const m=$('#smM').value,its=S89de(S.filter(s=>fechaReunion(s.semana).startsWith(m)));
-    if(individual)return s89Individual(its,MESES[+m.slice(5)-1]+' '+m.slice(0,4));
-    await plantillaS89().catch(()=>{});cerrar();s89Lote(its,'S-89 '+m)};
-}
-// un archivo por estudiante: lista para ir mandando uno por uno
-function s89Individual(items,titulo){
-  if(!items.length)return toast('No hay estudiantes asignados');
-  const cel=matchMedia('(pointer:coarse)').matches,hechos=new Set();
-  const fila=(it,i)=>`<div class="card s89f ${hechos.has(i)?'ok':''}" style="padding:8px 11px;margin-bottom:6px;display:flex;gap:10px;align-items:center">
-    <div style="flex:1"><b>${esc(it.n)}</b>${it.a?` <span class="sub">con ${esc(it.a)}</span>`:''}
-    <div class="sub">${fCorta(fechaReunion(it.s.semana))} · ${it.p.n}. ${esc(it.p.titulo)} · ${it.sala==='aux'?'Sala auxiliar':'Sala principal'}</div></div>
-    ${hechos.has(i)?'<span class="tag ok">✓ Listo</span>':''}<button class="btn s ${hechos.has(i)?'':'p'}" data-i="${i}">${cel?'📲 Enviar':'⬇ Descargar'}</button></div>`;
-  modal(`<h2>📲 S-89 uno por persona — ${esc(titulo)}</h2>
-    <div class="sub">${cel?'Tocá “Enviar” en cada uno y elegí WhatsApp.':'Cada botón descarga el PDF de esa persona. En WhatsApp Web, abrí su chat, tocá el 📎 clip → Documento y elegilo de la carpeta Descargas.'} Los que ya mandaste quedan marcados con ✓.</div>
-    <div id="s89L" style="margin-top:10px"></div>
-    <div class="pie">${cel?'':`<button class="btn izq" id="s89T">⬇ Descargar todos (${items.length} archivos)</button>`}<button class="btn" data-x>Cerrar</button></div>`);
-  ventanaAncha();
-  const ver=()=>{$('#s89L').innerHTML=items.map(fila).join('');document.querySelectorAll('#s89L [data-i]').forEach(b=>b.onclick=async()=>{b.disabled=true;await s89Uno(items[+b.dataset.i],true);hechos.add(+b.dataset.i);ver()})};ver();
-  if($('#s89T'))$('#s89T').onclick=async()=>{const b=$('#s89T');b.disabled=true;
-    for(let i=0;i<items.length;i++){b.textContent=`Descargando ${i+1} de ${items.length}…`;await s89Uno(items[i],true);hechos.add(i);await new Promise(r=>setTimeout(r,450))}
-    ver();b.textContent='✓ Descargados';toast('Si el navegador pregunta, permití “descargar varios archivos”')};
 }
 
 // ---------- Asignación automática según el S-38 ----------
@@ -670,6 +592,10 @@ const R={
   menor:'S-38 párr. 24: al asignar se tiene en cuenta la edad, la experiencia y si puede hablar del tema con libertad.'
 };
 const esNeces=p=>/necesidades de la congregaci/i.test(p.titulo);
+// qué partes de Anc./S.M. puede tener cada uno (por defecto: ancianos todo; siervos todo menos Estudio y Presidente)
+const COL_ANC=[['tesoros','Tesoros'],['perlas','Perlas'],['vida','Vida cristiana'],['estudio','Estudio'],['presidente','Presidente']];
+const puedeDef=(p,k)=>p.anc?true:p.sm?!['estudio','presidente'].includes(k):false;
+const puedeAnc=(p,k)=>{if(!(p.anc||p.sm))return false;if(p.no_ancsm)return false;const d=p.puede||{};return d[k]!==undefined?!!d[k]:puedeDef(p,k)};
 const TEMA_FAMILIA=/famil|matrimoni|espos[oa]|c[oó]nyuge|hij[oa]s|padres|madre|crianza|hogar|casad[oa]s/i;
 function reglaAyudante(p){
   const t=norm(p.titulo+' '+(p.ref||''));
@@ -681,12 +607,12 @@ function reglaAyudante(p){
 // qué clase de asignación es un campo: devuelve {cat, req(p)→true/false, regla}
 function slotInfo(s,key){
   const a=key.split('.');
-  if(key==='presidente')return {cat:'presidente',req:p=>p.anc,regla:R.pres};
+  if(key==='presidente')return {cat:'presidente',req:p=>puedeAnc(p,'presidente'),regla:R.pres};
   if(key==='oracion_ini'||key==='oracion_fin')return {cat:'oracion',req:p=>p.sexo==='H'&&p.bau,regla:R.oracion};
   if(key==='aux_encargado')return {cat:'auxenc',req:p=>p.anc,regla:R.aux};
   const p=(s.partes||[]).find(x=>String(x.n)===a[0]);if(!p)return null;
   const campo=a[2];
-  if(p.tipo==='estudio')return campo==='lector'?{cat:'lector',req:p=>p.sexo==='H'&&p.bau,regla:'El lector es un hermano bautizado.',p}:{cat:'estudio',req:p=>p.anc,regla:R.estudio,p};
+  if(p.tipo==='estudio')return {cat:'estudio',req:x=>puedeAnc(x,'estudio'),regla:R.estudio,p};
   if(p.tipo==='lectura')return {cat:'lectura',req:x=>x.sexo==='H',regla:R.lectura,p,est:true};
   if(p.tipo==='est_discurso')return {cat:'estudiante',req:x=>x.sexo==='H',regla:R.estDisc,p,est:true};
   if(p.tipo==='estudiante'){
@@ -695,13 +621,15 @@ function slotInfo(s,key){
         if(x.sexo===tit.sexo)return true;return r.regla==='mismo_fam'&&mismaFamilia(x,tit)}}}
     return {cat:'estudiante',req:()=>true,regla:'',p,est:true};
   }
-  if(p.tipo==='conductor')return {cat:'ancsm',req:x=>x.anc||x.sm,regla:R.conductor,p};
-  if(esNeces(p))return {cat:'ancsm',req:x=>x.anc,regla:R.neces,p};
-  return {cat:'ancsm',req:x=>x.anc||x.sm,regla:R.ancsm,p};
+  if(p.tipo==='conductor')return {cat:'ancsm',req:x=>puedeAnc(x,'vida'),regla:R.conductor,p};
+  if(esNeces(p))return {cat:'ancsm',req:x=>x.anc&&puedeAnc(x,'vida'),regla:R.neces,p};
+  if(p.tipo==='perlas')return {cat:'ancsm',req:x=>puedeAnc(x,'perlas'),regla:R.ancsm,p};
+  if(p.sec==='tesoros')return {cat:'ancsm',req:x=>puedeAnc(x,'tesoros'),regla:R.ancsm,p};
+  return {cat:'ancsm',req:x=>puedeAnc(x,'vida'),regla:R.ancsm,p};
 }
 const famsDe=p=>String(p.familia||'').split(';').map(x=>x.trim()).filter(Boolean);
 const mismaFamilia=(x,y)=>{const a=famsDe(x);return famsDe(y).some(f=>a.includes(f))};
-const disponible=(x,info)=>x.activo!==false&&!x.no_da&&(info.cat!=='ancsm'&&info.cat!=='presidente'&&info.cat!=='estudio'||!x.no_ancsm)&&!!x.sexo;
+const disponible=(x,info)=>x.activo!==false&&!x.no_da&&!!x.sexo;
 
 // ---- historial: [{sem,cat,k}] ----
 let _evC=null,_evT=0;
@@ -780,7 +708,6 @@ function avisos(s,key,nombre){
   if(info){
     if(!p.sexo)out.push({t:'a',m:'Falta indicar si es varón o mujer.'});
     else if(!info.req(p))out.push({t:'r',m:'No cumple la regla. '+info.regla});
-    if(p.no_ancsm&&['ancsm','presidente','estudio'].includes(info.cat))out.push({t:'a',m:'Está marcado para no recibir partes de ancianos y siervos.'});
     if(info.est||info.cat==='ancsm'){const e=edad(p,s.semana);if(e!==null&&e<0)out.push({t:'a',m:'La fecha de nacimiento en Gestión parece estar mal ('+p.nac+').'});else if(e!==null&&e<18)out.push({t:'a',m:`Es menor de edad (${e} años): revisá si el tema es apropiado. ${R.menor}`})}
     if(info.p&&TEMA_FAMILIA.test(info.p.titulo+' '+(info.p.ref||'')))out.push({t:'a',m:'El tema trata sobre la familia: confirmá que sea ejemplar en el ámbito familiar.'});
   }
@@ -824,14 +751,14 @@ function dialogoAuto(){
 
 // ---- participantes: no dan temas, anc/SM excluidos, agregados, familias ----
 async function guardarCfg(p,cambios){
-  const fila={clave:p.k,no_da:p.no_da,no_ancsm:!!p.no_ancsm,familia:p.familia||'',motivo:p.motivo||'',...cambios,actualizado:new Date().toISOString(),por:yoNombre()};
+  const fila={clave:p.k,no_da:p.no_da,no_ancsm:!!p.no_ancsm,puede:p.puede||null,familia:p.familia||'',motivo:p.motivo||'',...cambios,actualizado:new Date().toISOString(),por:yoNombre()};
   const {error}=await sb.from('vmc_cfg_persona').upsert(fila,{onConflict:'clave'});if(error){toast('Error: '+error.message);return false}
   Object.assign(p,cambios);return true;
 }
-let PTAB='no_da';
+let PTAB='no_da',FVISTA='tarj';
 function participantes(){
   const act=PER.filter(p=>p.activo!==false);
-  const tabs=[['no_da','No dan temas'],['ancsm','Ancianos y siervos'],['extras','Agregados (no publicadores)'],['fam','Familias']];
+  const tabs=[['no_da','No dan temas'],['ancsm','Ancianos y S.M.'],['extras','Agregados (no publicadores)'],['fam','Familias']];
   let h=`<h2>👥 Participantes de la reunión</h2><div class="tabsP">${tabs.map(([k,t])=>`<button class="btn s ${PTAB===k?'p':''}" data-t="${k}">${t}</button>`).join('')}</div><div id="pC"></div>`;
   modal(h);ventanaAncha();
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PTAB=b.dataset.t;participantes()});
@@ -841,14 +768,14 @@ function participantes(){
     c.innerHTML=`<p class="sub">Todos los publicadores activos de Gestión participan, salvo los de esta lista.</p>
       <div class="fila"><input id="pB" list="dlP" placeholder="Agregar a la lista: escribí un nombre…" style="flex:1"><input id="pM" placeholder="Motivo (opcional)" style="flex:1"><button class="btn p" id="pA">Agregar</button></div>
       <datalist id="dlP">${act.filter(p=>!p.no_da).map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist>
-      <table class="tL" style="margin-top:10px"><tbody>${no.map(p=>`<tr><td><b>${esc(p.nombre)}</b> <span class="sub">${esc(p.motivo||'')}</span></td><td style="text-align:right"><button class="btn s" data-q="${p.k}">Sacar de la lista</button></td></tr>`).join('')||'<tr><td class="sub">Nadie en la lista.</td></tr>'}</tbody></table>`;
+      <table class="tL" style="margin-top:10px"><tbody>${no.map(p=>`<tr><td><b>${esc(p.nombre)}</b>${p.extra?'':`<div class="sub">${esc(p.completo)}</div>`}${p.motivo?`<div class="sub">Motivo: ${esc(p.motivo)}</div>`:''}</td><td style="text-align:right"><button class="btn s" data-q="${p.k}">Sacar de la lista</button></td></tr>`).join('')||'<tr><td class="sub">Nadie en la lista.</td></tr>'}</tbody></table>`;
     $('#pA').onclick=async()=>{const p=personaDe($('#pB').value);if(!p)return toast('No encontré a esa persona');if(await guardarCfg(p,{no_da:true,motivo:$('#pM').value.trim()}))participantes()};
     c.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{const p=PER.find(x=>x.k===b.dataset.q);if(await guardarCfg(p,{no_da:false,motivo:''}))participantes()});
   }else if(PTAB==='ancsm'){
-    const l=act.filter(p=>p.anc||p.sm);
-    c.innerHTML=`<p class="sub">Destildá a quien no deba recibir partes de ancianos y siervos (Tesoros, Perlas, Vida cristiana, Estudio, Presidente).</p>
-      <table class="tL"><tbody>${l.map(p=>`<tr><td><label class="chk" style="margin:0"><input type="checkbox" data-a="${p.k}" ${p.no_ancsm?'':'checked'}> <b>${esc(p.nombre)}</b> <span class="sub">${p.anc?'Anciano':'Siervo ministerial'}</span></label></td></tr>`).join('')}</tbody></table>`;
-    c.querySelectorAll('[data-a]').forEach(i=>i.onchange=async()=>{const p=PER.find(x=>x.k===i.dataset.a);await guardarCfg(p,{no_ancsm:!i.checked})});
+    const l=act.filter(p=>p.anc||p.sm).sort((a,b)=>(b.anc-a.anc)||a.nombre.localeCompare(b.nombre,'es'));
+    c.innerHTML=`<p class="sub">Tildá qué partes puede tener cada uno. Por defecto, los ancianos todo y los siervos ministeriales todo menos Estudio y Presidente.</p>
+      <div class="tw"><table class="tL ancG"><thead><tr><th>Nombre</th>${COL_ANC.map(([,t])=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${l.map(p=>`<tr><td><b>${esc(p.nombre)}</b><div class="sub">${p.anc?'Anciano':'Siervo ministerial'}</div></td>${COL_ANC.map(([k])=>`<td style="text-align:center"><input type="checkbox" data-a="${p.k}" data-col="${k}" ${puedeAnc(p,k)?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    c.querySelectorAll('[data-a]').forEach(i=>i.onchange=async()=>{const p=PER.find(x=>x.k===i.dataset.a);const d={...(p.puede||{})};COL_ANC.forEach(([k])=>{if(d[k]===undefined)d[k]=puedeDef(p,k)});d[i.dataset.col]=i.checked;await guardarCfg(p,{puede:d,no_ancsm:false})});
   }else if(PTAB==='extras'){
     const l=PER.filter(p=>p.extra);
     c.innerHTML=`<p class="sub">Personas que dan temas sin ser publicadores (o que todavía no están en Gestión).</p>
@@ -869,7 +796,10 @@ function participantes(){
     c.innerHTML=`<p class="sub">Se usa para el ayudante en “Empecemos conversaciones” y en escenificaciones de “Expliquemos nuestras creencias”, que puede ser un familiar del otro sexo. El resto se considera que no son familia. Una persona puede estar en más de una familia (por ejemplo, la de sus padres y la de su esposo).</p>
       <div class="fila"><input id="fP" list="dlA" placeholder="Persona" style="flex:1"><input id="fF" list="dlF" placeholder="Familia (elegí o escribí una nueva)" style="flex:1"><button class="btn p" id="fA">Agregar a la familia</button></div>
       <datalist id="dlA">${act.map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist><datalist id="dlF">${Object.keys(fams).sort().map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
-      <div class="famL">${Object.entries(fams).sort().map(([f,ps])=>`<div class="card famC"><b>${esc(f)}</b><div>${ps.map(p=>`<span class="tag">${esc(p.nombre)} <a href="#" data-sf="${p.k}" data-fam="${esc(f)}" title="Sacar de esta familia">✕</a></span>`).join(' ')}</div></div>`).join('')}</div>`;
+      <div class="fila" style="margin-top:10px;gap:6px"><button class="btn s ${FVISTA==='tarj'?'p':''}" data-fv="tarj">Tarjetas</button><button class="btn s ${FVISTA==='lista'?'p':''}" data-fv="lista">Lista por grupo</button></div>
+      ${FVISTA==='lista'?`<div class="tw"><table class="tL"><thead><tr><th>Grupo</th><th>Nombre</th><th>Familia</th></tr></thead><tbody>${act.filter(p=>!p.extra).sort((a,b)=>((a.grupo||99)-(b.grupo||99))||(famsDe(a)[0]||'~').localeCompare(famsDe(b)[0]||'~','es')||a.nombre.localeCompare(b.nombre,'es')).map(p=>`<tr><td>${p.grupo||'—'}</td><td><b>${esc(p.nombre)}</b><div class="sub">${esc(p.completo)}</div></td><td>${famsDe(p).map(f=>`<span class="tag">${esc(f)}</span>`).join(' ')||'<span class="sub">—</span>'}</td></tr>`).join('')}</tbody></table></div>`:''}
+      <div class="famL" style="${FVISTA==='lista'?'display:none':''}">${Object.entries(fams).sort().map(([f,ps])=>`<div class="card famC"><b>${esc(f)}</b><div>${ps.map(p=>`<span class="tag">${esc(p.nombre)} <a href="#" data-sf="${p.k}" data-fam="${esc(f)}" title="Sacar de esta familia">✕</a></span>`).join(' ')}</div></div>`).join('')}</div>`;
+    c.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{FVISTA=b.dataset.fv;participantes()});
     $('#fA').onclick=async()=>{const p=personaDe($('#fP').value),f=$('#fF').value.trim();if(!p)return toast('No encontré a esa persona');if(!f)return toast('Escribí la familia');const l=famsDe(p);if(!l.includes(f))l.push(f);if(await guardarCfg(p,{familia:l.join('; ')}))participantes()};
     c.querySelectorAll('[data-sf]').forEach(a=>a.onclick=async e=>{e.preventDefault();const p=PER.find(x=>x.k===a.dataset.sf);if(await guardarCfg(p,{familia:famsDe(p).filter(x=>x!==a.dataset.fam).join('; ')}))participantes()});
   }
@@ -877,6 +807,170 @@ function participantes(){
 
 const ETQ={presidente:'Presidente',oracion:'Oración',ancsm:'Parte de Anc./S.M.',estudio:'Estudio bíblico',lector:'Lector',lectura:'Lectura de la Biblia',estudiante:'Estudiante',ayudante:'Ayudante',auxenc:'Encargado sala aux.'};
 function ultimaDe(nombre,antes){const p=personaDe(nombre);if(!p)return null;let m=null;for(const e of eventos()){if(e.k===p.k&&e.sem<antes&&(!m||e.sem>m.s))m={s:e.sem,et:ETQ[e.cat]||e.cat}}return m}
+
+// ---------- Traer el programa de wol.jw.org, enviar S-89, revisar S-38, imprimir el mes ----------
+const semISO=iso=>{const d=fD(iso),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dia=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dia);
+  const y=t.getUTCFullYear();return {anio:y,semana:Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7)}};
+function textoWol(html){
+  const d=new DOMParser().parseFromString(html,'text/html');d.querySelectorAll('script,style,nav,header,footer,.footnote').forEach(x=>x.remove());
+  const a=d.querySelector('#article')||d.querySelector('article')||d.body;
+  return [...a.querySelectorAll('h1,h2,h3,h4,p,li')].filter(e=>!e.querySelector('p,li,h1,h2,h3,h4')).map(e=>e.textContent.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
+}
+async function wol(cuerpo){
+  const {data,error}=await sb.functions.invoke('wol',{body:cuerpo});
+  if(error){let m=error.message;try{const j=await error.context.json();if(j.error)m=j.error}catch(e){}throw new Error(m)}
+  if(data&&data.error)throw new Error(data.error);return data;
+}
+const lunesDelMes=ym=>{const out=[];let d=fD(ym+'-01');d.setDate(d.getDate()-((d.getDay()+6)%7));for(let i=0;i<6;i++){const l=isoD(d),miercoles=fechaReunion(l)||masDias(l,2);if(miercoles.slice(0,7)===ym)out.push(l);d.setDate(d.getDate()+7)}return out};
+function traerPrograma(){
+  const sel=SEL||lunes(hoyISO()),ym=fechaReunion(sel).slice(0,7),prox=fechaReunion(masDias(lunes(hoyISO()),35)).slice(0,7);
+  const meses=[...new Set([ym,prox,masDias(prox+'-01',35).slice(0,7)])];
+  modal(`<h2>📥 Traer el programa de wol.jw.org</h2>
+    <p class="sub">Se leen las partes de la <b>Guía de actividades</b> directamente de wol.jw.org (títulos, minutos, lectura, canciones y el contenido de “Seamos mejores maestros”). Si la semana ya existía, se actualizan las partes y <b>se conservan los nombres asignados</b>.</p>
+    <label class="chk"><input type="radio" name="tR" value="sem" checked> Solo la semana del ${esc(rangoSemana(sel))}</label>
+    ${meses.map(m=>`<label class="chk"><input type="radio" name="tR" value="${m}"> Todo ${MESES[+m.slice(5)-1]} de ${m.slice(0,4)}</label>`).join('')}
+    <div id="tEst" class="sub" style="margin-top:10px"></div>
+    <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" data-x>Cerrar</button><button class="btn p" id="tOk">Traer</button></div>`);
+  $('#tOk').onclick=async()=>{
+    const v=document.querySelector('input[name=tR]:checked').value,sems=v==='sem'?[sel]:lunesDelMes(v);
+    $('#tOk').disabled=true;const log=[];
+    for(const l of sems){
+      $('#tEst').innerHTML=log.join('<br>')+(log.length?'<br>':'')+`Leyendo la semana del ${rangoSemana(l)}…`;
+      try{const {html,url}=await wol(semISO(l));
+        const ws=partirSemanas(textoWol(html),+l.slice(0,4)).filter(w=>w.semana===l);
+        if(!ws.length)throw new Error('no se reconoció el programa en la página');
+        const w=ws[0],ex=S.find(s=>s.semana===l);
+        const fila={semana:l,lectura:w.lectura,canciones:w.canciones,partes:w.partes,fuente:'wol.jw.org '+url.split('/').pop(),actualizado:new Date().toISOString(),por:yoNombre()};
+        if(!ex)fila.sala_aux=true;
+        const {error}=await sb.from('vmc_semanas').upsert(fila,{onConflict:'semana'});if(error)throw error;
+        let cambio='';if(ex&&ex.partes&&(ex.partes.length!==w.partes.length||ex.partes.some((p,i)=>!w.partes[i]||w.partes[i].tipo!==p.tipo))&&Object.keys(asignacionesPlanas(ex)).length)cambio=' <span style="color:var(--atx)">⚠ cambiaron las partes: revisá los nombres asignados</span>';
+        log.push(`✓ ${rangoSemana(l)}: ${w.partes.length} partes${cambio}`);
+      }catch(e){log.push(`⛔ ${rangoSemana(l)}: ${esc(e.message||e)}`)}
+    }
+    $('#tEst').innerHTML=log.join('<br>');$('#tOk').disabled=false;$('#tOk').textContent='Traer de nuevo';
+    await cargar();SEL=sems[0];pintar();
+  };
+}
+
+// ---------- Enviar S-89 ----------
+const telWa=c=>{let d=String(c||'').replace(/\D/g,'');if(!d)return '';if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('54')){d=d.slice(2);if(d.startsWith('9'))d=d.slice(1)}
+  if(d.startsWith('0'))d=d.slice(1);const m=d.match(/^(\d{2,4})15(\d{6,8})$/);if(m&&(m[1]+m[2]).length===10)d=m[1]+m[2];return d.length===10?'549'+d:''};
+function itemsEnvio(semanas){
+  const out=[];
+  for(const s of semanas){if(estadoReunion(s.semana).cancelada)continue;const a=s.asign||{};
+    for(const p of s.partes||[]){if(!ES_ESTUDIANTE(p.tipo))continue;const x=(a.p||{})[p.n]||{};
+      for(const sala of ['pri','aux']){if(sala==='aux'&&(!s.sala_aux||s.visita))continue;const v=x[sala]||{};if(!v.n)continue;
+        const ayu=p.tipo==='estudiante'?(v.a||''):'';
+        out.push({s,p,sala,n:v.n,a:ayu,rol:'titular',clave:`${p.n}.${sala}.titular`,para:v.n});
+        if(ayu)out.push({s,p,sala,n:v.n,a:ayu,rol:'ayudante',clave:`${p.n}.${sala}.ayudante`,para:ayu})}}}
+  return out;
+}
+function textoS89(it){
+  const f=fechaReunion(it.s.semana),pr=it.para.split(' ')[0];
+  const lec=((it.p.ref||'').match(/\((?:th|lmd|lff)[^)]*\)/)||[''])[0];
+  return `Hola ${pr} 👋\nTenés una asignación en la reunión *Vida y Ministerio Cristianos*:\n\n📅 *${fLarga(f)}*\n📖 *${it.p.n}. ${it.p.titulo}* (${it.p.min} min.)`+
+    (it.p.desc?`\n${it.p.desc}`:'')+(lec&&!(it.p.desc||'').includes(lec)?`\nPara preparar: ${lec.replace(/[()]/g,'')}`:'')+
+    `\n${it.rol==='ayudante'?`👥 Sos *ayudante* de ${it.n}`:(it.a?`👥 Ayudante: ${it.a}`:'👤 Estudiante')}\n🏛 ${it.sala==='aux'?'Sala auxiliar':'Sala principal'}\n\n¡Gracias! (Formulario S-89)`;
+}
+let ENV={};
+async function enviarS89(mes){
+  const prox=fechaReunion(masDias(lunes(hoyISO()),28)).slice(0,7);
+  mes=mes||prox;
+  const meses=[...new Set(S.map(s=>fechaReunion(s.semana).slice(0,7)))].sort();
+  const sems=S.filter(s=>fechaReunion(s.semana).startsWith(mes)),its=itemsEnvio(sems);
+  ENV={};if(sems.length){const {data}=await sb.from('vmc_envios').select('*').in('semana',sems.map(s=>s.semana));(data||[]).forEach(e=>ENV[e.semana+'|'+e.clave]=e)}
+  const enviados=its.filter(it=>ENV[it.s.semana+'|'+it.clave]).length;
+  const fila=(it,i)=>{const e=ENV[it.s.semana+'|'+it.clave],per=personaDe(it.para),cel=per&&per.cel,wa=telWa(cel);
+    return `<tr class="${e?'envOk':''}"><td class="sub" style="white-space:nowrap">${fCorta(fechaReunion(it.s.semana))}</td>
+      <td><b>${esc(it.para)}</b>${it.rol==='ayudante'?' <span class="tag">ayudante</span>':''}<div class="sub">${it.p.n}. ${esc(it.p.titulo)} · ${it.sala==='aux'?'Sala aux.':'Sala principal'}${cel?' · '+esc(cel):' · <span style="color:var(--atx)">sin celular en Gestión</span>'}</div></td>
+      <td style="white-space:nowrap">${wa?`<button class="btn s p" data-wa="${i}" title="Abrir WhatsApp con el mensaje escrito">WhatsApp</button>`:''}<button class="btn s" data-cp="${i}" title="Copiar el texto para mandarlo a otro número">Copiar</button><button class="btn s" data-pdf="${i}" title="Descargar el S-89 en PDF">PDF</button></td>
+      <td style="white-space:nowrap"><label class="chk" style="margin:0"><input type="checkbox" data-ok="${i}" ${e?'checked':''}> Enviado</label>${e?`<div class="sub">${new Date(e.enviado).toLocaleDateString('es-AR')}${e.via?' · '+esc(e.via):''}</div>`:''}</td></tr>`};
+  modal(`<h2>📲 Enviar S-89</h2>
+    <div class="fila" style="align-items:center;gap:10px"><select id="eM" style="width:auto">${meses.map(m=>`<option value="${m}" ${m===mes?'selected':''}>${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>
+      <span class="sub">${its.length} asignaciones · <b>${enviados}</b> enviadas · <b>${its.length-enviados}</b> por enviar. Conviene mandarlas un mes antes.</span></div>
+    <p class="sub" style="margin:6px 0">Lectura de la Biblia y “Seamos mejores maestros” (sin “¿Qué dirías?”), para el estudiante y su ayudante. Al tocar WhatsApp o Copiar queda marcado como enviado.</p>
+    <div class="tw" style="max-height:62vh;overflow:auto"><table class="tL envT"><tbody>${its.map(fila).join('')||'<tr><td class="sub">No hay estudiantes asignados en ese mes.</td></tr>'}</tbody></table></div>`);
+  ventanaAncha();
+  $('#eM').onchange=e=>enviarS89(e.target.value);
+  const marcar=async(it,via,on=true)=>{const k=it.s.semana+'|'+it.clave;
+    if(on){const fila={semana:it.s.semana,clave:it.clave,nombre:it.para,rol:it.rol,via,por:yoNombre(),enviado:new Date().toISOString()};const {error}=await sb.from('vmc_envios').upsert(fila,{onConflict:'semana,clave'});if(error)return toast('Error: '+error.message);ENV[k]=fila}
+    else{const {error}=await sb.from('vmc_envios').delete().eq('semana',it.s.semana).eq('clave',it.clave);if(error)return toast('Error: '+error.message);delete ENV[k]}
+    enviarS89(mes)};
+  document.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>{const it=its[+b.dataset.wa],per=personaDe(it.para);window.open('https://wa.me/'+telWa(per.cel)+'?text='+encodeURIComponent(textoS89(it)),'_blank');marcar(it,'WhatsApp')});
+  document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const it=its[+b.dataset.cp];try{await navigator.clipboard.writeText(textoS89(it));toast('Texto copiado: pegalo en el chat que quieras')}catch(e){prompt('Copiá el texto:',textoS89(it))}marcar(it,'Copiado')});
+  document.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>{const it=its[+b.dataset.pdf];s89Uno({s:it.s,p:it.p,sala:it.sala,n:it.n,a:it.a})});
+  document.querySelectorAll('[data-ok]').forEach(c=>c.onchange=()=>marcar(its[+c.dataset.ok],'A mano',c.checked));
+}
+
+// ---------- Revisar el S-38 (solo el superusuario) ----------
+async function revisarS38(){
+  const {data:ult}=await sb.from('vmc_s38').select('*').order('revisado',{ascending:false}).limit(1);
+  const prev=(ult||[])[0];
+  modal(`<h2>📘 Revisar el S-38</h2><p class="sub">Lee las instrucciones del S-38 en wol.jw.org y muestra qué cambió desde la última revisión, para que me pidas los ajustes que hagan falta en la app.</p>
+    <label>Dirección del S-38</label><input id="s38U" value="${esc(prev?prev.url:'https://wol.jw.org/es/wol/d/r4/lp-s/1201038')}">
+    <div class="sub" style="margin-top:4px">${prev?'Última revisión: '+new Date(prev.revisado).toLocaleDateString('es-AR')+(prev.por?' · '+esc(prev.por):''):'Todavía no se revisó nunca: la primera lectura queda como referencia.'}</div>
+    <div id="s38R" style="margin-top:10px"></div>
+    <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" data-x>Cerrar</button><button class="btn p" id="s38L">Leer y comparar</button></div>`);
+  ventanaAncha();
+  $('#s38L').onclick=async()=>{const b=$('#s38L');b.disabled=true;b.textContent='Leyendo…';
+    try{const url=$('#s38U').value.trim(),{html}=await wol({url}),nuevo=textoWol(html).split('\n').filter(l=>l.length>2);
+      const viejo=prev?prev.texto.split('\n'):[],sv=new Set(viejo),sn=new Set(nuevo);
+      const agreg=nuevo.filter(l=>!sv.has(l)),quit=viejo.filter(l=>!sn.has(l));
+      $('#s38R').innerHTML=!prev?`<div class="av2 a">Se leyeron ${nuevo.length} párrafos. Guardalos como referencia para comparar la próxima vez.</div>`:
+        (!agreg.length&&!quit.length&&url===prev.url)?'<div class="av2 a" style="background:var(--gbg);color:var(--gtx)">✓ Sin cambios desde la última revisión.</div>':
+        `<div class="av2 r"><b>Hay cambios.</b> Pasame este resumen y ajusto la app.</div>
+         ${agreg.length?`<h3 style="margin:10px 0 4px">Nuevo o modificado (${agreg.length})</h3>${agreg.map(l=>`<div class="s38n">${esc(l)}</div>`).join('')}`:''}
+         ${quit.length?`<h3 style="margin:10px 0 4px">Ya no está o se modificó (${quit.length})</h3>${quit.map(l=>`<div class="s38q">${esc(l)}</div>`).join('')}`:''}`;
+      $('#s38R').insertAdjacentHTML('beforeend',`<div class="fila" style="justify-content:flex-end;margin-top:10px"><button class="btn p" id="s38G">✓ Marcar como revisado</button></div>`);
+      $('#s38G').onclick=async()=>{const {error}=await sb.from('vmc_s38').insert({url,texto:nuevo.join('\n'),por:yoNombre()});if(error)return toast('Error: '+error.message);toast('Guardado como referencia');cerrar()};
+    }catch(e){$('#s38R').innerHTML=`<div class="av2 r">No se pudo leer: ${esc(e.message||e)}</div>`}
+    b.disabled=false;b.textContent='Leer y comparar'};
+}
+
+// ---------- Programa del mes para el tablero (imprimir o PDF) ----------
+function imprimirMes(){
+  const meses=[...new Set(S.map(s=>fechaReunion(s.semana).slice(0,7)))].sort(),act=fechaReunion(SEL||lunes(hoyISO())).slice(0,7);
+  modal(`<h2>🖨 Programa del mes</h2><p class="sub">Arma la hoja para el tablero del Salón, como la planilla de siempre. En la ventana de impresión podés elegir la impresora o <b>Guardar como PDF</b>.</p>
+    <label>Mes</label><select id="iM" style="width:auto">${meses.map(m=>`<option value="${m}" ${m===act?'selected':''}>${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>
+    <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" data-x>Cancelar</button><button class="btn p" id="iOk">Imprimir / PDF</button></div>`);
+  $('#iOk').onclick=()=>{const m=$('#iM').value;cerrar();hojaMes(m)};
+}
+function hojaMes(m){
+  const sems=S.filter(s=>fechaReunion(s.semana).startsWith(m)&&!estadoReunion(s.semana).cancelada);
+  const e=x=>esc(x||'');const encs=[...new Set(sems.filter(s=>s.sala_aux&&!s.visita).map(s=>(s.asign||{}).aux_encargado).filter(Boolean))];
+  const fila=(izq,der,cls)=>`<tr class="${cls||''}"><td>${izq}</td><td colspan="2">${der}</td></tr>`;
+  let h='';
+  for(const s of sems){const a=s.asign||{},P=a.p||{},conAux=s.sala_aux&&!s.visita;
+    h+=`<table class="sem"><tr class="tit"><td colspan="3">Semana del ${rangoSemana(s.semana)} de ${fD(masDias(s.semana,6)).getFullYear()}${s.lectura?` · <span>${e(s.lectura)}</span>`:''}${s.visita?' · <span>Visita del superintendente de circuito</span>':''}</td></tr>`;
+    h+=fila('Oración',e(a.oracion_ini))+fila('1 min. Palabras de introducción',e(a.presidente));
+    for(const [sec,nom] of SECC){const ps=(s.partes||[]).filter(p=>p.sec===sec);if(!ps.length)continue;
+      h+=`<tr class="sec ${sec}"><td colspan="3">${nom}</td></tr>`;
+      if(sec==='maestros'||ps.some(p=>p.tipo==='lectura')){}
+      let cab=false;
+      for(const p of ps){const x=P[p.n]||{},pri=x.pri||{},aux=x.aux||{},est=ES_ESTUDIANTE(p.tipo);
+        const nm=v=>e(v.n)+(v.a?' - '+e(v.a):'');
+        if(est&&conAux&&!cab){h+=`<tr class="cabS"><td></td><td>Sala principal</td><td>Sala auxiliar</td></tr>`;cab=true}
+        const tit=`${p.n}. ${p.min} mins. ${e(p.titulo)}${p.tipo!=='estudio'&&p.desc?`<div class="d">${e(p.desc)}</div>`:''}`;
+        if(p.tipo==='estudio'&&s.visita)h+=fila(`${p.n}. 30 mins. Discurso de servicio del superintendente de circuito`,'Superintendente de circuito');
+        else if(est&&conAux)h+=`<tr><td>${tit}</td><td>${nm(pri)}</td><td>${nm(aux)}</td></tr>`;
+        else h+=fila(tit,nm(pri));
+      }}
+    h+=fila('3 mins. Palabras de conclusión',e(a.presidente))+fila('Oración',e(a.oracion_fin))+'</table>';
+  }
+  const doc=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Vida y Ministerio · ${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</title><style>
+    @page{size:A4;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#111;margin:0}
+    h1{font-size:17px;text-align:center;margin:0 0 2px}.encab{text-align:center;font-size:12px;margin-bottom:8px}
+    table.sem{width:100%;border-collapse:collapse;margin-bottom:9px;page-break-inside:avoid}td{border:1px solid #bbb;padding:3px 6px;vertical-align:top}
+    td:first-child{width:52%}.tit td{background:#1f3a60;color:#fff;font-weight:bold;font-size:12.5px}.tit span{font-weight:normal}
+    .sec td{color:#fff;font-weight:bold;text-transform:uppercase;font-size:11px}.sec.tesoros td{background:#3c7f8b}.sec.maestros td{background:#c18626}.sec.vida td{background:#942926}
+    .cabS td{font-weight:bold;background:#f2f2f2;font-size:10.5px}.d{font-size:10px;color:#444;margin-top:1px}
+    @media screen{body{max-width:820px;margin:16px auto}}<\/style><\/head><body>
+    <h1>Reunión Vida y Ministerio Cristianos</h1><div class="encab">${MESES[+m.slice(5)-1][0].toUpperCase()+MESES[+m.slice(5)-1].slice(1)} de ${m.slice(0,4)}${encs.length?` · Sala auxiliar: ${encs.map(e).join(', ')}`:''}</div>${h||'<p>No hay semanas en este mes.</p>'}
+    <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script><\/body><\/html>`;
+  const w=window.open('','_blank');
+  if(w){w.document.open();w.document.write(doc);w.document.close();return}
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);f.srcdoc=doc;setTimeout(()=>f.remove(),60000);
+}
 
 iniciar();
 </script>
