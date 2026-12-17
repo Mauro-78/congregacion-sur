@@ -111,6 +111,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .nlf .m{font-weight:800;font-size:16px;text-transform:capitalize}
 .est{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;margin-top:3px;background:var(--tbg);color:var(--ttx)}
 .est.ok{background:var(--gbg);color:var(--gtx)}.est.p{background:var(--abg);color:var(--atx)}.est.falta{background:#c6282822;color:#c62828}
+.guiaNL{padding:11px 13px;margin-bottom:12px;border-left:5px solid var(--azul)}.gT{font-weight:800;margin-bottom:6px}.gS{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 4px;border-top:1px solid var(--linea)}.gS.cl{cursor:pointer}.gS.cl:hover{background:var(--card2)}.gS span{color:var(--sub);font-size:14px}
 .hSel{position:relative}.hL{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--card);border:1px solid var(--linea);border-radius:10px;box-shadow:0 6px 18px #0003;max-height:300px;overflow:auto;margin-top:2px}
 .hO{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:9px 12px;border:0;border-bottom:1px solid var(--linea);background:none;color:var(--txt);cursor:pointer}.hO:hover{background:var(--card2)}.hO span{font-size:12.5px;color:var(--sub);text-align:right}.hO.pend span{color:#c62828}
 .nl.ok{border-left:5px solid #2e7d32}.nl.falta{border-left:5px solid #c62828}.nl.p{border-left:5px solid #e0a000}
@@ -239,7 +240,40 @@ async function cargar(){
   const {data,error}=await sb.from('nl_temas').select('*').order('mes',{ascending:false});
   if(error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(error.message)+'</div>';throw error}
   T=data;
+  const v=await sb.from('vmc_semanas').select('semana,partes').gte('semana',masDiasN(hoyISO(),-40)).order('semana');
+  VS=(v.data||[]);
 }
+let VS=[],WOL=null;   // semanas de Vida y Ministerio ya cargadas y las que se buscan en wol.jw.org
+const masDiasN=(iso,n)=>{const d=fD(iso);d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const semISO=iso=>{const d=fD(iso),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dia=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dia);
+  const y=t.getUTCFullYear();return {anio:y,semana:Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7)}};
+const esNL=tit=>/necesidades de la congregaci[oó]n/i.test(tit||'');
+// semanas en que la Guía de actividades trae "Necesidades de la congregación", desde el mes siguiente a la última que se dio
+function proximasGuia(){
+  const hoy=hoyISO(),lun=masDiasN(hoy,-((fD(hoy).getDay()+6)%7));
+  const ult=T.filter(t=>t.fecha_dada&&t.fecha_dada.slice(0,7)<=hoy.slice(0,7)).map(t=>t.fecha_dada).sort().pop();
+  let desde=lun;if(ult){const d=fD(ult);d.setMonth(d.getMonth()+1);const m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';if(m>desde)desde=m}
+  const sem=VS.filter(s=>s.semana>=masDiasN(desde,-6)&&(s.partes||[]).some(p=>esNL(p.titulo))).map(s=>s.semana);
+  (WOL&&WOL.sem||[]).forEach(s=>{if(!sem.includes(s))sem.push(s)});
+  return sem.filter(s=>masDiasN(s,6)>=desde).sort();
+}
+async function buscarWol(){   // semanas que todavía no están en Vida y Ministerio: se leen de wol.jw.org (hasta 6 semanas)
+  if(WOL)return;WOL={sem:[],buscando:true};
+  let s=VS.length?masDiasN(VS[VS.length-1].semana,7):masDiasN(hoyISO(),-((fD(hoyISO()).getDay()+6)%7));
+  for(let i=0;i<6;i++,s=masDiasN(s,7)){
+    try{const {data,error}=await sb.functions.invoke('wol',{body:semISO(s)});if(error||!data||!data.html)break;
+      if(esNL(data.html.replace(/<[^>]+>/g,' ')))WOL.sem.push(s);}catch(e){break}
+  }
+  WOL.buscando=false;pintar();
+}
+function guiaHTML(){
+  const sem=proximasGuia();
+  const fs=s=>{const d=fD(s),f=fD(masDiasN(s,6));return `${d.getDate()}${d.getMonth()!==f.getMonth()?' de '+MESES[d.getMonth()]:''} al ${f.getDate()} de ${MESES[f.getMonth()]}${f.getFullYear()!==fD(hoyISO()).getFullYear()?' de '+f.getFullYear():''}`};
+  return `<div class="card guiaNL"><div class="gT">📖 Según la Guía de actividades, las próximas necesidades se darían:</div>
+    ${sem.length?sem.map(s=>{const t=T.find(x=>x.semana===s);return `<div class="gS ${EDITA?'cl':''}" data-sem="${s}"><b>Semana del ${fs(s)}</b><span>${t?esc(t.tema)+(t.hermano?' · '+esc(t.hermano):''):(EDITA?'<i>Sin tema: tocá para cargarlo</i>':'<i>Sin tema todavía</i>')}</span></div>`}).join(''):'<div class="sub">No se encontraron semanas con “Necesidades de la congregación” en la Guía de actividades cargada.</div>'}
+    ${WOL&&WOL.buscando?'<div class="sub" style="margin-top:4px">Buscando semanas nuevas en wol.jw.org…</div>':''}</div>`;
+}
+
 const nomMes=iso=>iso?MESES[+iso.slice(5,7)-1]+' '+iso.slice(0,4):'';
 const fechaRef=t=>t.fecha_dada||t.mes||'';
 function estado(t){
@@ -259,6 +293,7 @@ function pintar(){
     <select id="fa" style="width:auto"><option value="">Todos los años</option>${anios.map(a=>`<option>${a}</option>`).join('')}</select>
     <select id="fh" style="width:auto;max-width:180px"><option value="">Todos los hermanos</option>${hers.map(h=>`<option>${esc(h)}</option>`).join('')}</select>
     <button class="btn p edita" id="nuevo">+ Tema</button></div>
+    ${!q&&!fAnio&&!fHer?guiaHTML():''}
     <div class="sub" style="margin-bottom:8px">${lista.length} ${lista.length===1?'tema':'temas'}${q||fAnio||fHer?' encontrados':''}</div>`;
   let anioAnt='';
   for(const t of lista){
@@ -278,11 +313,13 @@ function pintar(){
   $('#fa').value=fAnio;$('#fa').onchange=e=>{fAnio=e.target.value;pintar()};
   $('#fh').value=fHer;$('#fh').onchange=e=>{fHer=e.target.value;pintar()};
   document.querySelectorAll('details').forEach(d=>d.onclick=e=>e.stopPropagation());
+  document.querySelectorAll('.gS[data-sem]').forEach(el=>{if(EDITA)el.onclick=()=>{const s=el.dataset.sem,t=T.find(x=>x.semana===s);editar(t||{mes:s.slice(0,8)+'01',semana:s})}});
+  buscarWol();
   if(EDITA){$('#nuevo').onclick=()=>editar({mes:hoyISO().slice(0,8)+'01'});document.querySelectorAll('.nl[data-id]').forEach(el=>el.onclick=()=>editar(T.find(t=>t.id==el.dataset.id)))}
 }
 function editar(t){
   const nuevo=!t.id;
-  modal(`<h2>${nuevo?'Nuevo tema':'Editar tema'}</h2>
+  modal(`<h2>${nuevo?'Nuevo tema':'Editar tema'}</h2>${t.semana?`<div class="sub" style="margin-bottom:6px">📖 Para la semana del ${fCorta(t.semana)} (Necesidades de la congregación en la Guía de actividades)</div>`:''}
     <div class="fila"><div><label>Mes previsto</label><input type="month" id="eM" value="${t.mes?t.mes.slice(0,7):''}"></div>
     <div><label>Mes en que se da</label><input type="month" id="eF" value="${t.fecha_dada?t.fecha_dada.slice(0,7):''}"></div></div>
     <div class="sub" style="margin-top:4px">El mes previsto es cuando se planeó; el mes en que se da es cuando efectivamente se presentó (puede ser otro). Si todavía no se dio, dejalo vacío.</div>
@@ -303,7 +340,7 @@ function editar(t){
     hL.hidden=false;hL.querySelectorAll('[data-n]').forEach(b=>b.onmousedown=e=>{e.preventDefault();eH.value=b.dataset.n;hL.hidden=true})};
   eH.onfocus=mostrar;eH.onclick=mostrar;eH.oninput=mostrar;eH.onblur=()=>setTimeout(()=>{hL.hidden=true},150);
   $('#eOk').onclick=()=>{
-    const m=$('#eM').value,fila={mes:m?m+'-01':null,fecha_dada:$('#eF').value?$('#eF').value+'-01':null,hermano:$('#eH').value.trim(),tema:$('#eT').value.trim(),fuente:$('#eFu').value.trim(),nota:$('#eN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
+    const m=$('#eM').value,fila={semana:t.semana||null,mes:m?m+'-01':null,fecha_dada:$('#eF').value?$('#eF').value+'-01':null,hermano:$('#eH').value.trim(),tema:$('#eT').value.trim(),fuente:$('#eFu').value.trim(),nota:$('#eN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
     if(!fila.tema)return toast('Falta el tema');if(!fila.mes&&!fila.fecha_dada)return toast('Poné el mes previsto o la fecha');
     guardar(nuevo?sb.from('nl_temas').insert(fila):sb.from('nl_temas').update(fila).eq('id',t.id));
   };
