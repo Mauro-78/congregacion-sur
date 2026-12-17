@@ -362,16 +362,19 @@ const TIPOS_P=[['discurso','Discurso (un hermano)'],['perlas','Perlas escondidas
 const ES_ESTUDIANTE=t=>t==='lectura'||t==='estudiante'||t==='est_discurso';
 const masDias=(iso,n)=>{const d=fD(iso);d.setDate(d.getDate()+n);return isoD(d)};
 const lunes=iso=>{const d=fD(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d)};
-let S=[],TR=[],CFG={dia_entre:3},SEL=null,filtroS='prox',guardando=null;
+let S=[],TR=[],CFG={dia_entre:3},SEL=null,guardando=null,AJ={},TV=[];
 async function cargar(){
   const r=await Promise.all([sb.from('vmc_semanas').select('*').order('semana'),sb.from('turnos_reuniones').select('semana,fecha,cancelada,motivo').eq('reunion','entre'),sb.from('turnos_config').select('*').eq('id',1).maybeSingle()]);
   if(r[0].error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(r[0].error.message)+'</div>';throw r[0].error}
   S=r[0].data;TR=r[1].data||[];if(r[2].data)CFG=r[2].data;
   await cargarNombres();await cargarPersonas();
+  try{const [a,t]=await Promise.all([sb.from('vmc_ajustes').select('*'),sb.rpc('vmc_temas_visita')]);AJ={};(a.data||[]).forEach(x=>AJ[x.clave]=x.valor);TV=t.data||[]}catch(e){}
   if(!SEL||!S.find(s=>s.semana===SEL)){const lh=lunes(hoyISO());SEL=(S.find(s=>s.semana>=lh)||S[S.length-1]||{}).semana}
 }
 const fechaReunion=s=>{const t=TR.find(x=>x.semana===s);return t?t.fecha:masDias(s,(CFG.dia_entre||3)-1)};
 const estadoReunion=s=>TR.find(x=>x.semana===s)||{};
+// tema del discurso de servicio del superintendente (se carga en Visita → Arreglos de la semana)
+const temaSC=s=>{const t=(TV||[]).find(x=>x.semana===s);const m=(t&&t.martes)||{};return {titulo:(m.titulo||'').trim(),nombre:(m.nombre||'').trim()}};
 const rangoSemana=s=>{const a=fD(s),b=fD(masDias(s,6));return a.getMonth()===b.getMonth()?`${a.getDate()} al ${b.getDate()} de ${MESES[b.getMonth()]}`:`${a.getDate()} de ${MESES[a.getMonth()]} al ${b.getDate()} de ${MESES[b.getMonth()]}`};
 // todas las asignaciones de una semana: [{slot,etiqueta,nombre}]
 function asignaciones(s){
@@ -396,14 +399,12 @@ function ultimaVez(nombre,antesDe){
 }
 function pintar(){
   const lh=lunes(hoyISO());
-  let lista=S.slice();if(filtroS==='prox')lista=lista.filter(s=>s.semana>=masDias(lh,-7));
-  let html=`<div class="barra"><select id="fS" style="width:auto"><option value="prox">Próximas semanas</option><option value="todo">Todas</option></select>
-    <span class="esp"></span><button class="btn p edita" id="bAuto">🤖 Asignar</button><button class="btn edita" id="bPart">👥 Participantes</button><button class="btn edita" id="bNom">👤 Nombres</button>${window.ENVIA?'<button class="btn" id="bEnv">📲 Enviar S-89</button>':''}<button class="btn" id="bImp">🖨 Programa del mes</button><button class="btn edita" id="bTraer">📥 Traer programa</button>${YO&&YO.es_super?'<button class="btn" id="bS38">📘 Revisar S-38</button>':''}</div>
+  const lista=S.slice();
+  let html=`<div class="barra"><button class="btn p edita" id="bTraer">📥 Traer programa</button><button class="btn p edita" id="bAuto">🤖 Asignar</button>${window.ENVIA?'<button class="btn" id="bEnv">📲 Enviar S-89</button>':''}<button class="btn" id="bImp">🖨 Programa del mes</button><button class="btn edita" id="bPart">👥 Participantes</button><button class="btn edita" id="bNom">👤 Nombres</button>${YO&&YO.es_super?'<button class="btn" id="bS38">📘 Revisar S-38</button>':''}</div>
     <div class="semanas">${lista.map(s=>{const e=estadoReunion(s.semana),n=asignaciones(s).length,rp=repetidos(s).length+avisosSemana(s);
       return `<button class="sv ${s.semana===SEL?'on':''} ${s.semana===lh?'hoy':''}" data-s="${s.semana}"><b>${fD(s.semana).getDate()} ${MESES[fD(s.semana).getMonth()].slice(0,3)}</b><span>${e.cancelada?'Sin reunión':(n?n+' asignados':'Sin asignar')}${rp?' · ⚠':''}${s.visita?' · SC':''}</span></button>`}).join('')}</div>
     <div id="det"></div>`;
   $('#vista').innerHTML=html;
-  $('#fS').value=filtroS;$('#fS').onchange=e=>{filtroS=e.target.value;pintar()};
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SEL=b.dataset.s;pintar()});
   $('#bAuto').onclick=dialogoAuto;$('#bPart').onclick=participantes;$('#bNom').onclick=()=>ajustarNombres(()=>{});if($('#bEnv'))$('#bEnv').onclick=()=>enviarS89();$('#bImp').onclick=imprimirMes;$('#bTraer').onclick=traerPrograma;if($('#bS38'))$('#bS38').onclick=revisarS38;
   const on=document.querySelector('.sv.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
@@ -411,7 +412,7 @@ function pintar(){
 }
 function campo(id,valor,ph){return `<div class="cmp"><input class="asg" data-k="${id}" list="dlN" value="${esc(valor||'')}" placeholder="${ph||''}"><button type="button" class="btn s elg" data-e="${id}" title="Elegir de la lista (según rotación y reglas)">▾</button></div><div class="ult" data-u="${id}"></div>`}
 function detalle(){
-  const s=S.find(x=>x.semana===SEL);if(!s){$('#det').innerHTML='<div class="vacio">No hay semanas cargadas. Tocá “Pegar semanas”.</div>';return}
+  const s=S.find(x=>x.semana===SEL);if(!s){$('#det').innerHTML='<div class="vacio">No hay semanas cargadas. Tocá “📥 Traer programa”.</div>';return}
   const a=s.asign||{},e=estadoReunion(s.semana),f=fechaReunion(s.semana),rep=repetidos(s);
   let h=`${datalistNombres('dlN')}<div class="card cab"><div style="flex:1"><h2>Semana del ${rangoSemana(s.semana)}</h2>
       <div class="sub">${[s.lectura,s.canciones&&s.canciones.length?'Canciones '+s.canciones.join(', '):'','Reunión: '+fLarga(f)].filter(Boolean).map(esc).join(' · ')}</div>
@@ -427,7 +428,7 @@ function detalle(){
     h+=`<div class="secV ${sec}"><span class="ico">${ICO[sec]}</span>${nom}</div>`;
     for(const p of ps){
       const x=((a.p||{})[p.n])||{};const est=ES_ESTUDIANTE(p.tipo),ayu=p.tipo==='estudiante';
-      if(p.tipo==='estudio'&&s.visita){h+=`<div class="card parte"><div class="pt"><b>${p.n}. Discurso de servicio del superintendente de circuito</b> <span class="sub">(30 min.) · en lugar del Estudio bíblico de la congregación</span></div></div>`;continue}
+      if(p.tipo==='estudio'&&s.visita){const ts=temaSC(s.semana);h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${ts.titulo?esc(ts.titulo):'Discurso de servicio del superintendente de circuito'}</b> <span class="sub">(30 min.) · Discurso de servicio${ts.nombre?' · '+esc(ts.nombre):''} · en lugar del Estudio bíblico de la congregación${ts.titulo?'':' · el título se carga en Visita → Arreglos de la semana'}</span></div></div>`;continue}
       h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${esc(p.titulo)}</b> <span class="sub">(${p.min} min.)${p.desc?'':p.ref?' · '+esc(p.ref):''}</span>${p.desc?`<div class="descP">${esc(p.desc)}</div>`:''}</div><div class="salas">`;
       const sala=(k,lab)=>{const v=x[k]||{};return `<div class="sala"><div class="sl">${lab}</div>${campo(p.n+'.'+k+'.n',v.n,est?'Estudiante':(p.tipo==='estudio'?'Conductor':'Hermano'))}
         ${ayu?campo(p.n+'.'+k+'.a',v.a,'Ayudante'):''}
@@ -484,9 +485,9 @@ function partirSemanas(txt,anio){
   cerrarParte=()=>{if(parte){const t=buf.join(' ');parte.tipo=tipoParte(sec,parte.titulo,t);parte.ref=refBreve(sec,parte.tipo,t);if(sec==='maestros'&&parte.tipo!=='conductor'||parte.tipo==='lectura')parte.desc=t.replace(/\((?:lmd|th|lff|mrt|w|be|rr)\b[^)]*\)/g,'').replace(/\s+/g,' ').replace(/\s+\./g,'.').trim();cur.partes.push(parte)}parte=null;buf=[]};
   let anioAct=anio,mesAnt=0;
   for(let i=0;i<L.length;i++){const l=L[i];
-    const mh=l.match(/^(\d{1,2})(?:\s+DE\s+([A-ZÁÉÍÓÚa-záéíóú]+))?\s*(?:-|–|A)\s*(\d{1,2})\s+DE\s+([A-ZÁÉÍÓÚa-záéíóú]+)$/i);
-    if(mh&&MES_N[norm(mh[4])]){cerrarParte();
-      const mes=MES_N[norm(mh[2]||mh[4])];if(mes<mesAnt)anioAct++;mesAnt=mes;
+    const mh=l.match(/^(\d{1,2})(?:\s+DE\s+([A-ZÁÉÍÓÚa-záéíóú]+)(?:\s+DE\s+(\d{4}))?)?\s*(?:-|–|A)\s*(\d{1,2})\s+DE\s+([A-ZÁÉÍÓÚa-záéíóú]+)(?:\s+DE\s+(\d{4}))?$/i);
+    if(mh&&MES_N[norm(mh[5])]){cerrarParte();
+      const mes=MES_N[norm(mh[2]||mh[5])];if(mh[3])anioAct=+mh[3];else if(mh[6]&&!mh[2])anioAct=+mh[6];else if(mes<mesAnt)anioAct++;mesAnt=mes;
       cur={semana:lunes(`${anioAct}-${String(mes).padStart(2,'0')}-${String(+mh[1]).padStart(2,'0')}`),lectura:'',canciones:[],partes:[]};out.push(cur);sec=null;
       if(L[i+1]&&L[i+1]===L[i+1].toUpperCase()&&/\d/.test(L[i+1])&&!/^\d+\./.test(L[i+1])){cur.lectura=_tc(L[i+1]);i++}
       continue}
@@ -758,11 +759,23 @@ async function guardarCfg(p,cambios){
 let PTAB='no_da',FVISTA='tarj';
 function participantes(){
   const act=PER.filter(p=>p.activo!==false);
-  const tabs=[['no_da','No dan temas'],['ancsm','Ancianos y S.M.'],['extras','Agregados (no publicadores)'],['fam','Familias']];
+  const tabs=[['no_da','No dan temas'],['ancsm','Ancianos y S.M.'],['extras','Agregados (no publicadores)'],['fam','Familias']].concat(YO&&YO.es_super?[['enc','Encargados']]:[]);
   let h=`<h2>👥 Participantes de la reunión</h2><div class="tabsP">${tabs.map(([k,t])=>`<button class="btn s ${PTAB===k?'p':''}" data-t="${k}">${t}</button>`).join('')}</div><div id="pC"></div>`;
   modal(h);ventanaAncha();
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PTAB=b.dataset.t;participantes()});
   const c=$('#pC');
+  if(PTAB==='enc'){
+    const e=AJ.encargados||{},ops=act.filter(p=>!p.extra&&p.sexo!=='M').sort((x,y)=>(y.anc-x.anc)||x.nombre.localeCompare(y.nombre,'es'));
+    const sel=(id,v)=>`<select id="${id}"><option value="">— Sin elegir —</option>${ops.map(p=>`<option value="${p.k}" ${p.k===v?'selected':''}>${esc(p.nombre)}${p.anc?' (anciano)':p.sm?' (S.M.)':''}</option>`).join('')}</select>`;
+    c.innerHTML=`<p class="sub">Aparecen al final del mensaje del S-89 (“ante cualquier inconveniente podés comunicarte con…”), con el celular que figura en Gestión.</p>
+      <label>Superintendente de la reunión Vida y Ministerio Cristianos</label>${sel('eSup',e.sup)}
+      <label>Auxiliar</label>${sel('eAux',e.aux)}
+      <div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="btn p" id="eOk">Guardar</button></div>`;
+    $('#eOk').onclick=async()=>{const valor={sup:$('#eSup').value||null,aux:$('#eAux').value||null};
+      const {error}=await sb.from('vmc_ajustes').upsert({clave:'encargados',valor,actualizado:new Date().toISOString(),por:yoNombre()},{onConflict:'clave'});
+      if(error)return toast('Error: '+error.message);AJ.encargados=valor;toast('✓ Guardado')};
+    return;
+  }
   if(PTAB==='no_da'){
     const no=act.filter(p=>p.no_da);
     c.innerHTML=`<p class="sub">Todos los publicadores activos de Gestión participan, salvo los de esta lista.</p>
@@ -865,12 +878,18 @@ function itemsEnvio(semanas){
         if(ayu)out.push({s,p,sala,n:v.n,a:ayu,rol:'ayudante',clave:`${p.n}.${sala}.ayudante`,para:ayu})}}}
   return out;
 }
+const encargado=k=>{const c=(AJ.encargados||{})[k];if(!c)return null;const p=PER.find(x=>x.k===c);return p?{nombre:p.nombre,cel:p.cel||''}:null};
 function textoS89(it){
-  const f=fechaReunion(it.s.semana),pr=it.para.split(' ')[0];
-  const lec=((it.p.ref||'').match(/\((?:th|lmd|lff)[^)]*\)/)||[''])[0];
-  return `Hola ${pr} 👋\nTenés una asignación en la reunión *Vida y Ministerio Cristianos*:\n\n📅 *${fLarga(f)}*\n📖 *${it.p.n}. ${it.p.titulo}* (${it.p.min} min.)`+
-    (it.p.desc?`\n${it.p.desc}`:'')+(lec&&!(it.p.desc||'').includes(lec)?`\nPara preparar: ${lec.replace(/[()]/g,'')}`:'')+
-    `\n${it.rol==='ayudante'?`👥 Sos *ayudante* de ${it.n}`:(it.a?`👥 Ayudante: ${it.a}`:'👤 Estudiante')}\n🏛 ${it.sala==='aux'?'Sala auxiliar':'Sala principal'}\n\n¡Gracias! (Formulario S-89)`;
+  const f=fechaReunion(it.s.semana),pr=it.para.split(' ')[0],sup=encargado('sup'),aux=encargado('aux');
+  const caja=b=>b?'☑':'☐';
+  const contacto=[sup&&`*${sup.nombre}*, superintendente de la reunión Vida y Ministerio Cristianos${sup.cel?' ('+sup.cel+')':''}`,aux&&`*${aux.nombre}*, su auxiliar${aux.cel?' ('+aux.cel+')':''}`].filter(Boolean);
+  return `Hola ${pr}, te mando tu próxima asignación estudiantil${it.rol==='ayudante'?' (como ayudante)':''}.\n\n`+
+    `*ASIGNACIÓN PARA LA REUNIÓN VIDA Y MINISTERIO CRISTIANOS*\n\n`+
+    `*Nombre:* ${it.n}\n*Ayudante:* ${it.a||'—'}\n*Fecha:* ${fLarga(f)}\n*Intervención núm.:* ${it.p.n} · ${it.p.titulo} (${it.p.min} min.)`+
+    (it.p.desc?`\n_${it.p.desc}_`:'')+
+    `\n\n*Se presentará en:*\n${caja(it.sala!=='aux')} Sala principal\n${caja(it.sala==='aux')} Sala auxiliar 1\n☐ Sala auxiliar 2\n\n`+
+    `_Nota al estudiante: la información y la referencia de tu intervención están en la Guía de actividades para la reunión Vida y Ministerio Cristianos. Repasá las Instrucciones para la reunión Vida y Ministerio Cristianos (S-38)._\n\n`+
+    `Ante cualquier inconveniente podés comunicarte con ${contacto.length?contacto.join(' o con '):'el superintendente de la reunión Vida y Ministerio Cristianos'}.`;
 }
 let ENV={};
 async function enviarS89(mes){
@@ -951,7 +970,7 @@ function hojaMes(m){
         const nm=v=>e(v.n)+(v.a?' - '+e(v.a):'');
         if(est&&conAux&&!cab){h+=`<tr class="cabS"><td></td><td>Sala principal</td><td>Sala auxiliar</td></tr>`;cab=true}
         const tit=`${p.n}. ${p.min} mins. ${e(p.titulo)}`;
-        if(p.tipo==='estudio'&&s.visita)h+=fila(`${p.n}. 30 mins. Discurso de servicio del superintendente de circuito`,'Superintendente de circuito');
+        if(p.tipo==='estudio'&&s.visita){const ts=temaSC(s.semana);h+=fila(`${p.n}. 30 mins. ${e(ts.titulo||'Discurso de servicio del superintendente de circuito')}`,e(ts.nombre||'Superintendente de circuito'))}
         else if(est&&conAux)h+=`<tr><td>${tit}</td><td>${nm(pri)}</td><td>${nm(aux)}</td></tr>`;
         else h+=fila(tit,nm(pri));
       }}

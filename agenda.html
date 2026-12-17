@@ -289,7 +289,9 @@ function pintar(){
   if(!meses.length)html+='<div class="vacio">No hay anuncios</div>';
   for(const m of meses){
     const d=fD(m);html+=`<div class="mesA">${MESES[d.getMonth()]} ${d.getFullYear()}</div>`;
-    const delMes=vis.filter(a=>a.mes===m).sort((a,b)=>(a.para===b.para?0:a.para==='ancianos'?-1:1)||a.orden-b.orden);
+    const secDe=a=>{const av=verDe(a);return (av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av).replace('🔒 Solo ','Para '):'Para la congregación'))};
+    const minSec={};vis.filter(a=>a.mes===m).forEach(a=>{const k=secDe(a);minSec[k]=Math.min(minSec[k]??1e9,a.orden)});   // lo más nuevo arriba
+    const delMes=vis.filter(a=>a.mes===m).sort((a,b)=>(minSec[secDe(a)]-minSec[secDe(b)])||(secDe(a)<secDe(b)?-1:secDe(a)>secDe(b)?1:0)||a.orden-b.orden||b.id-a.id);
     let secAnt=null;
     for(const a of delMes){
       const av=verDe(a);const sec=(av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av).replace('🔒 Solo ','Para '):'Para la congregación'));
@@ -303,7 +305,7 @@ function pintar(){
   if($('#vPas'))$('#vPas').onclick=()=>{verPasados=!verPasados;pintar()};
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroAn=b.dataset.f;pintar()});
   if(EDITA){
-    $('#nEv').onclick=()=>editarEv({tipo:'otro',fecha:'',solo_ancianos:false});$('#nAn').onclick=()=>editarAn({mes:h.slice(0,8)+'01',para:'congregacion',orden:99});$('#pegar').onclick=pegar;
+    $('#nEv').onclick=()=>editarEv({tipo:'otro',fecha:'',solo_ancianos:false});$('#nAn').onclick=()=>editarAn({mes:h.slice(0,8)+'01',para:'congregacion'});$('#pegar').onclick=pegar;
     document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>editarEv(EV.find(e=>e.id==b.dataset.ev)));
     document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>editarAn(AN.find(a=>a.id==b.dataset.an)));
   }
@@ -426,7 +428,7 @@ function editarAn(a){
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="aDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">Guardar</button></div>`);
   activarVer();rtActivar('aX');
   $('#aOk').onclick=()=>{const m=$('#aM').value;if(!m)return toast('Falta el mes');
-    const ver=leerVer();const f={mes:m+'-01',para:ver.length?'ancianos':'congregacion',ver,seccion:$('#aS').value.trim(),titulo:$('#aT').value.trim(),texto:rtValor('aX'),orden:a.orden??99,actualizado:new Date().toISOString(),por:yoNombre()};
+    const ver=leerVer();const f={mes:m+'-01',para:ver.length?'ancianos':'congregacion',ver,seccion:$('#aS').value.trim(),titulo:$('#aT').value.trim(),texto:rtValor('aX'),orden:a.orden??(Math.min(1,...AN.filter(x=>x.mes===m+'-01').map(x=>x.orden))-1),actualizado:new Date().toISOString(),por:yoNombre()};
     if(!f.titulo&&!f.texto)return toast('Escribí el anuncio');
     guardar(nuevo?sb.from('ag_anuncios').insert(f):sb.from('ag_anuncios').update(f).eq('id',a.id))};
   if(!nuevo)confirmarBorrar($('#aDel'),()=>guardar(sb.from('ag_anuncios').delete().eq('id',a.id),'Borrado'));

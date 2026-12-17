@@ -168,6 +168,7 @@ h3.secS21[class*=" c"] span{color:inherit;opacity:.7}
 .it{padding:7px 2px;border-bottom:1px solid var(--linea);font-size:14.5px;position:relative;padding-right:84px}.it:last-child{border-bottom:0}.itD{font-size:13px;color:var(--sub)}.itDs{font-size:13.5px;margin-top:2px;white-space:pre-wrap}
 .itB{position:absolute;right:0;top:6px;display:flex;gap:4px}.itB .btn{padding:3px 8px;min-width:0}.it.vacioD b{color:var(--sub)}
 .diaS .it{padding-right:2px}
+.pubB{margin-top:10px;padding-top:8px;border-top:1px dashed var(--linea)}.pubE{font-size:13.5px;padding:2px 0}.pubE.ok{color:#2e7d32}.pubE.warn{color:#b26a00}.pubE.no{color:#c62828}
 .dos88{display:grid;grid-template-columns:1fr 1fr;gap:18px}.t88{width:100%;border-collapse:collapse;font-size:13.5px}.t88 thead th:first-child{text-align:left}.t88 th{font-size:11.5px;color:var(--sub);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--linea);text-align:center}
 .t88 td{padding:5px 6px;border-bottom:1px solid var(--linea);text-align:center}.t88 td:first-child{text-align:left}.t88 .ya{border-left:2px solid var(--linea)}.t88 tfoot td{font-weight:700;border-bottom:0}
 .cto{border:1px solid var(--linea);border-radius:10px;background:var(--card);padding:8px 12px;margin-bottom:8px;break-inside:avoid}.cto.jefe{border-color:#1e6be6}
@@ -881,11 +882,12 @@ async function vSemana(){
         <div class="itD">${[x.lugar,x.dir,x.con?'Con '+x.con:'',x.acomp?'Acompaña '+x.acomp:''].filter(Boolean).map(esc).join(' · ')}</div>${x.desc?`<div class="itDs">${esc(x.desc)}</div>`:''}${EDITA?btnIt(S.k,i):''}</div>`).join('')
       :'<div class="vacio" style="padding:8px">Nada cargado todavía.</div>';
     return `<div class="card bloque"><div class="secH"><h3>${S.ic} ${S.t}${S.k==='actSC'&&sc.nombre?` <span class="sub">· ${esc(sc.nombre)}</span>`:S.k==='actEsp'&&sc.esposa?` <span class="sub">· ${esc(sc.esposa)}</span>`:''}</h3>${EDITA?`<button class="btn s noPrint" data-nuevo="${S.k}">+ Agregar</button>`:''}</div>${cuerpo}</div>`};
-  $('#semO').innerHTML=`<div class="card bloque"><div class="secH"><h3>🗺️ Salidas de predicación</h3></div><div class="sub noPrint" style="margin-bottom:6px">Se cargan en <b>Territorios → Salidas</b>, del martes ${fDia(V.inicio).getDate()} al domingo ${fDia(dom).getDate()}.</div>${salHTML}</div>
+  $('#semO').innerHTML=`${temasSemHTML()}<div class="card bloque"><div class="secH"><h3>🗺️ Salidas de predicación</h3></div><div class="sub noPrint" style="margin-bottom:6px">Se cargan en <b>Territorios → Salidas</b>, del martes ${fDia(V.inicio).getDate()} al domingo ${fDia(dom).getDate()}.</div>${salHTML}</div>
     ${SECC.map(secHTML).join('')}
     <div class="card bloque"><div class="secH"><h3>🏠 Alojamiento</h3>${EDITA?'<button class="btn s noPrint" id="anE">✏️ Editar</button>':''}</div>
       ${an.nombre?`<div class="it"><b>${esc(an.nombre)}</b><div class="itD">${[an.dir,an.tel,an.nota].filter(Boolean).map(esc).join(' · ')}</div></div>`:'<div class="vacio" style="padding:8px">Sin anfitrión (solo si el superintendente pidió alojamiento).</div>'}</div>`;
   if(!EDITA)return;
+  activarTemasSem();
   document.querySelectorAll('[data-nuevo]').forEach(b=>b.onclick=()=>formArr(b.dataset.nuevo,-1));
   document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{const [k,i,acc]=b.dataset.it.split(':');if(acc==='del'){d[k].splice(+i,1);guardar();vSemana()}else formArr(k,+i)});
   $('#anE').onclick=()=>{modal(`<h2>Alojamiento</h2>${dlHerm()}<label>Anfitrión</label><input id="aN" list="dlH" class="mayus" value="${esc(an.nombre||'')}"><label>Dirección</label><input id="aD" class="mayus" value="${esc(an.dir||'')}"><label>Teléfono</label><input id="aT" value="${esc(an.tel||'')}"><label>Nota</label><input id="aO" value="${esc(an.nota||'')}">
@@ -905,6 +907,75 @@ function formArr(k,i){
   $('#fOk').onclick=()=>{const v={};S.campos.forEach(([c,,t])=>{let z=$('#f_'+c).value.trim();if(t==='pers'||c==='dir')z=z.toUpperCase();v[c]=z});
     const prin=v.que||v.a||v.quien;if(!prin)return toast('Completá '+(S.campos.find(c=>['que','a','quien'].includes(c[0]))[1]).toLowerCase());
     if(i>=0)d[k][i]=v;else d[k].push(v);guardar();cerrar();vSemana()};
+}
+
+// ---------- Temas de la semana (y su publicación en Agenda y anuncios) ----------
+const TSEM=[
+  {k:'martes',t:'Tema de servicio (martes)',ic:'🎤',lugar:false,quien:'todos'},
+  {k:'prec',t:'Reunión con los precursores',ic:'🎒',lugar:true,quien:'pr'},
+  {k:'anc',t:'Reunión con los ancianos',ic:'👥',lugar:true,quien:'anc'},
+  {k:'conf',t:'Conferencia',ic:'🏛️',lugar:false,quien:'todos'},
+  {k:'ultimo',t:'Último tema',ic:'📖',lugar:false,quien:'todos'}];
+const PUB_DE={todos:'Todos los publicadores',pr:'Precursores regulares y ancianos',anc:'Solo los ancianos'};
+const TS=()=>{const d=D();d.temasSem=d.temasSem||{};TSEM.forEach(x=>{d.temasSem[x.k]=d.temasSem[x.k]||{}});d.temasPub=d.temasPub||{};return d.temasSem};
+const finde=()=>{const sa=fDia(masD(V.inicio,4)),do_=fDia(masD(V.inicio,5));return `sábado ${sa.getDate()}${sa.getMonth()!==do_.getMonth()?' de '+MESES[sa.getMonth()]:''} y domingo ${do_.getDate()} de ${MESES[do_.getMonth()]}`};
+const diaLargo=s=>{if(!s)return '';const d=fDia(s);return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`};
+function anunciosTemas(){
+  const t=TS(),sc=datosSC(),q=x=>x.titulo?`«${x.titulo}»`:'',quien=x=>x.nombre?` — ${x.nombre}`:'';
+  const mar=fDia(V.inicio),mes=V.inicio.slice(0,8)+'01',out=[];
+  const pub=[];
+  if(t.martes.titulo)pub.push(`• Martes ${mar.getDate()} de ${MESES[mar.getMonth()]}, reunión de entre semana. Discurso de servicio: ${q(t.martes)}${quien(t.martes)}`);
+  if(t.conf.titulo)pub.push(`• Fin de semana (${finde()}). Conferencia: ${q(t.conf)}${quien(t.conf)}`);
+  if(t.ultimo.titulo)pub.push(`• Fin de semana. Último discurso: ${q(t.ultimo)}${quien(t.ultimo)}`);
+  out.push({clave:'todos',mes,ver:[],seccion:'',titulo:'Visita del superintendente de circuito: temas',
+    texto:pub.length?`Del martes ${mar.getDate()} al domingo ${fDia(masD(V.inicio,5)).getDate()} de ${MESES[fDia(masD(V.inicio,5)).getMonth()]} nos visita el superintendente de circuito${sc.nombre?', '+_tcV(sc.nombre):''}.\n\n${pub.join('\n')}`:''});
+  const reu=(x,clave,ver,tit)=>{const det=[x.dia?diaLargo(x.dia):'',x.hora?'a las '+x.hora+' hs':'',x.lugar?'en '+x.lugar:''].filter(Boolean).join(' ');
+    out.push({clave,mes,ver,seccion:'',titulo:tit,texto:x.titulo?`${det?det[0].toUpperCase()+det.slice(1)+'.\n':''}Tema: ${q(x)}${quien(x)}`:''})};
+  reu(t.prec,'pr',['pr'],'Visita del superintendente: reunión con los precursores');
+  reu(t.anc,'anc',['ancianos'],'Visita del superintendente: reunión con los ancianos');
+  return out;
+}
+const _tcV=s=>String(s||'').toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
+const firmaAn=a=>JSON.stringify([a.mes,a.titulo,a.texto]);
+function estadoPub(a){const p=D().temasPub[a.clave];if(!a.texto)return p&&p.id?{c:'warn',t:'Se publicó pero ahora está vacío: al publicar se borra el anuncio'}:{c:'',t:'Nada para publicar todavía'};
+  if(!p||!p.id)return {c:'no',t:'Sin publicar'};if(p.firma!==firmaAn(a))return {c:'warn',t:'Cambió desde que se publicó: volvé a publicar'};
+  return {c:'ok',t:'✓ Publicado el '+new Date(p.cuando).toLocaleDateString('es-AR')}}
+function temasSemHTML(){
+  const t=TS(),an=anunciosTemas();
+  const linea=x=>{const v=t[x.k];const det=x.lugar?[v.dia?diaTxtV(v.dia):'',v.hora?v.hora+' hs':'',v.lugar||''].filter(Boolean).join(' · '):'';
+    return `<div class="it"><b>${x.ic} ${x.t}</b>${v.titulo?`<div>«${esc(v.titulo)}»</div>`:'<div class="sub">Sin título</div>'}<div class="itD">${[det,v.nombre].filter(Boolean).map(esc).join(' · ')}${x.lugar&&!det?' Falta día, hora y lugar':''}</div>
+      <div class="itD">👁 ${PUB_DE[x.quien]}</div>${EDITA?`<span class="itB noPrint"><button class="btn s" data-ts="${x.k}">✏️</button></span>`:''}</div>`};
+  const est=an.map(a=>{const e=estadoPub(a);return `<div class="pubE ${e.c}"><b>${PUB_DE[a.clave]}:</b> ${esc(e.t)}</div>`}).join('');
+  const hay=an.some(a=>a.texto||D().temasPub[a.clave]?.id),pend=an.some(a=>estadoPub(a).c==='no'||estadoPub(a).c==='warn');
+  return `<div class="card bloque"><div class="secH"><h3>🗒️ Temas de la semana</h3></div>${TSEM.map(linea).join('')}
+    <div class="pubB noPrint"><div class="sub" style="margin-bottom:4px">Publicación en <b>Agenda y anuncios</b></div>${est}
+    ${EDITA&&hay?`<button class="btn ${pend?'p':''}" id="tsPub" style="margin-top:8px">📢 ${an.some(a=>D().temasPub[a.clave]?.id)?'Volver a publicar':'Publicar en Anuncios'}</button>`:''}</div></div>`;
+}
+function activarTemasSem(){
+  document.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>formTema(b.dataset.ts));
+  if($('#tsPub'))$('#tsPub').onclick=publicarTemas;
+}
+function formTema(k){
+  const x=TSEM.find(z=>z.k===k),v=TS()[k],sc=datosSC();
+  modal(`<h2>${x.ic} ${x.t}</h2>${dlHerm()}
+    ${x.lugar?`<div class="fila"><div style="flex:1"><label>Día</label><select id="tD"><option value="">—</option>${DIAS_V().map(o=>`<option value="${o.s}" ${v.dia===o.s?'selected':''}>${o.t}</option>`).join('')}</select></div>
+      <div><label>Hora</label><input type="time" id="tH" value="${esc(v.hora||'')}"></div></div><label>Lugar</label><input id="tL" value="${esc(v.lugar||'')}" placeholder="Ej. Salón del Reino">`:''}
+    <label>Título del tema</label><textarea id="tT" rows="2">${esc(v.titulo||'')}</textarea>
+    <label>Quién lo presenta</label><input id="tN" list="dlH" value="${esc(v.nombre||_tcV(sc.nombre)||'')}">
+    ${k==='martes'?'<div class="sub">Este título aparece en el programa de Vida y Ministerio en lugar del Estudio bíblico de la congregación.</div>':''}
+    <div class="sub">Lo ven: ${PUB_DE[x.quien]} (cuando lo publiques).</div>
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="tOk">Guardar</button></div>`);
+  $('#tOk').onclick=()=>{const n={titulo:$('#tT').value.trim(),nombre:$('#tN').value.trim()};if(x.lugar){n.dia=$('#tD').value;n.hora=$('#tH').value;n.lugar=$('#tL').value.trim()}
+    TS()[k]=n;guardar();cerrar();vSemana()};
+}
+async function publicarTemas(){
+  const an=anunciosTemas(),d=D(),pub=d.temasPub;
+  const envio=an.filter(a=>a.texto||pub[a.clave]?.id).map(a=>({...a,id:pub[a.clave]?.id||null,por:yoNombre()}));
+  $('#tsPub').disabled=true;
+  const {data,error}=await sb.rpc('visita_publicar_temas',{p_anuncios:envio});
+  if(error){$('#tsPub').disabled=false;return toast('No se pudo publicar: '+error.message)}
+  for(const a of envio){const id=data[a.clave];if(id)pub[a.clave]={id,firma:firmaAn(a),cuando:new Date().toISOString()};else delete pub[a.clave]}
+  guardar();toast('✓ Publicado en Agenda y anuncios');vSemana();
 }
 
 iniciar();
