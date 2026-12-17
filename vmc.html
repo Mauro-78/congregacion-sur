@@ -695,7 +695,8 @@ function slotInfo(s,key){
   if(esNeces(p))return {cat:'ancsm',req:x=>x.anc,regla:R.neces,p};
   return {cat:'ancsm',req:x=>x.anc||x.sm,regla:R.ancsm,p};
 }
-const mismaFamilia=(x,y)=>!!(x.familia&&y.familia&&x.familia===y.familia);
+const famsDe=p=>String(p.familia||'').split(';').map(x=>x.trim()).filter(Boolean);
+const mismaFamilia=(x,y)=>{const a=famsDe(x);return famsDe(y).some(f=>a.includes(f))};
 const disponible=(x,info)=>x.activo!==false&&!x.no_da&&(info.cat!=='ancsm'&&info.cat!=='presidente'&&info.cat!=='estudio'||!x.no_ancsm)&&!!x.sexo;
 
 // ---- historial: [{sem,cat,k}] ----
@@ -771,7 +772,7 @@ function avisos(s,key,nombre){
   const p=personaDe(nombre),info=slotInfo(s,key);
   if(!p){out.push({t:'a',m:'No está en Gestión ni en la lista de agregados.'});return out}
   if(p.activo===false)out.push({t:'r',m:'En Gestión no figura como activo ('+(p.serv||'inactivo')+').'});
-  if(p.no_da)out.push({t:'r',m:'Está en la lista de “No dan temas”'+(p.motivo?': '+p.motivo:'')+'.'});
+  if(p.no_da)out.push({t:'a',m:'Está en la lista de “No dan temas”'+(p.motivo?': '+p.motivo:'')+'.'});
   if(info){
     if(!p.sexo)out.push({t:'a',m:'Falta indicar si es varón o mujer.'});
     else if(!info.req(p))out.push({t:'r',m:'No cumple la regla. '+info.regla});
@@ -860,13 +861,13 @@ function participantes(){
       if(campo==='sexo')p.sexo=val||null;else if(campo==='nacimiento')p.nac=val;else p.bau=val;toast('Guardado')});
     c.querySelectorAll('[data-nd]').forEach(b=>b.onclick=async()=>{const p=PER.find(x=>x.k===b.dataset.nd);if(await guardarCfg(p,{no_da:!p.no_da}))participantes()});
   }else{
-    const fams={};act.forEach(p=>{if(p.familia)(fams[p.familia]=fams[p.familia]||[]).push(p)});
-    c.innerHTML=`<p class="sub">Se usa para el ayudante en “Empecemos conversaciones” y en escenificaciones de “Expliquemos nuestras creencias”, que puede ser un familiar del otro sexo. El resto se considera que no son familia.</p>
-      <div class="fila"><input id="fP" list="dlA" placeholder="Persona" style="flex:1"><input id="fF" list="dlF" placeholder="Familia (elegí o escribí una nueva)" style="flex:1"><button class="btn p" id="fA">Asignar</button></div>
+    const fams={};act.forEach(p=>famsDe(p).forEach(f=>(fams[f]=fams[f]||[]).push(p)));
+    c.innerHTML=`<p class="sub">Se usa para el ayudante en “Empecemos conversaciones” y en escenificaciones de “Expliquemos nuestras creencias”, que puede ser un familiar del otro sexo. El resto se considera que no son familia. Una persona puede estar en más de una familia (por ejemplo, la de sus padres y la de su esposo).</p>
+      <div class="fila"><input id="fP" list="dlA" placeholder="Persona" style="flex:1"><input id="fF" list="dlF" placeholder="Familia (elegí o escribí una nueva)" style="flex:1"><button class="btn p" id="fA">Agregar a la familia</button></div>
       <datalist id="dlA">${act.map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist><datalist id="dlF">${Object.keys(fams).sort().map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
-      <div class="famL">${Object.entries(fams).sort().map(([f,ps])=>`<div class="card famC"><b>${esc(f)}</b><div>${ps.map(p=>`<span class="tag">${esc(p.nombre)} <a href="#" data-sf="${p.k}" title="Sacar de la familia">✕</a></span>`).join(' ')}</div></div>`).join('')}</div>`;
-    $('#fA').onclick=async()=>{const p=personaDe($('#fP').value),f=$('#fF').value.trim();if(!p)return toast('No encontré a esa persona');if(await guardarCfg(p,{familia:f}))participantes()};
-    c.querySelectorAll('[data-sf]').forEach(a=>a.onclick=async e=>{e.preventDefault();const p=PER.find(x=>x.k===a.dataset.sf);if(await guardarCfg(p,{familia:''}))participantes()});
+      <div class="famL">${Object.entries(fams).sort().map(([f,ps])=>`<div class="card famC"><b>${esc(f)}</b><div>${ps.map(p=>`<span class="tag">${esc(p.nombre)} <a href="#" data-sf="${p.k}" data-fam="${esc(f)}" title="Sacar de esta familia">✕</a></span>`).join(' ')}</div></div>`).join('')}</div>`;
+    $('#fA').onclick=async()=>{const p=personaDe($('#fP').value),f=$('#fF').value.trim();if(!p)return toast('No encontré a esa persona');if(!f)return toast('Escribí la familia');const l=famsDe(p);if(!l.includes(f))l.push(f);if(await guardarCfg(p,{familia:l.join('; ')}))participantes()};
+    c.querySelectorAll('[data-sf]').forEach(a=>a.onclick=async e=>{e.preventDefault();const p=PER.find(x=>x.k===a.dataset.sf);if(await guardarCfg(p,{familia:famsDe(p).filter(x=>x!==a.dataset.fam).join('; ')}))participantes()});
   }
 }
 
