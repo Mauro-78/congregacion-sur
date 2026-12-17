@@ -400,13 +400,13 @@ function ultimaVez(nombre,antesDe){
 function pintar(){
   const lh=lunes(hoyISO());
   const lista=S.slice();
-  let html=`<div class="barra"><button class="btn p edita" id="bTraer">📥 Traer programa</button><button class="btn p edita" id="bAuto">🤖 Asignar</button>${window.ENVIA?'<button class="btn" id="bEnv">📲 Enviar S-89</button>':''}<button class="btn" id="bImp">🖨 Programa del mes</button><button class="btn edita" id="bPart">👥 Participantes</button><button class="btn edita" id="bNom">👤 Nombres</button>${YO&&YO.es_super?'<button class="btn" id="bS38">📘 Revisar S-38</button>':''}</div>
+  let html=`<div class="barra"><button class="btn p edita" id="bTraer">📥 Traer programa</button><button class="btn p edita" id="bAuto">🤖 Asignar</button>${window.ENVIA?'<button class="btn" id="bEnv">📲 Enviar S-89</button>':''}<button class="btn" id="bImp">🖨 Programa del mes</button><button class="btn edita" id="bPart">👥 Participantes</button><button class="btn edita" id="bNom">👤 Nombres</button>${YO&&YO.es_super?'<button class="btn" id="bS38">📘 Revisar S-38</button><button class="btn" id="bEnc">⚙️ Encargados</button>':''}</div>
     <div class="semanas">${lista.map(s=>{const e=estadoReunion(s.semana),n=asignaciones(s).length,rp=repetidos(s).length+avisosSemana(s);
       return `<button class="sv ${s.semana===SEL?'on':''} ${s.semana===lh?'hoy':''}" data-s="${s.semana}"><b>${fD(s.semana).getDate()} ${MESES[fD(s.semana).getMonth()].slice(0,3)}</b><span>${e.cancelada?'Sin reunión':(n?n+' asignados':'Sin asignar')}${rp?' · ⚠':''}${s.visita?' · SC':''}</span></button>`}).join('')}</div>
     <div id="det"></div>`;
   $('#vista').innerHTML=html;
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SEL=b.dataset.s;pintar()});
-  $('#bAuto').onclick=dialogoAuto;$('#bPart').onclick=participantes;$('#bNom').onclick=()=>ajustarNombres(()=>{});if($('#bEnv'))$('#bEnv').onclick=()=>enviarS89();$('#bImp').onclick=imprimirMes;$('#bTraer').onclick=traerPrograma;if($('#bS38'))$('#bS38').onclick=revisarS38;
+  $('#bAuto').onclick=dialogoAuto;$('#bPart').onclick=participantes;$('#bNom').onclick=()=>ajustarNombres(()=>{});if($('#bEnv'))$('#bEnv').onclick=()=>enviarS89();$('#bImp').onclick=imprimirMes;$('#bTraer').onclick=traerPrograma;if($('#bS38'))$('#bS38').onclick=revisarS38;if($('#bEnc'))$('#bEnc').onclick=()=>{PTAB='enc';participantes()};
   const on=document.querySelector('.sv.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
   detalle();
 }
@@ -662,6 +662,9 @@ function puntaje(x,info,semana,I,usados){
   sc-=(r.cnt[info.cat]||0)*3;
   const cerca=r.sems.filter(d=>Math.abs(dias(d,semana))<=14&&d!==semana).length;sc-=cerca*40;
   if(usados.has(x.k))sc-=1000;
+  // Seamos mejores maestros: ancianos y siervos ministeriales solo muy de vez en cuando (ya tienen otras partes)
+  if((x.anc||x.sm)&&info.p&&(info.p.tipo==='estudiante'||info.p.tipo==='est_discurso')){
+    sc-=350;const u=['estudiante','ayudante'].map(c=>r.ult[c]).filter(Boolean).sort().pop();if(u&&dias(u,semana)<365)sc-=300}
   return {sc,ult};
 }
 function candidatos(s,key,I,usados){
