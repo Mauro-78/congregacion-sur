@@ -110,7 +110,8 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .nl.cl{cursor:pointer}.nl.cl:hover{border-color:var(--azul)}
 .nlf .m{font-weight:800;font-size:16px;text-transform:capitalize}
 .est{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;margin-top:3px;background:var(--tbg);color:var(--ttx)}
-.est.ok{background:var(--gbg);color:var(--gtx)}.est.p{background:var(--abg);color:var(--atx)}
+.est.ok{background:var(--gbg);color:var(--gtx)}.est.p{background:var(--abg);color:var(--atx)}.est.falta{background:#c6282822;color:#c62828}
+.nl.ok{border-left:5px solid #2e7d32}.nl.falta{border-left:5px solid #c62828}.nl.p{border-left:5px solid #e0a000}
 .tt{font-weight:650;font-size:15px}
 details{margin-top:5px;font-size:13.5px}details summary{cursor:pointer;color:var(--mes);font-weight:600}
 .fu{white-space:pre-wrap;margin-top:4px;color:var(--qui);background:var(--card2);border-radius:8px;padding:8px 10px}
@@ -240,11 +241,10 @@ async function cargar(){
 const nomMes=iso=>iso?MESES[+iso.slice(5,7)-1]+' '+iso.slice(0,4):'';
 const fechaRef=t=>t.fecha_dada||t.mes||'';
 function estado(t){
-  const h=hoyISO();
-  if(t.fecha_dada)return t.fecha_dada>h?['p','Se va a dar el '+fCorta(t.fecha_dada)]:['ok','Se dio el '+fCorta(t.fecha_dada)];
-  if(!t.mes)return ['','Sin fecha'];
-  const finMes=t.mes.slice(0,8)+'31';
-  return finMes<h.slice(0,8)+'01'?['','Previsto para '+nomMes(t.mes)]:['p','Previsto para '+nomMes(t.mes)];
+  const hm=hoyISO().slice(0,7);
+  if(t.fecha_dada)return t.fecha_dada.slice(0,7)>hm?['p','Se va a dar en '+nomMes(t.fecha_dada)]:['ok','✓ Se dio en '+nomMes(t.fecha_dada)];
+  if(!t.mes)return ['falta','⏳ Falta dar'];
+  return ['falta','⏳ Falta dar'];
 }
 function marcar(txt){const e=esc(txt);if(!busca.trim())return e;const q=norm(busca.trim());const n=norm(e);const i=n.indexOf(q);return i<0?e:e.slice(0,i)+'<mark>'+e.slice(i,i+q.length)+'</mark>'+e.slice(i+q.length)}
 function pintar(){
@@ -263,8 +263,8 @@ function pintar(){
     const a=fechaRef(t).slice(0,4)||'Sin fecha';
     if(a!==anioAnt){anioAnt=a;html+=`<div class="mes">${a}</div>`}
     const [cl,txt]=estado(t);
-    html+=`<div class="card nl ${EDITA?'cl':''}" data-id="${t.id}">
-      <div class="nlf"><div class="m">${t.fecha_dada?fD(t.fecha_dada).getDate()+' '+MESES[fD(t.fecha_dada).getMonth()].slice(0,3):(t.mes?MESES[+t.mes.slice(5,7)-1].slice(0,3):'—')}</div><span class="est ${cl}">${esc(txt)}</span>
+    html+=`<div class="card nl ${EDITA?'cl':''} ${cl}" data-id="${t.id}">
+      <div class="nlf"><div class="m">${(t.fecha_dada||t.mes)?MESES[+(t.fecha_dada||t.mes).slice(5,7)-1].slice(0,3):'—'}</div><span class="est ${cl}">${esc(txt)}</span>
         ${t.fecha_dada&&t.mes&&t.fecha_dada.slice(0,7)!==t.mes.slice(0,7)?`<div class="sub" style="font-size:11.5px">(estaba previsto para ${nomMes(t.mes)})</div>`:''}</div>
       <div style="min-width:0"><div class="tt">${marcar(t.tema||'(sin tema)')}</div><div class="qui">${marcar(t.hermano||'—')}</div>
         ${t.fuente?`<details><summary>Fuente o indicaciones</summary><div class="fu">${marcar(t.fuente)}</div></details>`:''}
@@ -283,15 +283,15 @@ function editar(t){
   const nombres=[...new Set(ANCIANOS.concat(T.map(x=>x.hermano)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   modal(`<h2>${nuevo?'Nuevo tema':'Editar tema'}</h2>
     <div class="fila"><div><label>Mes previsto</label><input type="month" id="eM" value="${t.mes?t.mes.slice(0,7):''}"></div>
-    <div><label>Fecha en que se da</label><input type="date" id="eF" value="${t.fecha_dada||''}"></div></div>
-    <div class="sub" style="margin-top:4px">El mes previsto es cuando se planeó; la fecha es cuando efectivamente se da (puede ser otro mes).</div>
+    <div><label>Mes en que se da</label><input type="month" id="eF" value="${t.fecha_dada?t.fecha_dada.slice(0,7):''}"></div></div>
+    <div class="sub" style="margin-top:4px">El mes previsto es cuando se planeó; el mes en que se da es cuando efectivamente se presentó (puede ser otro). Si todavía no se dio, dejalo vacío.</div>
     <label>Hermano</label><input id="eH" list="dlH" value="${esc(t.hermano||'')}"><datalist id="dlH">${nombres.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <label>Tema</label><input id="eT" value="${esc(t.tema||'')}">
     <label>Fuente de información o indicaciones de la sucursal</label><textarea id="eFu" style="min-height:110px">${esc(t.fuente||'')}</textarea>
     <label>Nota</label><input id="eN" value="${esc(t.nota||'')}">
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="eDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="eOk">Guardar</button></div>`);
   $('#eOk').onclick=()=>{
-    const m=$('#eM').value,fila={mes:m?m+'-01':null,fecha_dada:$('#eF').value||null,hermano:$('#eH').value.trim(),tema:$('#eT').value.trim(),fuente:$('#eFu').value.trim(),nota:$('#eN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
+    const m=$('#eM').value,fila={mes:m?m+'-01':null,fecha_dada:$('#eF').value?$('#eF').value+'-01':null,hermano:$('#eH').value.trim(),tema:$('#eT').value.trim(),fuente:$('#eFu').value.trim(),nota:$('#eN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
     if(!fila.tema)return toast('Falta el tema');if(!fila.mes&&!fila.fecha_dada)return toast('Poné el mes previsto o la fecha');
     guardar(nuevo?sb.from('nl_temas').insert(fila):sb.from('nl_temas').update(fila).eq('id',t.id));
   };
