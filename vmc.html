@@ -139,6 +139,7 @@ h2.mover{cursor:move;user-select:none}
 .cmp{display:flex;gap:4px;align-items:center}.cmp input{flex:1;min-width:0}.cmp .elg{padding:4px 9px;min-height:0}
 .av2{font-size:12px;line-height:1.35;margin-top:3px;border-radius:6px;padding:3px 7px}.av2.r{background:#fde2e1;color:#9b1c1c}.av2.a{background:#fff4d6;color:#7a5200}
 [data-tema=oscuro] .av2.r{background:#4a1f1f;color:#ffb4b0}[data-tema=oscuro] .av2.a{background:#3d3214;color:#ffd98a}
+.capL{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:2px 12px;margin:4px 0}.capL .chk{margin:3px 0}
 .tabsP{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}.famL{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:10px}.famC{padding:8px 10px}.famC .tag{display:inline-block;margin:3px 2px 0}.famC a{text-decoration:none;color:inherit;opacity:.6}
 .tag.r{background:#fde2e1;color:#9b1c1c}.elegir tbody tr{cursor:pointer}.elegir tbody tr:hover{background:var(--card2)}
 .descP{font-size:13px;color:var(--sub);margin-top:3px;line-height:1.35}.envOk td{opacity:.6}.envT td{vertical-align:middle}.envT .btn{margin:0 2px}
@@ -251,7 +252,7 @@ async function iniciar(){
     window.ES_SUPER=!!ses.es_super;let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
     if(!p&&false)p={rol:'ver'};
     if(!p){location.href='./';return}
-    EDITA=p.rol==='admin'||p.rol==='aux';window.ENVIA=EDITA||p.rol==='envios';
+    EDITA=p.rol==='admin'||p.rol==='aux';window.ENVIA=EDITA||p.rol==='envios';window.ROL_VMC=p.rol;
     document.body.classList.toggle('solover',!EDITA);
     $('#quien').textContent=(ses.nombre||ses.usuario||'')+(EDITA?' · Puede editar':' · Solo ver');
     document.body.classList.remove('sin-sesion');
@@ -362,16 +363,21 @@ const TIPOS_P=[['discurso','Discurso (un hermano)'],['perlas','Perlas escondidas
 const ES_ESTUDIANTE=t=>t==='lectura'||t==='estudiante'||t==='est_discurso';
 const masDias=(iso,n)=>{const d=fD(iso);d.setDate(d.getDate()+n);return isoD(d)};
 const lunes=iso=>{const d=fD(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d)};
-let S=[],TR=[],CFG={dia_entre:3},SEL=null,guardando=null,AJ={},TV=[];
+let S=[],TR=[],CFG={dia_entre:3},SEL=null,guardando=null,AJ={},TV=[],PUEDE={};
 async function cargar(){
   const r=await Promise.all([sb.from('vmc_semanas').select('*').order('semana'),sb.from('turnos_reuniones').select('semana,fecha,cancelada,motivo').eq('reunion','entre'),sb.from('turnos_config').select('*').eq('id',1).maybeSingle()]);
   if(r[0].error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(r[0].error.message)+'</div>';throw r[0].error}
   S=r[0].data;TR=r[1].data||[];if(r[2].data)CFG=r[2].data;
   await cargarNombres();await cargarPersonas();
   try{const [a,t]=await Promise.all([sb.from('vmc_ajustes').select('*'),sb.rpc('vmc_temas_visita')]);AJ={};(a.data||[]).forEach(x=>AJ[x.clave]=x.valor);TV=t.data||[]}catch(e){}
+  calcPuede();
   if(!SEL||!S.find(s=>s.semana===SEL)){const lh=lunes(hoyISO());SEL=(S.find(s=>s.semana>=lh)||S[S.length-1]||{}).semana}
 }
 const fechaReunion=s=>{const t=TR.find(x=>x.semana===s);return t?t.fecha:masDias(s,(CFG.dia_entre||3)-1)};
+// qué puede hacer cada uno: superusuario y superintendente (admin) todo; el auxiliar lo que se tilda en 🛡 SupUsuario → Encargados
+const CAP=[['traer','📥 Traer programa'],['asignar','🤖 Asignar automáticamente'],['editar','Escribir o cambiar nombres a mano'],['elegir','▾ Elegir de la lista (el piquito al lado de cada nombre)'],['enviar','📲 Enviar S-89'],['imprimir','🖨 Programa del mes'],['participantes','👥 Participantes'],['nombres','👤 Nombres']];
+function calcPuede(){const r=window.ROL_VMC,pa=AJ.permisos_aux;PUEDE={};
+  CAP.forEach(([k])=>{PUEDE[k]=r==='admin'?true:r==='aux'?(pa?!!pa[k]:true):r==='envios'?(k==='enviar'||k==='imprimir'):k==='imprimir'})}
 const estadoReunion=s=>TR.find(x=>x.semana===s)||{};
 // tema del discurso de servicio del superintendente (se carga en Visita → Arreglos de la semana)
 const temaSC=s=>{const t=(TV||[]).find(x=>x.semana===s);const m=(t&&t.martes)||{};return {titulo:(m.titulo||'').trim(),nombre:(m.nombre||'').trim()}};
@@ -400,13 +406,15 @@ function ultimaVez(nombre,antesDe){
 function pintar(){
   const lh=lunes(hoyISO());
   const lista=S.slice();
-  let html=`<div class="barra"><button class="btn p edita" id="bTraer">📥 Traer programa</button><button class="btn p edita" id="bAuto">🤖 Asignar</button>${window.ENVIA?'<button class="btn" id="bEnv">📲 Enviar S-89</button>':''}<button class="btn" id="bImp">🖨 Programa del mes</button><button class="btn edita" id="bPart">👥 Participantes</button><button class="btn edita" id="bNom">👤 Nombres</button>${YO&&YO.es_super?'<button class="btn" id="bS38">📘 Revisar S-38</button><button class="btn" id="bEnc">⚙️ Encargados</button>':''}</div>
+  const P=PUEDE;
+  let html=`<div class="barra">${P.traer?'<button class="btn p" id="bTraer">📥 Traer programa</button>':''}${P.asignar?'<button class="btn p" id="bAuto">🤖 Asignar</button>':''}${P.enviar?'<button class="btn" id="bEnv">📲 Enviar S-89</button>':''}${P.imprimir?'<button class="btn" id="bImp">🖨 Programa del mes</button>':''}${P.participantes?'<button class="btn" id="bPart">👥 Participantes</button>':''}${P.nombres?'<button class="btn" id="bNom">👤 Nombres</button>':''}${YO&&YO.es_super?'<button class="btn" id="bSup">🛡 SupUsuario</button>':''}</div>
     <div class="semanas">${lista.map(s=>{const e=estadoReunion(s.semana),n=asignaciones(s).length,rp=repetidos(s).length+avisosSemana(s);
       return `<button class="sv ${s.semana===SEL?'on':''} ${s.semana===lh?'hoy':''}" data-s="${s.semana}"><b>${fD(s.semana).getDate()} ${MESES[fD(s.semana).getMonth()].slice(0,3)}</b><span>${e.cancelada?'Sin reunión':(n?n+' asignados':'Sin asignar')}${rp?' · ⚠':''}${s.visita?' · SC':''}</span></button>`}).join('')}</div>
     <div id="det"></div>`;
   $('#vista').innerHTML=html;
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SEL=b.dataset.s;pintar()});
-  $('#bAuto').onclick=dialogoAuto;$('#bPart').onclick=participantes;$('#bNom').onclick=()=>ajustarNombres(()=>{});if($('#bEnv'))$('#bEnv').onclick=()=>enviarS89();$('#bImp').onclick=imprimirMes;$('#bTraer').onclick=traerPrograma;if($('#bS38'))$('#bS38').onclick=revisarS38;if($('#bEnc'))$('#bEnc').onclick=()=>{PTAB='enc';participantes()};
+  const on_=(id,f)=>{const b=$(id);if(b)b.onclick=f};
+  on_('#bAuto',dialogoAuto);on_('#bPart',participantes);on_('#bNom',()=>ajustarNombres(()=>{}));on_('#bEnv',()=>enviarS89());on_('#bImp',imprimirMes);on_('#bTraer',traerPrograma);on_('#bSup',()=>supUsuario());
   const on=document.querySelector('.sv.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
   detalle();
 }
@@ -445,7 +453,7 @@ function detalle(){
   if($('#cAux'))$('#cAux').onchange=e=>{s.sala_aux=e.target.checked;programarGuardado(s,true)};
   $('#cVis').onchange=e=>{s.visita=e.target.checked;if(s.visita)s.sala_aux=false;else s.sala_aux=true;programarGuardado(s,true)};
   document.querySelectorAll('input.asg').forEach(i=>mostrarUlt(i,s));
-  if(!EDITA)document.querySelectorAll('#det input,#det select').forEach(i=>{i.disabled=true});document.querySelectorAll('#det .elg').forEach(b=>{if(!EDITA)b.remove()});
+  if(!PUEDE.editar)document.querySelectorAll('#det input,#det select').forEach(i=>{i.disabled=true});if(!PUEDE.elegir)document.querySelectorAll('#det .elg').forEach(b=>b.remove());
   document.querySelectorAll('.elg').forEach(b=>b.onclick=()=>elegir(s,b.dataset.e,n=>{const i=document.querySelector(`input.asg[data-k="${b.dataset.e}"]`);i.value=n;fijar(s,b.dataset.e,n);programarGuardado(s);detalleSuave(s)}));
 }
 function detalleSuave(s){const y=scrollY;detalle();scrollTo(0,y)}
@@ -762,23 +770,11 @@ async function guardarCfg(p,cambios){
 let PTAB='no_da',FVISTA='tarj';
 function participantes(){
   const act=PER.filter(p=>p.activo!==false);
-  const tabs=[['no_da','No dan temas'],['ancsm','Ancianos y S.M.'],['extras','Agregados (no publicadores)'],['fam','Familias']].concat(YO&&YO.es_super?[['enc','Encargados']]:[]);
+  const tabs=[['no_da','No dan temas'],['ancsm','Ancianos y S.M.'],['extras','Agregados (no publicadores)'],['fam','Familias']];
   let h=`<h2>👥 Participantes de la reunión</h2><div class="tabsP">${tabs.map(([k,t])=>`<button class="btn s ${PTAB===k?'p':''}" data-t="${k}">${t}</button>`).join('')}</div><div id="pC"></div>`;
   modal(h);ventanaAncha();
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PTAB=b.dataset.t;participantes()});
   const c=$('#pC');
-  if(PTAB==='enc'){
-    const e=AJ.encargados||{},ops=act.filter(p=>!p.extra&&p.sexo!=='M').sort((x,y)=>(y.anc-x.anc)||x.nombre.localeCompare(y.nombre,'es'));
-    const sel=(id,v)=>`<select id="${id}"><option value="">— Sin elegir —</option>${ops.map(p=>`<option value="${p.k}" ${p.k===v?'selected':''}>${esc(p.nombre)}${p.anc?' (anciano)':p.sm?' (S.M.)':''}</option>`).join('')}</select>`;
-    c.innerHTML=`<p class="sub">Aparecen al final del mensaje del S-89 (“ante cualquier inconveniente podés comunicarte con…”), con el celular que figura en Gestión.</p>
-      <label>Superintendente de la reunión Vida y Ministerio Cristianos</label>${sel('eSup',e.sup)}
-      <label>Auxiliar</label>${sel('eAux',e.aux)}
-      <div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="btn p" id="eOk">Guardar</button></div>`;
-    $('#eOk').onclick=async()=>{const valor={sup:$('#eSup').value||null,aux:$('#eAux').value||null};
-      const {error}=await sb.from('vmc_ajustes').upsert({clave:'encargados',valor,actualizado:new Date().toISOString(),por:yoNombre()},{onConflict:'clave'});
-      if(error)return toast('Error: '+error.message);AJ.encargados=valor;toast('✓ Guardado')};
-    return;
-  }
   if(PTAB==='no_da'){
     const no=act.filter(p=>p.no_da);
     c.innerHTML=`<p class="sub">Todos los publicadores activos de Gestión participan, salvo los de esta lista.</p>
@@ -924,29 +920,73 @@ async function enviarS89(mes){
   document.querySelectorAll('[data-ok]').forEach(c=>c.onchange=()=>marcar(its[+c.dataset.ok],'A mano',c.checked));
 }
 
-// ---------- Revisar el S-38 (solo el superusuario) ----------
-async function revisarS38(){
+// ---------- 🛡 SupUsuario (solo el superusuario): revisar el S-38 y encargados ----------
+let SUTAB='s38';
+function supUsuario(tab){
+  if(tab)SUTAB=tab;
+  modal(`<h2>🛡 SupUsuario</h2><div class="tabsP">${[['s38','📘 Revisar S-38'],['enc','⚙️ Encargados']].map(([k,t])=>`<button class="btn s ${SUTAB===k?'p':''}" data-su="${k}">${t}</button>`).join('')}</div><div id="suC"></div>`);
+  ventanaAncha();document.querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>supUsuario(b.dataset.su));
+  (SUTAB==='enc'?suEncargados:suS38)($('#suC'));
+}
+function promptS38(url,agreg,quit){
+  return `En el portal Congregación Sur (repo Mauro-78/congregacion-sur, Supabase bdqctkzdysvkpqpfzbmx), app Vida y Ministerio (vmc.html): cambió el S-38 "Instrucciones para la reunión Vida y Ministerio Cristianos" (${url}).\n`+
+    `Revisá estas diferencias contra las reglas de la app (asignación automática, reglas con citas del S-38, avisos, quién puede dar cada parte, ayudantes, sala auxiliar, semana de la visita, S-89) y ajustá lo que haga falta. Si algún cambio no afecta a la app, decímelo.\n\n`+
+    (agreg.length?`NUEVO O MODIFICADO:\n${agreg.map(l=>'- '+l).join('\n')}\n\n`:'')+(quit.length?`YA NO ESTÁ (o es la versión anterior de lo modificado):\n${quit.map(l=>'- '+l).join('\n')}\n`:'');
+}
+async function suS38(c){
   const {data:ult}=await sb.from('vmc_s38').select('*').order('revisado',{ascending:false}).limit(1);
   const prev=(ult||[])[0];
-  modal(`<h2>📘 Revisar el S-38</h2><p class="sub">Lee las instrucciones del S-38 en wol.jw.org y muestra qué cambió desde la última revisión, para que me pidas los ajustes que hagan falta en la app.</p>
+  c.innerHTML=`<p class="sub">Lee el S-38 en wol.jw.org y lo compara con la última revisión. Si hay cambios, arma un mensaje para copiar y pegarme, así sé qué ajustar en la app.</p>
     <label>Dirección del S-38</label><input id="s38U" value="${esc(prev?prev.url:'https://wol.jw.org/es/wol/d/r4/lp-s/1201038')}">
     <div class="sub" style="margin-top:4px">${prev?'Última revisión: '+new Date(prev.revisado).toLocaleDateString('es-AR')+(prev.por?' · '+esc(prev.por):''):'Todavía no se revisó nunca: la primera lectura queda como referencia.'}</div>
     <div id="s38R" style="margin-top:10px"></div>
-    <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" data-x>Cerrar</button><button class="btn p" id="s38L">Leer y comparar</button></div>`);
-  ventanaAncha();
+    <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn p" id="s38L">Leer y comparar</button></div>`;
   $('#s38L').onclick=async()=>{const b=$('#s38L');b.disabled=true;b.textContent='Leyendo…';
     try{const url=$('#s38U').value.trim(),{html}=await wol({url}),nuevo=textoWol(html).split('\n').filter(l=>l.length>2);
       const viejo=prev?prev.texto.split('\n'):[],sv=new Set(viejo),sn=new Set(nuevo);
-      const agreg=nuevo.filter(l=>!sv.has(l)),quit=viejo.filter(l=>!sn.has(l));
+      const agreg=nuevo.filter(l=>!sv.has(l)),quit=viejo.filter(l=>!sn.has(l)),hay=prev&&(agreg.length||quit.length);
       $('#s38R').innerHTML=!prev?`<div class="av2 a">Se leyeron ${nuevo.length} párrafos. Guardalos como referencia para comparar la próxima vez.</div>`:
-        (!agreg.length&&!quit.length&&url===prev.url)?'<div class="av2 a" style="background:var(--gbg);color:var(--gtx)">✓ Sin cambios desde la última revisión.</div>':
-        `<div class="av2 r"><b>Hay cambios.</b> Pasame este resumen y ajusto la app.</div>
-         ${agreg.length?`<h3 style="margin:10px 0 4px">Nuevo o modificado (${agreg.length})</h3>${agreg.map(l=>`<div class="s38n">${esc(l)}</div>`).join('')}`:''}
-         ${quit.length?`<h3 style="margin:10px 0 4px">Ya no está o se modificó (${quit.length})</h3>${quit.map(l=>`<div class="s38q">${esc(l)}</div>`).join('')}`:''}`;
-      $('#s38R').insertAdjacentHTML('beforeend',`<div class="fila" style="justify-content:flex-end;margin-top:10px"><button class="btn p" id="s38G">✓ Marcar como revisado</button></div>`);
-      $('#s38G').onclick=async()=>{const {error}=await sb.from('vmc_s38').insert({url,texto:nuevo.join('\n'),por:yoNombre()});if(error)return toast('Error: '+error.message);toast('Guardado como referencia');cerrar()};
+        !hay?'<div class="av2 a" style="background:var(--gbg);color:var(--gtx)">✓ Sin cambios desde la última revisión.</div>':
+        `<div class="av2 r"><b>Hay cambios.</b> Copiá el mensaje de abajo y pegámelo en el chat.</div>
+         <label style="margin-top:8px">Mensaje para Claude</label><textarea id="s38P" rows="10" readonly style="font-size:13px">${esc(promptS38(url,agreg,quit))}</textarea>
+         <div class="fila" style="margin-top:6px"><button class="btn p" id="s38C">📋 Copiar mensaje</button></div>
+         <details style="margin-top:8px"><summary>Ver los cambios</summary>${agreg.length?`<h3 style="margin:10px 0 4px">Nuevo o modificado (${agreg.length})</h3>${agreg.map(l=>`<div class="s38n">${esc(l)}</div>`).join('')}`:''}
+         ${quit.length?`<h3 style="margin:10px 0 4px">Ya no está o se modificó (${quit.length})</h3>${quit.map(l=>`<div class="s38q">${esc(l)}</div>`).join('')}`:''}</details>`;
+      if($('#s38C'))$('#s38C').onclick=async()=>{const t=$('#s38P').value;try{await navigator.clipboard.writeText(t);toast('Mensaje copiado')}catch(e){$('#s38P').select();document.execCommand('copy');toast('Mensaje copiado')}};
+      if(!prev||hay){$('#s38R').insertAdjacentHTML('beforeend',`<div class="fila" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="s38G">✓ ${prev?'Ya lo pasé: tomar esta versión como referencia':'Guardar como referencia'}</button></div>`);
+        $('#s38G').onclick=async()=>{const {error}=await sb.from('vmc_s38').insert({url,texto:nuevo.join('\n'),por:yoNombre()});if(error)return toast('Error: '+error.message);toast('Guardado como referencia');supUsuario('s38')}}
     }catch(e){$('#s38R').innerHTML=`<div class="av2 r">No se pudo leer: ${esc(e.message||e)}</div>`}
     b.disabled=false;b.textContent='Leer y comparar'};
+}
+async function suEncargados(c){
+  const act=PER.filter(p=>p.activo!==false&&!p.extra&&p.sexo!=='M').sort((x,y)=>(y.anc-x.anc)||x.nombre.localeCompare(y.nombre,'es'));
+  const e=AJ.encargados||{},pa=AJ.permisos_aux||Object.fromEntries(CAP.map(([k])=>[k,true]));
+  const [rp,rm]=await Promise.all([sb.from('perfiles').select('id,nombre,usuario,activo').eq('activo',true).order('nombre'),sb.from('permisos').select('*').eq('app','vmc')]);
+  const perf=rp.data||[],pm=rm.data||[],auxU=pm.filter(x=>x.rol==='aux').map(x=>x.user_id);
+  const sel=(id,v)=>`<select id="${id}"><option value="">— Sin elegir —</option>${act.map(p=>`<option value="${p.k}" ${p.k===v?'selected':''}>${esc(p.nombre)}${p.anc?' (anciano)':p.sm?' (S.M.)':''}</option>`).join('')}</select>`;
+  const nomU=u=>{const f=perf.find(x=>x.id===u);return f?f.nombre:'?'};
+  c.innerHTML=`<p class="sub">El superintendente y su auxiliar aparecen al final del mensaje del S-89 (“ante cualquier inconveniente podés comunicarte con…”), con el celular de Gestión.</p>
+    <label>Superintendente de la reunión Vida y Ministerio Cristianos</label>${sel('eSup',e.sup)}
+    <div class="sub">El superintendente ve y puede hacer todo (si tiene el permiso de administrador de esta app en el portal).</div>
+    <label style="margin-top:10px">Auxiliar</label>${sel('eAux',e.aux)}
+    <label style="margin-top:8px">Usuario del portal del auxiliar</label><select id="eAuxU"><option value="">— Ninguno —</option>${perf.map(f=>`<option value="${f.id}" ${auxU.includes(f.id)?'selected':''}>${esc(f.nombre||f.usuario)}</option>`).join('')}</select>
+    <div class="sub">${auxU.length?'Hoy tiene permiso de auxiliar: '+auxU.map(u=>esc(nomU(u))).join(', ')+'.':'Nadie tiene todavía el permiso de auxiliar en el portal.'}</div>
+    <label style="margin-top:10px">Qué ve y puede hacer el auxiliar</label>
+    <div class="capL">${CAP.map(([k,t])=>`<label class="chk"><input type="checkbox" data-cap="${k}" ${pa[k]?'checked':''}> ${t}</label>`).join('')}</div>
+    <div class="fila" style="gap:8px;margin-top:4px"><button class="btn s" id="cTodo">Tildar todo</button><button class="btn s" id="cNada">Destildar todo</button></div>
+    <div class="sub">Con todo tildado ve y hace lo mismo que el superintendente; con todo destildado solo ve el programa.</div>
+    <div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="btn p" id="eOk">Guardar</button></div>`;
+  const cs=[...c.querySelectorAll('[data-cap]')];$('#cTodo').onclick=()=>cs.forEach(x=>x.checked=true);$('#cNada').onclick=()=>cs.forEach(x=>x.checked=false);
+  $('#eAux').onchange=()=>{const p=PER.find(x=>x.k===$('#eAux').value);if(!p)return;const t=sinAc(p.completo||p.nombre).split(' ').filter(w=>w.length>2);
+    const f=perf.find(f=>{const n=sinAc(f.nombre||'');return t.filter(w=>n.includes(w)).length>=2});if(f)$('#eAuxU').value=f.id};
+  $('#eOk').onclick=async()=>{
+    const enc={sup:$('#eSup').value||null,aux:$('#eAux').value||null},caps=Object.fromEntries(cs.map(x=>[x.dataset.cap,x.checked])),u=$('#eAuxU').value,por=yoNombre(),ahora=new Date().toISOString();
+    let r=await sb.from('vmc_ajustes').upsert([{clave:'encargados',valor:enc,actualizado:ahora,por},{clave:'permisos_aux',valor:caps,actualizado:ahora,por}],{onConflict:'clave'});if(r.error)return toast('Error: '+r.error.message);
+    // permiso del portal: solo un usuario con rol "auxiliar" en esta app (no se toca a quien es administrador o solo envía)
+    for(const x of pm.filter(x=>x.rol==='aux'&&x.user_id!==u)){r=await sb.from('permisos').delete().eq('id',x.id);if(r.error)return toast('Error: '+r.error.message)}
+    if(u&&!pm.some(x=>x.user_id===u)){r=await sb.from('permisos').insert({user_id:u,app:'vmc',rol:'aux'});if(r.error)return toast('Error: '+r.error.message)}
+    else if(u&&pm.some(x=>x.user_id===u&&x.rol!=='aux'))toast('Ese usuario ya tenía otro permiso en esta app: no se cambió');
+    AJ.encargados=enc;AJ.permisos_aux=caps;calcPuede();toast('✓ Guardado');supUsuario('enc')};
 }
 
 // ---------- Programa del mes para el tablero (imprimir o PDF) ----------
