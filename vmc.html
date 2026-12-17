@@ -812,7 +812,7 @@ function ultimaDe(nombre,antes){const p=personaDe(nombre);if(!p)return null;let 
 const semISO=iso=>{const d=fD(iso),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dia=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dia);
   const y=t.getUTCFullYear();return {anio:y,semana:Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7)}};
 function textoWol(html){
-  const d=new DOMParser().parseFromString(html,'text/html');d.querySelectorAll('script,style,nav,header,footer,.footnote').forEach(x=>x.remove());
+  const d=new DOMParser().parseFromString(html,'text/html');d.querySelectorAll('script,style,nav,footer,.footnote').forEach(x=>x.remove());d.querySelectorAll('header').forEach(x=>{if(!x.closest('article,#article'))x.remove()});
   const a=d.querySelector('#article')||d.querySelector('article')||d.body;
   return [...a.querySelectorAll('h1,h2,h3,h4,p,li')].filter(e=>!e.querySelector('p,li,h1,h2,h3,h4')).map(e=>e.textContent.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
 }
