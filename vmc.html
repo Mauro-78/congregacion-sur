@@ -425,7 +425,7 @@ function detalle(){
       if(p.tipo==='estudio'&&s.visita){h+=`<div class="card parte"><div class="pt"><b>${p.n}. Discurso de servicio del superintendente de circuito</b> <span class="sub">(30 min.) · en lugar del Estudio bíblico de la congregación</span></div></div>`;continue}
       h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${esc(p.titulo)}</b> <span class="sub">(${p.min} min.)${p.ref?' · '+esc(p.ref):''}</span></div><div class="salas">`;
       const sala=(k,lab)=>{const v=x[k]||{};return `<div class="sala"><div class="sl">${lab}</div>${campo(p.n+'.'+k+'.n',v.n,est?'Estudiante':(p.tipo==='estudio'?'Conductor':'Hermano'))}
-        ${ayu?campo(p.n+'.'+k+'.a',v.a,'Ayudante'):''}${p.tipo==='estudio'?campo(p.n+'.'+k+'.lector',v.lector,'Lector'):''}
+        ${ayu?campo(p.n+'.'+k+'.a',v.a,'Ayudante'):''}
         ${est&&v.n?`<button class="btn s s89" data-p="${p.n}" data-sala="${k}">🖨 S-89</button>`:''}</div>`};
       const conAux=est&&s.sala_aux&&!s.visita;
       h+=sala('pri',conAux?'Sala principal':'');
@@ -625,7 +625,11 @@ function s89Individual(items,titulo){
 // ---------- Asignación automática según el S-38 ----------
 // Personas (Gestión + agregados), historial (planilla 2026 + lo cargado en la app), reglas, rotación y avisos.
 let PER=[],PIDX=new Map(),HIST=[],CFGP={};
-const sinAc=s=>norm(s).replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+const sinAc=s=>norm(s).replace(/[´'`’]/g,'').replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+const _sinH=t=>t.replace(/(?<!c)h/g,'');
+const _ed1=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1};
+const _mismasLetras=(a,b)=>{if(a[0]!==b[0]||Math.abs(a.length-b.length)>1)return false;const c={};for(const x of a)c[x]=(c[x]||0)+1;let n=0;for(const x of b)if(c[x]>0){c[x]--;n++}return n/Math.max(a.length,b.length)>=0.83};
+const _tokOk=(t,y)=>y===t||_sinH(y)===_sinH(t)||(t.length>=4&&(y.startsWith(t)||t.startsWith(y)))||(t.length>=5&&(_ed1(t,y)||_mismasLetras(t,y)));
 const nombreDe=p=>p.extra?p.nombre:(p.uso||usoPorDefecto(p.completo));
 async function cargarPersonas(){
   const {data,error}=await sb.rpc('vmc_personas');
@@ -641,7 +645,7 @@ function personaDe(nombre){
   const k=sinAc(nombre);if(!k)return null;if(_pcache.has(k))return _pcache.get(k);
   let p=PIDX.get(k)||null;
   if(!p){const ts=k.split(' ').filter(t=>t.length>1);
-    const cand=PER.filter(x=>ts.every(t=>x.tok.some(y=>y===t||(t.length>=4&&(y.startsWith(t)||t.startsWith(y))))));
+    const cand=PER.filter(x=>ts.every(t=>x.tok.some(y=>_tokOk(t,y)))||(x.uso&&sinAc(x.uso).split(' ').every(u=>ts.some(t=>_tokOk(t,u)))&&ts.length>=2));
     if(cand.length){cand.sort((a,b)=>(b.activo-a.activo)||(a.tok.length-b.tok.length));p=cand[0]}}
   _pcache.set(k,p);return p;
 }
@@ -739,7 +743,7 @@ function candidatos(s,key,I,usados){
 function camposSemana(s){
   const ks=['presidente','oracion_ini','oracion_fin'];if(s.sala_aux&&!s.visita)ks.push('aux_encargado');
   for(const p of s.partes||[]){
-    if(p.tipo==='estudio'){if(!s.visita){ks.push(p.n+'.pri.n',p.n+'.pri.lector')}continue}
+    if(p.tipo==='estudio'){if(!s.visita)ks.push(p.n+'.pri.n');continue}
     ks.push(p.n+'.pri.n');if(p.tipo==='estudiante')ks.push(p.n+'.pri.a');
     if(ES_ESTUDIANTE(p.tipo)&&s.sala_aux&&!s.visita){ks.push(p.n+'.aux.n');if(p.tipo==='estudiante')ks.push(p.n+'.aux.a')}
   }
