@@ -433,7 +433,7 @@ function sesHTML(x,k){
   return `<div class="card sesE" data-k="${k}"><div class="cab2"><h3>🍷 ${k+1}ª reunión</h3>${SES.length>1?`<button type="button" class="btn s d" data-qs="${k}">Quitar esta reunión</button>`:''}</div>
     <div class="fila"><div><label>Hora</label><input class="sH" type="time" value="${esc(/^\d{1,2}:\d{2}$/.test(x.hora||'')?x.hora.padStart(5,'0'):'')}">${x.hora&&!/^\d{1,2}:\d{2}$/.test(x.hora)?`<div class="sub">Antes decía: ${esc(x.hora)}</div>`:''}</div>
       <div style="flex:2"><label>Lugar</label><input class="sL" value="${esc(x.lugar||'')}" placeholder="Ej. Salón del Reino"></div></div>
-    <div class="fila"><div><label>Presidente</label>${inp('sP'+k,x.presidente,'anc')}</div><div><label>Orador</label>${inp('sO'+k,x.orador,'anc')}</div></div>
+    <div class="fila"><div><label>Presidente</label>${inp('sP'+k,x.presidente,'anc')}</div><div><label>Orador</label>${inp('sO'+k,x.orador,'anc','Elegí o escribí (también un visitante)')}</div></div>
     <div class="fila"><div><label>Oración del pan</label>${inp('sOp'+k,x.oracion_pan,'anc')}</div><div><label>Oración del vino</label>${inp('sOv'+k,x.oracion_vino,'anc')}</div></div>
     <div class="fila"><div><label>Asistencia</label><input class="sA" type="number" min="0" inputmode="numeric" value="${x.asistencia??''}"></div><div><label>Participantes</label><input class="sPa" type="number" min="0" inputmode="numeric" value="${x.participantes??''}"></div></div>
     <label>Servidores de los emblemas</label>${chips('sS'+k,x.servidores,'serv')}
@@ -460,7 +460,7 @@ async function editar(a){
     <button type="button" class="btn" id="sesN" style="margin-top:6px">+ Otra reunión (otro horario o lugar)</button>
     <h3 style="margin:16px 0 0;font-size:15px">🎤 Discurso especial</h3>
     <div class="fila"><div><label>Fecha</label><input type="date" id="dF" value="${a.de_fecha||''}"></div><div><label>Presidente</label>${inp('dP',a.de_presidente,'anc')}</div></div>
-    <label>Orador</label>${inp('dO',a.de_orador,'anc')}
+    <label>Orador</label>${inp('dO',a.de_orador,'anc','Elegí o escribí (también un visitante)')}
     <label>Arreglos y datos importantes <span class="sub">(uno por renglón: préstamos, decoración, local, precios, horarios…)</span></label><textarea id="cN" style="min-height:120px">${esc(a.notas||'')}</textarea>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="cDel">Borrar año</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="cOk">Guardar</button></div>`);
   if(typeof ventanaAncha==='function')ventanaAncha();
