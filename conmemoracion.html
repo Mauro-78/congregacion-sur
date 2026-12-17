@@ -106,6 +106,14 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
 
 
+.fechaC{margin:-4px 0 10px;font-size:15px}
+.totC{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.totC>div:not(.sub2){flex:1;min-width:140px;background:var(--card);border:1px solid var(--linea);border-radius:14px;padding:10px 14px;font-weight:700;color:var(--sub)}
+.totC>div span{display:block;font-size:30px;font-weight:800;color:var(--txt);line-height:1.1}.totC .sub2{flex-basis:100%;font-size:13.5px;color:var(--sub)}
+.sesE{padding:10px 12px;margin:10px 0;border-left:5px solid var(--azul)}.sesE h3{margin:0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--linea);border-radius:10px;padding:6px;background:var(--card)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--linea);border-radius:999px;padding:3px 4px 3px 10px;font-size:14px}
+.chip button{border:0;background:none;color:var(--sub);cursor:pointer;font-size:13px;padding:0 4px}.chip button:hover{color:#c62828}
+.chips input{border:0!important;flex:1;min-width:140px;padding:5px!important;background:transparent!important}
 .anios{display:flex;flex-wrap:wrap;gap:6px}
 .cab2{display:flex;align-items:center;gap:10px;margin:6px 0 10px}.cab2 h2{margin:0;flex:1;font-size:21px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -228,6 +236,101 @@ async function iniciar(){
   }catch(e){location.href='./?volver='+APP;return}
   await cargar();pintar();
 }
+// ---------- Nombres de uso (compartido por las apps del portal) ----------
+// Gestión guarda "APELLIDO(S) NOMBRE(S)"; acá se usa el nombre con que lo conocen en la congregación.
+// nombres_uso: lo que ya se revisó (queda recordado). nombres_extra: personas que no están en Gestión.
+let NOMBRES=null,EXTRA=[];
+const _tc=s=>String(s||'').toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
+function usoPorDefecto(c){
+  const t=_tc(c).split(/\s+/).filter(Boolean);if(!t.length)return '';
+  if(t[t.length-1].toLowerCase()==='de'&&t.length>=3)return t[1]+' '+t[0];   // casada: "ACOSTA ELBA ... DE" → Elba Acosta
+  if(t.length>=4)return t[2]+' '+t[0];                                       // dos apellidos + nombres
+  if(t.length>=2)return t[1]+' '+t[0];
+  return t[0];
+}
+async function cargarNombres(forzar){
+  if(NOMBRES&&!forzar)return NOMBRES;
+  try{const [r,e]=await Promise.all([sb.rpc('nombres_portal'),sb.from('nombres_extra').select('*').order('nombre')]);
+    NOMBRES=(r.data||[]).map(x=>({...x,def:usoPorDefecto(x.completo),nombre:x.uso||usoPorDefecto(x.completo)})).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+    EXTRA=e.data||[]}catch(e){NOMBRES=[];EXTRA=[]}
+  return NOMBRES;
+}
+const esConocido=v=>{const k=norm(v);return (NOMBRES||[]).some(n=>norm(n.nombre)===k)||EXTRA.some(n=>norm(n.nombre)===k)};
+async function agregarExtra(v){
+  v=String(v||'').trim();if(!v)return false;if(esConocido(v)){toast('Ya está en la lista');return false}
+  const {data,error}=await sb.from('nombres_extra').insert({nombre:v,por:yoNombre()}).select().maybeSingle();
+  if(error){toast('Error: '+error.message);return false}
+  EXTRA.push(data||{id:Date.now(),nombre:v});EXTRA.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));toast('Agregado a la lista: '+v);return true;
+}
+const _respCorta=r=>/anciano/i.test(r)?'Anciano':/minist/i.test(r)?'S. Ministerial':'';
+function datalistNombres(id,extra){
+  const vistos=new Set(),ops=[];
+  for(const n of (NOMBRES||[])){if(vistos.has(n.nombre))continue;vistos.add(n.nombre);ops.push(`<option value="${esc(n.nombre)}" label="${esc([_respCorta(n.resp),extra?extra(n.nombre):''].filter(Boolean).join(' · '))}">`)}
+  for(const n of EXTRA){if(vistos.has(n.nombre))continue;vistos.add(n.nombre);ops.push(`<option value="${esc(n.nombre)}" label="No está en Gestión">`)}
+  return `<datalist id="${id}">${ops.join('')}</datalist>`;
+}
+// Ventana más ancha, que se puede mover (arrastrando el título) y agrandar (desde la esquina)
+function ventanaAncha(){
+  const m=document.querySelector('#capa .modal');if(!m)return;m.classList.add('ancha');
+  const h=m.querySelector('h2');if(!h)return;h.classList.add('mover');h.title='Arrastrá para mover la ventana';
+  let x0,y0,dx=0,dy=0;
+  h.onpointerdown=e=>{if(e.button)return;x0=e.clientX-dx;y0=e.clientY-dy;h.setPointerCapture(e.pointerId);
+    h.onpointermove=ev=>{dx=ev.clientX-x0;dy=ev.clientY-y0;m.style.transform=`translate(${dx}px,${dy}px)`};
+    h.onpointerup=()=>{h.onpointermove=null}};
+}
+// Ventana para elegir cómo se conoce a cada uno (se recuerda para todas las aplicaciones)
+function ajustarNombres(alTerminar){
+  let vista='pend';
+  modal(`<h2>👤 Cómo se conoce a cada hermano</h2>
+    <div class="sub">En Gestión figuran con el nombre completo. Revisá cada uno: si el nombre propuesto está bien tocá <b>✓ Está bien</b>; si no, tocalo y elegí el nombre y apellido con que lo conocen. Lo revisado queda guardado para todas las aplicaciones y deja de aparecer acá.</div>
+    <div class="chips" id="anTab" style="margin-top:10px"></div>
+    <input id="anB" placeholder="🔎 Buscar por nombre o apellido (busca en todos)…" style="margin-top:8px">
+    <div id="anL" style="max-height:52vh;overflow:auto;margin-top:8px"></div>
+    <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
+  ventanaAncha();
+  const guardarUso=async(n,v)=>{const {error}=await sb.from('nombres_uso').upsert({pub_id:n.id,uso:v,completo:n.completo,actualizado:new Date().toISOString(),por:yoNombre()},{onConflict:'pub_id'});
+    if(error){toast('Error: '+error.message);return false}n.uso=v;n.nombre=v;alTerminar&&alTerminar();return true};
+  const pintarL=()=>{
+    const pend=(NOMBRES||[]).filter(n=>!n.uso),rev=(NOMBRES||[]).filter(n=>n.uso);
+    $('#anTab').innerHTML=[['pend',`Faltan revisar (${pend.length})`],['rev',`Ya revisados (${rev.length})`],['extra',`No están en Gestión (${EXTRA.length})`]]
+      .map(([k,t])=>`<button class="btn s ${vista===k?'p':''}" data-v="${k}">${t}</button>`).join(' ');
+    document.querySelectorAll('#anTab [data-v]').forEach(b=>b.onclick=()=>{vista=b.dataset.v;$('#anB').value='';pintarL()});
+    const q=norm($('#anB').value.trim());
+    if(vista==='extra'&&!q){
+      $('#anL').innerHTML=`<div class="sub" style="margin-bottom:8px">Personas que todavía no son publicadores (por ejemplo, estudiantes de la escuela). Solo se usan en el portal.</div>
+        <div class="fila" style="margin-bottom:8px"><div><input id="exN" placeholder="Nombre y apellido"></div><div style="flex:0 0 auto"><button class="btn p" id="exOk">+ Agregar</button></div></div>`+
+        (EXTRA.map(n=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px"><b style="flex:1">${esc(n.nombre)}</b><button class="btn s d" data-del="${n.id}">Quitar</button></div>`).join('')||'<div class="sub">Todavía no agregaste a nadie.</div>');
+      $('#exOk').onclick=async()=>{if(await agregarExtra($('#exN').value))pintarL()};$('#exN').onkeydown=e=>{if(e.key==='Enter')$('#exOk').click()};
+      document.querySelectorAll('#anL [data-del]').forEach(b=>confirmarBorrar(b,async()=>{const {error}=await sb.from('nombres_extra').delete().eq('id',b.dataset.del);if(error)return toast('Error: '+error.message);EXTRA=EXTRA.filter(x=>x.id!=b.dataset.del);pintarL()}));
+      return}
+    const base=q?(NOMBRES||[]):(vista==='pend'?pend:rev);
+    const l=base.filter(n=>!q||norm(n.completo+' '+n.nombre).includes(q)).slice(0,80);
+    $('#anL').innerHTML=l.map(n=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:8px">
+        <div style="flex:1;cursor:pointer" data-id="${n.id}"><b>${esc(n.nombre)}</b>${n.uso?' <span class="tag ok">✓ revisado</span>':''}<div class="sub">${esc(_tc(n.completo))}</div></div>
+        ${n.uso?'':`<button class="btn s p" data-ok="${n.id}">✓ Está bien</button>`}<button class="btn s" data-ed="${n.id}">Cambiar</button></div>`).join('')
+      ||`<div class="sub">${vista==='pend'&&!q?'🎉 No queda nadie por revisar.':'Sin resultados'}</div>`;
+    document.querySelectorAll('#anL [data-id],#anL [data-ed]').forEach(d=>d.onclick=()=>elegir(NOMBRES.find(n=>n.id==(d.dataset.id||d.dataset.ed))));
+    document.querySelectorAll('#anL [data-ok]').forEach(b=>b.onclick=async()=>{const n=NOMBRES.find(x=>x.id==b.dataset.ok);if(await guardarUso(n,n.nombre)){toast('✓ '+n.nombre);pintarL()}});
+  };
+  const elegir=n=>{
+    const t=_tc(n.completo).split(/\s+/).filter(x=>x&&x.toLowerCase()!=='de');
+    let [nom,...ap]=n.nombre.split(' ');let ape=ap.join(' ');
+    const chips=(grp,sel)=>t.map(x=>`<button class="btn s ${x===sel?'p':''}" data-g="${grp}" data-v="${esc(x)}">${esc(x)}</button>`).join(' ');
+    const ver=()=>{$('#anE').innerHTML=`<div style="display:flex;align-items:center"><b style="flex:1">${esc(_tc(n.completo))}</b><button class="btn s" id="anX">✕</button></div>
+      <label>Nombre</label><div class="chips">${chips('n',nom)}</div><label>Apellido</label><div class="chips">${chips('a',ape)}</div>
+      <label>Así va a aparecer</label><input id="anV" value="${esc(nom+' '+ape)}">
+      <div class="pie">${n.uso?`<button class="btn izq" id="anDef">Volver a revisar (${esc(n.def)})</button>`:''}<button class="btn p" id="anOk">Guardar</button></div>`;
+      document.querySelectorAll('#anE [data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g==='n')nom=b.dataset.v;else ape=b.dataset.v;ver()});
+      $('#anX').onclick=()=>$('#anE').remove();
+      $('#anOk').onclick=async()=>{const v=$('#anV').value.trim();if(!v)return;if(await guardarUso(n,v)){toast('Guardado: '+v);$('#anE').remove();pintarL()}};
+      if($('#anDef'))$('#anDef').onclick=async()=>{await sb.from('nombres_uso').delete().eq('pub_id',n.id);n.uso=null;n.nombre=n.def;toast('Vuelve a “Faltan revisar”');$('#anE').remove();pintarL();alTerminar&&alTerminar()};
+    };
+    if(!$('#anE'))$('#anL').insertAdjacentHTML('beforebegin','<div id="anE" class="card" style="padding:10px 12px;margin-top:8px;border-color:var(--azul)"></div>');
+    ver();
+  };
+  $('#anB').oninput=pintarL;pintarL();
+}
+
 // ---------- Conmemoración ----------
 let A=[],sel=null,vistaComp=false;
 async function cargar(){
@@ -235,6 +338,27 @@ async function cargar(){
   if(error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(error.message)+'</div>';throw error}
   A=data.sort((x,y)=>y.anio-x.anio);if(!sel||!A.find(a=>a.anio===sel))sel=(A.find(a=>a.anio===new Date().getFullYear())||A.find(a=>a.anio>new Date().getFullYear())||A[0]||{}).anio;
 }
+// puesta del sol (algoritmo NOAA) para Santa Rosa, La Pampa (UTC-3)
+function puestaSol(iso,lat=-36.6167,lon=-64.2833,tz=-3){
+  const [y,m,d]=iso.split('-').map(Number),rad=Math.PI/180;
+  const N=Math.floor(275*m/9)-Math.floor((m+9)/12)*(1+Math.floor((y-4*Math.floor(y/4)+2)/3))+d-30;
+  const lngH=lon/15,t=N+((18-lngH)/24);
+  const M=0.9856*t-3.289;
+  let L=M+1.916*Math.sin(M*rad)+0.020*Math.sin(2*M*rad)+282.634;L=(L%360+360)%360;
+  let RA=Math.atan(0.91764*Math.tan(L*rad))/rad;RA=(RA%360+360)%360;
+  RA+=Math.floor(L/90)*90-Math.floor(RA/90)*90;RA/=15;
+  const sinD=0.39782*Math.sin(L*rad),cosD=Math.cos(Math.asin(sinD));
+  const cosH=(Math.cos(90.833*rad)-sinD*Math.sin(lat*rad))/(cosD*Math.cos(lat*rad));if(cosH<-1||cosH>1)return '';
+  const H=Math.acos(cosH)/rad/15,T=H+RA-0.06571*t-6.622;
+  let UT=((T-lngH)%24+24)%24,loc=(UT+tz+24)%24;const hh=Math.floor(loc),mm=Math.round((loc-hh)*60);
+  return mm===60?String(hh+1).padStart(2,'0')+':00':String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+}
+
+// cada año puede tener más de una reunión (otro horario u otro lugar)
+const CAMPOS_S=['hora','lugar','presidente','orador','oracion_pan','oracion_vino','asistencia','participantes','servidores','sonido','acomodadores'];
+const sesDe=a=>(a.sesiones&&a.sesiones.length)?a.sesiones:[{hora:a.hora,lugar:a.lugar,presidente:a.presidente,orador:a.orador,oracion_pan:a.oracion_pan,oracion_vino:a.oracion_vino,asistencia:parseInt(a.asistencia)||null,participantes:a.participantes,servidores:a.servidores||[],sonido:a.sonido||[],acomodadores:a.acomodadores||[]}];
+const suma=(ses,k)=>{const v=ses.map(x=>x[k]).filter(x=>x!==null&&x!==undefined&&x!=='');return v.length?v.reduce((m,x)=>m+(+x||0),0):null};
+const totales=a=>{const ses=sesDe(a);return {asis:suma(ses,'asistencia'),part:suma(ses,'participantes')}};
 const fila=(lab,v)=>v?`<div class="l">${lab}</div><div class="v">${esc(v)}</div>`:'';
 const lista=(ns,num)=>ns&&ns.length?`<${num?'ol':'ul'} class="nom">${ns.map(n=>`<li>${esc(n)}</li>`).join('')}</${num?'ol':'ul'}>`:'<div class="sub">Sin cargar</div>';
 function pintar(){
@@ -244,17 +368,21 @@ function pintar(){
   else{
     const a=A.find(x=>x.anio===sel);
     if(!a)html+='<div class="vacio">No hay años cargados</div>';
-    else html+=`<div class="cab2"><h2>Conmemoración ${a.anio}</h2><button class="btn edita" id="ed">✏️ Editar</button></div>
+    else{const ses=sesDe(a),tot=totales(a),ps=a.fecha?puestaSol(a.fecha):'';
+      html+=`<div class="cab2"><h2>Conmemoración ${a.anio}</h2><button class="btn edita" id="ed">✏️ Editar</button></div>
+      ${a.fecha?`<div class="fechaC">📅 ${fLarga(a.fecha)}${ps?` · 🌇 Puesta del sol en Santa Rosa: <b>${ps} hs</b>`:''}</div>`:''}
+      <div class="totC"><div><span>${tot.asis??'—'}</span>Asistencia${ses.length>1?' total':''}</div><div><span>${tot.part??'—'}</span>Participantes${ses.length>1?' total':''}</div>
+        ${ses.length>1?ses.map(x=>`<div class="sub2">${esc(x.hora||'')} ${esc(x.lugar||'')}: ${x.asistencia??'—'} asist. · ${x.participantes??'—'} part.</div>`).join(''):''}</div>
       <div class="grid2">
-        <div class="card bl"><h3>🍷 Conmemoración</h3><div class="kv">
-          ${fila('Fecha',a.fecha?fLarga(a.fecha):'')}${fila('Hora',a.hora)}${fila('Lugar',a.lugar)}${fila('Presidente',a.presidente)}${fila('Orador',a.orador)}${fila('Oración del pan',a.oracion_pan)}${fila('Oración del vino',a.oracion_vino)}${fila('Asistencia',a.asistencia)}
-          ${!a.fecha&&!a.presidente&&!a.orador?'<div class="sub">Sin datos</div>':''}</div></div>
+        ${ses.map((x,k)=>`<div class="card bl"><h3>🍷 Conmemoración${ses.length>1?` · ${k+1}ª reunión`:''}</h3><div class="kv">
+          ${fila('Hora',x.hora)}${fila('Lugar',x.lugar)}${fila('Presidente',x.presidente)}${fila('Orador',x.orador)}${fila('Oración del pan',x.oracion_pan)}${fila('Oración del vino',x.oracion_vino)}
+          ${!x.hora&&!x.presidente&&!x.orador?'<div class="sub">Sin datos</div>':''}</div></div>`).join('')}
         <div class="card bl"><h3>🎤 Discurso especial</h3><div class="kv">${fila('Fecha',a.de_fecha?fLarga(a.de_fecha):'')}${fila('Presidente',a.de_presidente)}${fila('Orador',a.de_orador)}
           ${!a.de_fecha&&!a.de_presidente&&!a.de_orador?'<div class="sub">Sin datos</div>':''}</div></div>
-        <div class="card bl"><h3>🍞 Servidores de los emblemas <span class="sub">(${(a.servidores||[]).length})</span></h3>${lista(a.servidores,true)}</div>
-        <div class="card bl"><h3>🔊 Sonido</h3>${lista(a.sonido)}<h3 style="margin-top:12px">🚪 Acomodadores <span class="sub">(${(a.acomodadores||[]).length})</span></h3>${lista(a.acomodadores)}</div>
+        ${ses.map((x,k)=>`<div class="card bl"><h3>🍞 Servidores de los emblemas${ses.length>1?` · ${esc(x.hora||(k+1)+'ª')}`:''} <span class="sub">(${(x.servidores||[]).length})</span></h3>${lista(x.servidores,true)}</div>
+        <div class="card bl"><h3>🔊 Sonido${ses.length>1?` · ${esc(x.hora||(k+1)+'ª')}`:''}</h3>${lista(x.sonido)}<h3 style="margin-top:12px">🚪 Acomodadores <span class="sub">(${(x.acomodadores||[]).length})</span></h3>${lista(x.acomodadores)}</div>`).join('')}
         <div class="card bl ancho"><h3>📝 Arreglos y datos importantes</h3>${a.notas?`<ul class="notas">${a.notas.split('\n').filter(x=>x.trim()).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<div class="sub">Sin notas</div>'}</div>
-      </div>`;
+      </div>`}
   }
   $('#vista').innerHTML=html;
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{sel=+b.dataset.a;vistaComp=false;pintar()});
@@ -263,31 +391,88 @@ function pintar(){
   document.querySelectorAll('tr[data-a]').forEach(r=>r.onclick=()=>{sel=+r.dataset.a;vistaComp=false;pintar()});
 }
 function comparar(){
-  const cols=[['Fecha',a=>a.fecha?fCorta(a.fecha):''],['Presidente',a=>a.presidente],['Orador',a=>a.orador],['Oración pan',a=>a.oracion_pan],['Oración vino',a=>a.oracion_vino],['Disc. especial',a=>[a.de_fecha?fCorta(a.de_fecha):'',a.de_orador].filter(Boolean).join(' · ')],['Asistencia',a=>a.asistencia]];
+  const j=(a,k)=>sesDe(a).map(x=>x[k]).filter(Boolean).join(' / ');
+  const cols=[['Fecha',a=>a.fecha?fCorta(a.fecha):''],['Hora',a=>j(a,'hora')],['Presidente',a=>j(a,'presidente')],['Orador',a=>j(a,'orador')],['Oración pan',a=>j(a,'oracion_pan')],['Oración vino',a=>j(a,'oracion_vino')],['Disc. especial',a=>[a.de_fecha?fCorta(a.de_fecha):'',a.de_orador].filter(Boolean).join(' · ')],['Asistencia',a=>totales(a).asis],['Participantes',a=>totales(a).part]];
   return `<div class="card" style="overflow:auto"><table class="comp"><tr><th>Año</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>
-    ${A.map(a=>`<tr class="cl" data-a="${a.anio}"><td><b>${a.anio}</b></td>${cols.map(c=>`<td>${esc(c[1](a)||'—')}</td>`).join('')}</tr>`).join('')}</table></div>
+    ${A.map(a=>`<tr class="cl" data-a="${a.anio}"><td><b>${a.anio}</b></td>${cols.map(c=>{const v=c[1](a);return `<td>${esc(v===null||v===undefined||v===''?'—':String(v))}</td>`}).join('')}</tr>`).join('')}</table></div>
     <div class="sub" style="margin-top:6px">Tocá un año para ver el detalle.</div>`;
 }
 const lineas=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
-function editar(a){
+// listas de nombres (como en Vida y Ministerio) según las funciones de Turnos de servicio
+let LT={},NOMS=[];
+async function cargarListas(){
+  if(NOMS.length)return;await cargarNombres();
+  const {data}=await sb.from('turnos_listas').select('rol,nombres');LT={};(data||[]).forEach(r=>LT[r.rol]=r.nombres||[]);
+  NOMS=(NOMBRES||[]).filter(n=>!/(mud|falle|sacad)/i.test(n.serv||''));
+}
+const respDe=n=>{const x=NOMS.find(y=>norm(y.nombre)===norm(n));return x?x.resp||'':''};
+function opciones(tipo){
+  const anc=NOMS.filter(n=>/anciano/i.test(n.resp)).map(n=>n.nombre),sm=NOMS.filter(n=>/minist/i.test(n.resp)).map(n=>n.nombre);
+  const uni=(...ls)=>[...new Set(ls.flat().filter(Boolean))];
+  if(tipo==='anc')return uni(anc,LT.presidente||[]);
+  if(tipo==='serv')return uni(anc,sm,LT.acomodador||[]);
+  if(tipo==='sonido')return uni(LT.sonido||[]);
+  if(tipo==='acom')return uni(LT.acomodador||[]);
+  return uni(anc,sm);
+}
+const etq=n=>{const r=respDe(n);return /anciano/i.test(r)?'Anciano':/minist/i.test(r)?'S.M.':''};
+const dl=(id,tipo)=>`<datalist id="${id}">${opciones(tipo).map(n=>`<option value="${esc(n)}" label="${esc(etq(n))}">`).join('')}</datalist>`;
+const inp=(id,v,tipo,ph)=>`<input id="${id}" list="dl_${tipo}" value="${esc(v||'')}" placeholder="${ph||'Elegí o escribí'}" autocomplete="off">`;
+function chips(id,arr,tipo){return `<div class="chips" id="${id}" data-tipo="${tipo}">${(arr||[]).map(n=>`<span class="chip" data-n="${esc(n)}">${esc(n)}<button type="button" title="Quitar">✕</button></span>`).join('')}<input list="dl_${tipo}" placeholder="+ Agregar" autocomplete="off"></div>`}
+function activarChips(c){
+  c.querySelectorAll('.chips').forEach(box=>{
+    box.querySelectorAll('.chip button').forEach(b=>b.onclick=()=>b.parentNode.remove());
+    const i=box.querySelector('input'),add=()=>{const v=i.value.trim();if(!v)return;if([...box.querySelectorAll('.chip')].some(x=>norm(x.dataset.n)===norm(v))){i.value='';return}
+      const sp=document.createElement('span');sp.className='chip';sp.dataset.n=v;sp.innerHTML=esc(v)+'<button type="button" title="Quitar">✕</button>';sp.querySelector('button').onclick=()=>sp.remove();box.insertBefore(sp,i);i.value=''};
+    i.onchange=add;i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+  });
+}
+const leerChips=el=>[...el.querySelectorAll('.chip')].map(x=>x.dataset.n);
+let SES=[];
+function sesHTML(x,k){
+  return `<div class="card sesE" data-k="${k}"><div class="cab2"><h3>🍷 ${k+1}ª reunión</h3>${SES.length>1?`<button type="button" class="btn s d" data-qs="${k}">Quitar esta reunión</button>`:''}</div>
+    <div class="fila"><div><label>Hora</label><input class="sH" type="time" value="${esc(/^\d{1,2}:\d{2}$/.test(x.hora||'')?x.hora.padStart(5,'0'):'')}">${x.hora&&!/^\d{1,2}:\d{2}$/.test(x.hora)?`<div class="sub">Antes decía: ${esc(x.hora)}</div>`:''}</div>
+      <div style="flex:2"><label>Lugar</label><input class="sL" value="${esc(x.lugar||'')}" placeholder="Ej. Salón del Reino"></div></div>
+    <div class="fila"><div><label>Presidente</label>${inp('sP'+k,x.presidente,'anc')}</div><div><label>Orador</label>${inp('sO'+k,x.orador,'anc')}</div></div>
+    <div class="fila"><div><label>Oración del pan</label>${inp('sOp'+k,x.oracion_pan,'anc')}</div><div><label>Oración del vino</label>${inp('sOv'+k,x.oracion_vino,'anc')}</div></div>
+    <div class="fila"><div><label>Asistencia</label><input class="sA" type="number" min="0" inputmode="numeric" value="${x.asistencia??''}"></div><div><label>Participantes</label><input class="sPa" type="number" min="0" inputmode="numeric" value="${x.participantes??''}"></div></div>
+    <label>Servidores de los emblemas</label>${chips('sS'+k,x.servidores,'serv')}
+    <label>Sonido</label>${chips('sSo'+k,x.sonido,'sonido')}
+    <label>Acomodadores</label>${chips('sAc'+k,x.acomodadores,'acom')}</div>`;
+}
+function leerSes(){
+  return [...document.querySelectorAll('.sesE')].map(el=>{const k=el.dataset.k,v=s=>el.querySelector(s).value.trim(),n=s=>{const t=el.querySelector(s).value;return t===''?null:+t};
+    const h=el.querySelector('.sH').value;return {hora:h||(SES[k]&&SES[k].hora)||'',lugar:v('.sL'),presidente:v('#sP'+k),orador:v('#sO'+k),oracion_pan:v('#sOp'+k),oracion_vino:v('#sOv'+k),
+      asistencia:n('.sA'),participantes:n('.sPa'),servidores:leerChips(el.querySelector('#sS'+k)),sonido:leerChips(el.querySelector('#sSo'+k)),acomodadores:leerChips(el.querySelector('#sAc'+k))}});
+}
+function pintarSes(){
+  $('#sesL').innerHTML=SES.map(sesHTML).join('');activarChips($('#sesL'));
+  document.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{SES=leerSes();SES.splice(+b.dataset.qs,1);pintarSes()});
+}
+async function editar(a){
+  await cargarListas();
   const nuevo=!a.creado&&!A.find(x=>x.anio===a.anio);
+  SES=JSON.parse(JSON.stringify(sesDe(a)));
   modal(`<h2>Conmemoración ${a.anio}</h2>
-    <div class="fila"><div><label>Fecha</label><input type="date" id="cF" value="${a.fecha||''}"></div><div><label>Hora</label><input id="cH" value="${esc(a.hora||'')}"></div></div>
-    <label>Lugar</label><input id="cL" value="${esc(a.lugar||'')}">
-    <div class="fila"><div><label>Presidente</label><input id="cP" value="${esc(a.presidente||'')}"></div><div><label>Orador</label><input id="cO" value="${esc(a.orador||'')}"></div></div>
-    <div class="fila"><div><label>Oración del pan</label><input id="cOp" value="${esc(a.oracion_pan||'')}"></div><div><label>Oración del vino</label><input id="cOv" value="${esc(a.oracion_vino||'')}"></div></div>
-    <label>Asistencia</label><input id="cA" value="${esc(a.asistencia||'')}">
-    <h3 style="margin:16px 0 0;font-size:15px">Discurso especial</h3>
-    <div class="fila"><div><label>Fecha</label><input type="date" id="dF" value="${a.de_fecha||''}"></div><div><label>Presidente</label><input id="dP" value="${esc(a.de_presidente||'')}"></div></div>
-    <label>Orador</label><input id="dO" value="${esc(a.de_orador||'')}">
-    <div class="fila" style="flex-wrap:wrap"><div style="min-width:170px"><label>Servidores de emblemas <span class="sub">(uno por renglón)</span></label><textarea id="cS" style="min-height:150px">${esc((a.servidores||[]).join('\n'))}</textarea></div>
-      <div style="min-width:170px"><label>Sonido <span class="sub">(uno por renglón)</span></label><textarea id="cSo" style="min-height:60px">${esc((a.sonido||[]).join('\n'))}</textarea>
-      <label>Acomodadores</label><textarea id="cAc" style="min-height:70px">${esc((a.acomodadores||[]).join('\n'))}</textarea></div></div>
+    ${dl('dl_anc','anc')}${dl('dl_serv','serv')}${dl('dl_sonido','sonido')}${dl('dl_acom','acom')}
+    <label>Fecha</label><input type="date" id="cF" value="${a.fecha||''}"><div class="sub" id="cSol"></div>
+    <div id="sesL"></div>
+    <button type="button" class="btn" id="sesN" style="margin-top:6px">+ Otra reunión (otro horario o lugar)</button>
+    <h3 style="margin:16px 0 0;font-size:15px">🎤 Discurso especial</h3>
+    <div class="fila"><div><label>Fecha</label><input type="date" id="dF" value="${a.de_fecha||''}"></div><div><label>Presidente</label>${inp('dP',a.de_presidente,'anc')}</div></div>
+    <label>Orador</label>${inp('dO',a.de_orador,'anc')}
     <label>Arreglos y datos importantes <span class="sub">(uno por renglón: préstamos, decoración, local, precios, horarios…)</span></label><textarea id="cN" style="min-height:120px">${esc(a.notas||'')}</textarea>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="cDel">Borrar año</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="cOk">Guardar</button></div>`);
+  if(typeof ventanaAncha==='function')ventanaAncha();
+  pintarSes();
+  const sol=()=>{const f=$('#cF').value,p=f?puestaSol(f):'';$('#cSol').innerHTML=p?`🌇 Puesta del sol en Santa Rosa ese día: <b>${p} hs</b>`:''};$('#cF').oninput=sol;sol();
+  $('#sesN').onclick=()=>{SES=leerSes();const u=SES[SES.length-1]||{};SES.push({lugar:u.lugar||'',servidores:[],sonido:[],acomodadores:[]});pintarSes()};
   $('#cOk').onclick=()=>{
-    const f={anio:a.anio,fecha:$('#cF').value||null,hora:$('#cH').value.trim(),lugar:$('#cL').value.trim(),presidente:$('#cP').value.trim(),orador:$('#cO').value.trim(),oracion_pan:$('#cOp').value.trim(),oracion_vino:$('#cOv').value.trim(),asistencia:$('#cA').value.trim(),
-      de_fecha:$('#dF').value||null,de_presidente:$('#dP').value.trim(),de_orador:$('#dO').value.trim(),servidores:lineas($('#cS').value),sonido:lineas($('#cSo').value),acomodadores:lineas($('#cAc').value),notas:$('#cN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
+    const ses=leerSes(),p=ses[0]||{},asis=suma(ses,'asistencia'),part=suma(ses,'participantes');
+    const f={anio:a.anio,fecha:$('#cF').value||null,sesiones:ses,
+      hora:ses.map(x=>x.hora).filter(Boolean).join(' y '),lugar:ses.map(x=>x.lugar).filter(Boolean).join(' / '),presidente:p.presidente||'',orador:p.orador||'',oracion_pan:p.oracion_pan||'',oracion_vino:p.oracion_vino||'',
+      asistencia:asis===null?'':String(asis),participantes:part,servidores:[...new Set(ses.flatMap(x=>x.servidores))],sonido:[...new Set(ses.flatMap(x=>x.sonido))],acomodadores:[...new Set(ses.flatMap(x=>x.acomodadores))],
+      de_fecha:$('#dF').value||null,de_presidente:$('#dP').value.trim(),de_orador:$('#dO').value.trim(),notas:$('#cN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
     if(f.fecha&&+f.fecha.slice(0,4)!==a.anio)return toast('La fecha tiene que ser del '+a.anio);
     sel=a.anio;guardar(sb.from('conm_anios').upsert(f));
   };
@@ -296,10 +481,10 @@ function editar(a){
 function nuevoAnio(){
   const sig=(A.length?Math.max(...A.map(a=>a.anio)):new Date().getFullYear())+1;
   modal(`<h2>Nuevo año</h2><label>Año</label><input type="number" id="nA" value="${sig}">
-    <label class="chk"><input type="checkbox" id="nC" checked> Copiar servidores, sonido y acomodadores del último año</label>
+    <label class="chk"><input type="checkbox" id="nC" checked> Copiar reuniones (hora y lugar), servidores, sonido y acomodadores del último año</label>
     <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="nOk">Seguir</button></div>`);
   $('#nOk').onclick=()=>{const y=+$('#nA').value;if(!y)return toast('Escribí el año');if(A.find(a=>a.anio===y))return toast('Ese año ya existe');
-    const u=A.reduce((m,x)=>!m||x.anio>m.anio?x:m,null)||{};editar(Object.assign({anio:y},$('#nC').checked?{servidores:u.servidores,sonido:u.sonido,acomodadores:u.acomodadores,hora:u.hora}:{}))};
+    const u=A.reduce((m,x)=>!m||x.anio>m.anio?x:m,null)||{};editar(Object.assign({anio:y},$('#nC').checked?{sesiones:sesDe(u).map(x=>({hora:x.hora,lugar:x.lugar,servidores:x.servidores,sonido:x.sonido,acomodadores:x.acomodadores}))}:{}))};
 }
 
 iniciar();
