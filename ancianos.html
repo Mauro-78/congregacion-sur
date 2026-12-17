@@ -138,7 +138,7 @@ mark{background:#ffe066;color:#111;border-radius:3px;padding:0 1px}
 .rtSep{width:1px;height:24px;background:var(--linea);margin:0 2px}.rtCols{display:inline-flex;gap:3px}.rtCol{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linea);cursor:pointer;padding:0}
 .rtSel{font-size:13.5px!important;height:34px;padding:0 6px!important;width:auto!important;border-radius:8px}
 .rtEd{min-height:180px;max-height:50vh;overflow:auto;border:1px solid var(--linea);border-radius:0 0 10px 10px;padding:10px 12px;background:var(--card);color:var(--txt);font-size:16px;line-height:1.45;outline:none}.rtEd:focus{border-color:var(--azul)}
-.raP .rtEd{min-height:70px;font-size:15px}.raP .rtBar{padding:4px}.raP .rtB{min-width:32px;height:30px}.raHist .hR{color:#d32f2f;padding-left:22px}body.oscuro .raHist .hR{color:#ff8a80}.raHist{white-space:pre-wrap;padding:14px 16px;font-size:14.5px;line-height:1.5}.accN input{font-size:14px!important}
+.raP .rtEd{min-height:70px;font-size:15px}.raP .rtBar{padding:4px}.raP .rtB{min-width:32px;height:30px}.raP.nuevoP{box-shadow:0 0 0 3px var(--azul)}.raHist .hR{color:#d32f2f;padding-left:22px}body.oscuro .raHist .hR{color:#ff8a80}.raHist{white-space:pre-wrap;padding:14px 16px;font-size:14.5px;line-height:1.5}.accN input{font-size:14px!important}
 
 </style>
 <script>
@@ -383,7 +383,7 @@ function pintarReunion(r){
     <div class="raAc">${(p.acciones||[]).map((a,i)=>`<label class="accI ${a.hecho?'hecho':''}"><input type="checkbox" data-acc="${p.id}:${i}" ${a.hecho?'checked':''}> <span>${esc(a.t)}${a.quien?` <b>· ${esc(a.quien)}</b>`:''}${a.hecho&&a.cuando?`<span class="sub"> (hecho ${fCorta(a.cuando)})</span>`:''}</span><button class="btn s xA" data-xa="${p.id}:${i}" title="Quitar">✕</button></label>`).join('')}
       <div class="fila accN"><input data-na="${p.id}" placeholder="+ Acción a hacer (qué)…" style="flex:2"><input data-nq="${p.id}" placeholder="Quién" style="flex:1"><button class="btn s" data-aa="${p.id}">Agregar</button></div></div>
     <label class="chk" style="margin-top:6px"><input type="checkbox" data-cer="${p.id}" ${p.cerrado?'checked':''}> Resuelto (si queda sin tildar, pasa como pendiente a la próxima reunión)</label></div>`};
-  let html=`<div class="barra"><button class="btn" id="volver">← Reuniones</button><span class="esp"></span><button class="btn p" id="pdf">📄 Crear PDF</button><button class="btn" id="cop">📋 Copiar agenda</button><button class="btn" id="imp">🖨 Imprimir agenda</button><button class="btn" id="edR">✏️ Datos</button></div>
+  let html=`<div class="barra"><button class="btn" id="volver">← Reuniones</button><span class="esp"></span><button class="btn p" id="addP">+ Agregar punto</button><button class="btn" id="pdf">📄 Crear PDF</button><button class="btn" id="cop">📋 Copiar agenda</button><button class="btn" id="imp">🖨 Imprimir agenda</button><button class="btn" id="edR">✏️ Datos</button></div>
     <h2 style="margin:6px 0 2px">Reunión de ancianos</h2>
     <div class="raCab">${r.fecha?`<div><b>Fecha:</b> ${fLarga(r.fecha)}</div>`:''}${r.lugar?`<div><b>Lugar:</b> ${esc(r.lugar)}</div>`:''}${r.hora?`<div><b>Hora:</b> ${esc(r.hora)}</div>`:''}${r.oracion_ini?`<div><b>Oración inicial:</b> ${esc(r.oracion_ini)}</div>`:''}</div>
     ${pen.length?'<div class="mes">Pendientes de reuniones anteriores</div>'+pen.map(tarjeta).join(''):''}
@@ -394,7 +394,7 @@ function pintarReunion(r){
   $('#vista').innerHTML=html;
   $('#volver').onclick=()=>{VER=null;pintar()};$('#edR').onclick=()=>editarReunion(r);
   $('#cop').onclick=async()=>{const t=textoAgenda(r);try{await navigator.clipboard.writeText(t);toast('Agenda copiada')}catch(e){modal(`<h2>Agenda</h2><textarea rows="18" style="width:100%">${esc(t)}</textarea>`)}};
-  $('#imp').onclick=()=>imprimir(r);$('#pdf').onclick=()=>crearPDF(r);
+  $('#imp').onclick=()=>imprimir(r);$('#pdf').onclick=()=>crearPDF(r);$('#addP').onclick=()=>nuevoPunto(r);
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarPunto(P.find(p=>p.id===+b.dataset.ed)));
   ps.forEach(p=>{const id='res'+p.id;rtActivar(id);const ed=document.getElementById(id);
     ed.addEventListener('focusout',async e=>{if(ed.contains(e.relatedTarget)||(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(`.rtBar[data-para="${id}"]`)))return;
@@ -414,6 +414,17 @@ function pintarReunion(r){
 }
 // texto histórico: "» " = lo resuelto (en rojo, como en los PDF), ~~texto~~ = tachado
 const histHTML=t=>t.split('\n').map(l=>{let h=esc(l).replace(/~~(.+?)~~/g,'<s>$1</s>');return /^»\s?/.test(l)?`<div class="hR">${h.replace(/^»\s?/,'')}</div>`:`<div>${h||'&nbsp;'}</div>`}).join('');
+function nuevoPunto(r){
+  modal(`<h2>Agregar un punto a esta reunión</h2>
+    <label>Tema</label><input id="nT" placeholder="Ej. Arreglos para la limpieza del salón">
+    <label>Detalle <span class="sub">(opcional; empezá un renglón con “- ” para hacer una lista)</span></label><textarea id="nD" style="min-height:110px"></textarea>
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="nOk">Agregar</button></div>`);
+  setTimeout(()=>$('#nT').focus(),50);
+  $('#nOk').onclick=async()=>{const t=$('#nT').value.trim();if(!t)return toast('Falta el tema');const ps=puntosDe(r.id);
+    const {data,error}=await sb.from('ra_puntos').insert({reunion_id:r.id,titulo:t,detalle:$('#nD').value.replace(/\s+$/,''),orden:(ps.length?Math.max(...ps.map(p=>p.orden)):0)+1,por:yoNombre()}).select().single();
+    if(error)return toast('Error: '+error.message);cerrar();await cargar();pintar();toast('Punto agregado');
+    setTimeout(()=>{const e=data&&$('#p'+data.id);if(e){e.scrollIntoView({block:'center',behavior:'smooth'});e.classList.add('nuevoP');setTimeout(()=>e.classList.remove('nuevoP'),2500)}},100)};
+}
 function refrescarEstado(p){const el=$('#p'+p.id);if(!el)return;const [cl,txt]=estadoP(p);el.className='card raP '+cl;const e=el.querySelector('.raPh .est');e.className='est '+cl;e.textContent=txt}
 function editarPunto(p){
   modal(`<h2>${p.reunion_id?'Editar punto':'Punto para la próxima reunión'}</h2>
