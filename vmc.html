@@ -985,7 +985,8 @@ async function suEncargados(c){
     // permiso del portal: solo un usuario con rol "auxiliar" en esta app (no se toca a quien es administrador o solo envía)
     for(const x of pm.filter(x=>x.rol==='aux'&&x.user_id!==u)){r=await sb.from('permisos').delete().eq('id',x.id);if(r.error)return toast('Error: '+r.error.message)}
     if(u&&!pm.some(x=>x.user_id===u)){r=await sb.from('permisos').insert({user_id:u,app:'vmc',rol:'aux'});if(r.error)return toast('Error: '+r.error.message)}
-    else if(u&&pm.some(x=>x.user_id===u&&x.rol!=='aux'))toast('Ese usuario ya tenía otro permiso en esta app: no se cambió');
+    else if(u){const x=pm.find(x=>x.user_id===u&&x.rol==='envios');if(x){r=await sb.from('permisos').update({rol:'aux'}).eq('id',x.id);if(r.error)return toast('Error: '+r.error.message)}
+      else if(pm.some(x=>x.user_id===u&&x.rol==='admin'))toast('Ese usuario es administrador de esta app: ya puede hacer todo')}
     AJ.encargados=enc;AJ.permisos_aux=caps;calcPuede();toast('✓ Guardado');supUsuario('enc')};
 }
 
