@@ -135,6 +135,12 @@ h2.mover{cursor:move;user-select:none}
 .sl{font-size:11.5px;font-weight:700;color:var(--sub);text-transform:uppercase;margin-bottom:3px}
 .sala input{margin-bottom:2px}.ult{font-size:11.5px;color:var(--sub);min-height:14px;margin-bottom:4px}
 .tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--abg);color:var(--atx)}
+
+.cmp{display:flex;gap:4px;align-items:center}.cmp input{flex:1;min-width:0}.cmp .elg{padding:4px 9px;min-height:0}
+.av2{font-size:12px;line-height:1.35;margin-top:3px;border-radius:6px;padding:3px 7px}.av2.r{background:#fde2e1;color:#9b1c1c}.av2.a{background:#fff4d6;color:#7a5200}
+[data-tema=oscuro] .av2.r{background:#4a1f1f;color:#ffb4b0}[data-tema=oscuro] .av2.a{background:#3d3214;color:#ffd98a}
+.tabsP{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}.famL{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:10px}.famC{padding:8px 10px}.famC .tag{display:inline-block;margin:3px 2px 0}.famC a{text-decoration:none;color:inherit;opacity:.6}
+.tag.r{background:#fde2e1;color:#9b1c1c}.elegir tbody tr{cursor:pointer}.elegir tbody tr:hover{background:var(--card2)}
 @media(max-width:700px){.gen{grid-template-columns:1fr 1fr}.salas{grid-template-columns:1fr}.cab{flex-direction:column}.cab .acc{flex-direction:row;align-items:center}}
 
 </style>
@@ -237,7 +243,7 @@ async function iniciar(){
     const {data:ses}=await sb.rpc('mi_sesion');
     if(!ses||!ses.activo||ses.debe_cambiar_clave){location.href='./';return}
     YO=ses;
-    let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
+    window.ES_SUPER=!!ses.es_super;let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
     if(!p&&false)p={rol:'ver'};
     if(!p){location.href='./';return}
     EDITA=p.rol==='admin'||p.rol==='aux';
@@ -356,7 +362,7 @@ async function cargar(){
   const r=await Promise.all([sb.from('vmc_semanas').select('*').order('semana'),sb.from('turnos_reuniones').select('semana,fecha,cancelada,motivo').eq('reunion','entre'),sb.from('turnos_config').select('*').eq('id',1).maybeSingle()]);
   if(r[0].error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(r[0].error.message)+'</div>';throw r[0].error}
   S=r[0].data;TR=r[1].data||[];if(r[2].data)CFG=r[2].data;
-  await cargarNombres();
+  await cargarNombres();await cargarPersonas();
   if(!SEL||!S.find(s=>s.semana===SEL)){const lh=lunes(hoyISO());SEL=(S.find(s=>s.semana>=lh)||S[S.length-1]||{}).semana}
 }
 const fechaReunion=s=>{const t=TR.find(x=>x.semana===s);return t?t.fecha:masDias(s,(CFG.dia_entre||3)-1)};
@@ -387,18 +393,18 @@ function pintar(){
   const lh=lunes(hoyISO());
   let lista=S.slice();if(filtroS==='prox')lista=lista.filter(s=>s.semana>=masDias(lh,-7));
   let html=`<div class="barra"><select id="fS" style="width:auto"><option value="prox">Próximas semanas</option><option value="todo">Todas</option></select>
-    <span class="esp"></span><button class="btn" id="bNom">👤 Nombres</button><button class="btn" id="bS89">🖨 Imprimir S-89 del mes</button><button class="btn" id="bS89i">📲 S-89 del mes (uno por persona)</button><span class="ayudaW"><button class="btn p" id="bPeg">📋 Pegar semanas</button><span class="ayuda">${AYUDA_PEGAR}</span></span></div>
-    <div class="semanas">${lista.map(s=>{const e=estadoReunion(s.semana),n=asignaciones(s).length,rp=repetidos(s).length;
-      return `<button class="sv ${s.semana===SEL?'on':''} ${s.semana===lh?'hoy':''}" data-s="${s.semana}"><b>${fD(s.semana).getDate()} ${MESES[fD(s.semana).getMonth()].slice(0,3)}</b><span>${e.cancelada?'Sin reunión':(n?n+' asignados':'Sin asignar')}${rp?' · ⚠':''}</span></button>`}).join('')}</div>
+    <span class="esp"></span><button class="btn p" id="bAuto">🤖 Asignar</button><button class="btn" id="bPart">👥 Participantes</button><button class="btn" id="bNom">👤 Nombres</button><button class="btn" id="bS89">🖨 Imprimir S-89 del mes</button><button class="btn" id="bS89i">📲 S-89 del mes (uno por persona)</button><span class="ayudaW"><button class="btn p" id="bPeg">📋 Pegar semanas</button><span class="ayuda">${AYUDA_PEGAR}</span></span></div>
+    <div class="semanas">${lista.map(s=>{const e=estadoReunion(s.semana),n=asignaciones(s).length,rp=repetidos(s).length+avisosSemana(s);
+      return `<button class="sv ${s.semana===SEL?'on':''} ${s.semana===lh?'hoy':''}" data-s="${s.semana}"><b>${fD(s.semana).getDate()} ${MESES[fD(s.semana).getMonth()].slice(0,3)}</b><span>${e.cancelada?'Sin reunión':(n?n+' asignados':'Sin asignar')}${rp?' · ⚠':''}${s.visita?' · SC':''}</span></button>`}).join('')}</div>
     <div id="det"></div>`;
   $('#vista').innerHTML=html;
   $('#fS').value=filtroS;$('#fS').onchange=e=>{filtroS=e.target.value;pintar()};
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SEL=b.dataset.s;pintar()});
-  $('#bPeg').onclick=pegar;$('#bNom').onclick=()=>ajustarNombres(()=>{});$('#bS89').onclick=()=>s89Mes(false);$('#bS89i').onclick=()=>s89Mes(true);
+  $('#bPeg').onclick=pegar;$('#bAuto').onclick=dialogoAuto;$('#bPart').onclick=participantes;$('#bNom').onclick=()=>ajustarNombres(()=>{});$('#bS89').onclick=()=>s89Mes(false);$('#bS89i').onclick=()=>s89Mes(true);
   const on=document.querySelector('.sv.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
   detalle();
 }
-function campo(id,valor,ph){return `<input class="asg" data-k="${id}" list="dlN" value="${esc(valor||'')}" placeholder="${ph||''}"><div class="ult" data-u="${id}"></div>`}
+function campo(id,valor,ph){return `<div class="cmp"><input class="asg" data-k="${id}" list="dlN" value="${esc(valor||'')}" placeholder="${ph||''}"><button type="button" class="btn s elg" data-e="${id}" title="Elegir de la lista (según rotación y reglas)">▾</button></div><div class="ult" data-u="${id}"></div>`}
 function detalle(){
   const s=S.find(x=>x.semana===SEL);if(!s){$('#det').innerHTML='<div class="vacio">No hay semanas cargadas. Tocá “Pegar semanas”.</div>';return}
   const a=s.asign||{},e=estadoReunion(s.semana),f=fechaReunion(s.semana),rep=repetidos(s);
@@ -409,32 +415,39 @@ function detalle(){
       <div class="acc"><span id="est" class="sub"></span><button class="btn s" id="bEst">✏️ Partes</button><button class="btn s" id="bS89s">🖨 Imprimir S-89 de la semana</button><button class="btn s" id="bS89si">📲 S-89 de la semana (uno por persona)</button></div></div>
     <div class="card gen"><div class="g"><label>Presidente</label>${campo('presidente',a.presidente)}</div><div class="g"><label>Oración inicial</label>${campo('oracion_ini',a.oracion_ini)}</div>
       <div class="g"><label>Oración final</label>${campo('oracion_fin',a.oracion_fin)}</div>
-      <div class="g"><label class="chk" style="margin:0 0 5px"><input type="checkbox" id="cAux" ${s.sala_aux?'checked':''}> Sala auxiliar · encargado</label>${s.sala_aux?campo('aux_encargado',a.aux_encargado,'Anciano a cargo'):''}</div></div>`;
+      <div class="g">${s.visita?'<label>Sala auxiliar</label><div class="sub">No hay sala auxiliar en la semana de la visita.</div>':`<label class="chk" style="margin:0 0 5px"><input type="checkbox" id="cAux" ${s.sala_aux?'checked':''}> Sala auxiliar · encargado del mes</label>${s.sala_aux?campo('aux_encargado',a.aux_encargado,'Anciano a cargo'):''}`}</div>
+      <div class="g" style="grid-column:1/-1"><label class="chk" style="margin:0"><input type="checkbox" id="cVis" ${s.visita?'checked':''}> Semana de la visita del superintendente de circuito <span class="sub">(el estudio bíblico se reemplaza por su discurso de servicio y no hay sala auxiliar)</span></label></div></div>`;
   for(const [sec,nom] of SECC){
     const ps=(s.partes||[]).filter(p=>p.sec===sec);if(!ps.length)continue;
     h+=`<div class="secV ${sec}"><span class="ico">${ICO[sec]}</span>${nom}</div>`;
     for(const p of ps){
       const x=((a.p||{})[p.n])||{};const est=ES_ESTUDIANTE(p.tipo),ayu=p.tipo==='estudiante';
+      if(p.tipo==='estudio'&&s.visita){h+=`<div class="card parte"><div class="pt"><b>${p.n}. Discurso de servicio del superintendente de circuito</b> <span class="sub">(30 min.) · en lugar del Estudio bíblico de la congregación</span></div></div>`;continue}
       h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${esc(p.titulo)}</b> <span class="sub">(${p.min} min.)${p.ref?' · '+esc(p.ref):''}</span></div><div class="salas">`;
       const sala=(k,lab)=>{const v=x[k]||{};return `<div class="sala"><div class="sl">${lab}</div>${campo(p.n+'.'+k+'.n',v.n,est?'Estudiante':(p.tipo==='estudio'?'Conductor':'Hermano'))}
-        ${ayu?campo(p.n+'.'+k+'.a',v.a,'Ayudante'):''}
+        ${ayu?campo(p.n+'.'+k+'.a',v.a,'Ayudante'):''}${p.tipo==='estudio'?campo(p.n+'.'+k+'.lector',v.lector,'Lector'):''}
         ${est&&v.n?`<button class="btn s s89" data-p="${p.n}" data-sala="${k}">🖨 S-89</button>`:''}</div>`};
-      h+=sala('pri',est&&s.sala_aux?'Sala principal':'');
-      if(est&&s.sala_aux)h+=sala('aux','Sala auxiliar');
+      const conAux=est&&s.sala_aux&&!s.visita;
+      h+=sala('pri',conAux?'Sala principal':'');
+      if(conAux)h+=sala('aux','Sala auxiliar');
       h+='</div></div>';
     }
   }
   if(s.nota)h+=`<div class="sub">${esc(s.nota)}</div>`;
   $('#det').innerHTML=h;
   document.querySelectorAll('input.asg').forEach(i=>{i.oninput=()=>{fijar(s,i.dataset.k,i.value);programarGuardado(s)};i.onfocus=()=>mostrarUlt(i,s);i.onchange=()=>{mostrarUlt(i,s);detalleSuave(s)}});
-  $('#cAux').onchange=e=>{s.sala_aux=e.target.checked;programarGuardado(s,true)};
+  if($('#cAux'))$('#cAux').onchange=e=>{s.sala_aux=e.target.checked;programarGuardado(s,true)};
+  $('#cVis').onchange=e=>{s.visita=e.target.checked;if(s.visita)s.sala_aux=false;else s.sala_aux=true;programarGuardado(s,true)};
+  document.querySelectorAll('input.asg').forEach(i=>mostrarUlt(i,s));
+  document.querySelectorAll('.elg').forEach(b=>b.onclick=()=>elegir(s,b.dataset.e,n=>{const i=document.querySelector(`input.asg[data-k="${b.dataset.e}"]`);i.value=n;fijar(s,b.dataset.e,n);programarGuardado(s);detalleSuave(s)}));
   $('#bEst').onclick=()=>editarPartes(s);$('#bS89s').onclick=()=>s89Lote(S89de([s]),'S-89 semana '+s.semana);$('#bS89si').onclick=()=>s89Individual(S89de([s]),'Semana del '+rangoSemana(s.semana));
   document.querySelectorAll('.s89').forEach(b=>b.onclick=()=>{const it=S89de([s]).find(x=>x.p.n==b.dataset.p&&x.sala===b.dataset.sala);if(it)s89Uno(it)});
 }
 function detalleSuave(s){const y=scrollY;detalle();scrollTo(0,y)}
 function mostrarUlt(i,s){const d=document.querySelector(`[data-u="${i.dataset.k}"]`);if(!d)return;const v=i.value.trim();if(!v){d.textContent='';return}
-  const u=ultimaVez(v,s.semana);const conocido=esConocido(v);
-  d.innerHTML=(u?`Última: ${fCorta(u.s)} · ${esc(u.et)}`:'Sin asignaciones anteriores')+(conocido||!NOMBRES||!NOMBRES.length?'':` · <span style="color:var(--atx)">no está en Gestión</span> <button class="btn s" data-agr>+ Agregar a la lista</button>`);
+  const u=(PER.length?ultimaDe(v,s.semana):null)||ultimaVez(v,s.semana);const conocido=esConocido(v)||!!personaDe(v);
+  const av=avisos(s,i.dataset.k,v);
+  d.innerHTML=(u?`Última: ${fCorta(u.s)} · ${esc(u.et)}`:'Sin asignaciones anteriores')+av.map(a=>`<div class="av2 ${a.t}">${a.t==='r'?'⛔':'⚠️'} ${esc(a.m)}</div>`).join('')+(conocido||!NOMBRES||!NOMBRES.length?'':` · <span style="color:var(--atx)">no está en Gestión</span> <button class="btn s" data-agr>+ Agregar a la lista</button>`);
   const ag=d.querySelector('[data-agr]');if(ag)ag.onmousedown=async e=>{e.preventDefault();if(await agregarExtra(v)){mostrarUlt(i,s);const dl=$('#dlN');if(dl)dl.outerHTML=datalistNombres('dlN')}}}
 function fijar(s,k,v){
   s.asign=s.asign||{};v=v.trim();
@@ -443,7 +456,7 @@ function fijar(s,k,v){
 }
 function programarGuardado(s,repintar){
   $('#est').textContent='Guardando…';clearTimeout(guardando);
-  guardando=setTimeout(async()=>{const {error}=await sb.from('vmc_semanas').update({asign:s.asign,sala_aux:s.sala_aux,actualizado:new Date().toISOString(),por:yoNombre()}).eq('semana',s.semana);
+  guardando=setTimeout(async()=>{const {error}=await sb.from('vmc_semanas').update({asign:s.asign,sala_aux:s.sala_aux,visita:!!s.visita,actualizado:new Date().toISOString(),por:yoNombre()}).eq('semana',s.semana);
     if(error){$('#est').textContent='';toast('Error al guardar: '+error.message)}else{$('#est').textContent='✓ Guardado';if(repintar)detalleSuave(s);else{const b=document.querySelector(`.sv[data-s="${s.semana}"] span`);if(b){const n=asignaciones(s).length,rp=repetidos(s).length;b.textContent=(n?n+' asignados':'Sin asignar')+(rp?' · ⚠':'')}}}},700);
 }
 // ---------- editar la estructura ----------
@@ -608,6 +621,257 @@ function s89Individual(items,titulo){
     for(let i=0;i<items.length;i++){b.textContent=`Descargando ${i+1} de ${items.length}…`;await s89Uno(items[i],true);hechos.add(i);await new Promise(r=>setTimeout(r,450))}
     ver();b.textContent='✓ Descargados';toast('Si el navegador pregunta, permití “descargar varios archivos”')};
 }
+
+// ---------- Asignación automática según el S-38 ----------
+// Personas (Gestión + agregados), historial (planilla 2026 + lo cargado en la app), reglas, rotación y avisos.
+let PER=[],PIDX=new Map(),HIST=[],CFGP={};
+const sinAc=s=>norm(s).replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+const nombreDe=p=>p.extra?p.nombre:(p.uso||usoPorDefecto(p.completo));
+async function cargarPersonas(){
+  const {data,error}=await sb.rpc('vmc_personas');
+  if(error||!data){PER=[];HIST=[];return}
+  PER=[...data.pubs.map(p=>({...p,extra:false})),...data.extras.map(p=>({...p,extra:true,activo:true,resp:'',serv:''}))];
+  PER.forEach(p=>{p.nombre=nombreDe(p);p.anc=/anciano/i.test(p.resp);p.sm=/minist/i.test(p.resp);p.tok=sinAc(p.extra?p.nombre:p.completo).split(' ').filter(t=>t.length>1&&t!=='de')});
+  PIDX=new Map();PER.forEach(p=>{PIDX.set(sinAc(p.nombre),p);if(!p.extra)PIDX.set(sinAc(p.completo),p)});
+  HIST=data.hist||[];_pcache.clear();porId.clear();
+}
+// busca la persona a partir de un nombre escrito a mano ("Mario Farías", "Farías Mario", "Oberts Benjamín"…)
+const _pcache=new Map();
+function personaDe(nombre){
+  const k=sinAc(nombre);if(!k)return null;if(_pcache.has(k))return _pcache.get(k);
+  let p=PIDX.get(k)||null;
+  if(!p){const ts=k.split(' ').filter(t=>t.length>1);
+    const cand=PER.filter(x=>ts.every(t=>x.tok.some(y=>y===t||(t.length>=4&&(y.startsWith(t)||t.startsWith(y))))));
+    if(cand.length){cand.sort((a,b)=>(b.activo-a.activo)||(a.tok.length-b.tok.length));p=cand[0]}}
+  _pcache.set(k,p);return p;
+}
+const porId=new Map();const personaId=id=>{if(!porId.size)PER.forEach(p=>{if(!p.extra)porId.set(p.id,p)});return porId.get(id)||null};
+const edad=(p,iso)=>{const m=String(p.nac||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m)return null;const d=fD(iso);let e=d.getFullYear()-(+m[3]);if(d.getMonth()+1<+m[2]||(d.getMonth()+1==+m[2]&&d.getDate()<+m[1]))e--;return e};
+
+// ---- reglas del S-38 por tipo de parte ----
+const R={
+  pres:'S-38 párr. 25: preside un anciano (un siervo ministerial capacitado solo si hay pocos ancianos).',
+  ancsm:'S-38 párr. 3, 4 y 16: la presenta un anciano o un siervo ministerial capacitado.',
+  neces:'S-38 párr. 16: “Necesidades de la congregación” siempre la presenta un anciano.',
+  conductor:'S-38 párr. 9: la presenta el presidente u otro anciano o siervo ministerial capacitado (análisis con el auditorio).',
+  estudio:'S-38 párr. 17: lo dirige un anciano capacitado (un siervo ministerial solo si hay pocos ancianos).',
+  lectura:'S-38 párr. 5: la lectura de la Biblia se asigna a un varón.',
+  estDisc:'S-38 párr. 11 y 12: cuando es un discurso se asigna a un estudiante varón.',
+  conv:'S-38 párr. 7: en “Empecemos conversaciones” el ayudante debe ser del mismo sexo o un familiar.',
+  revis:'S-38 párr. 8: en “Hagamos revisitas” el ayudante debe ser del mismo sexo.',
+  discip:'S-38 párr. 10: en “Hagamos discípulos” el ayudante debe ser del mismo sexo.',
+  creen:'S-38 párr. 11: si es escenificación, el ayudante debe ser del mismo sexo o un familiar.',
+  aux:'S-38 párr. 27: cada sala auxiliar tiene un consejero capacitado, preferiblemente un anciano.',
+  oracion:'La oración la hace un hermano bautizado.',
+  menor:'S-38 párr. 24: al asignar se tiene en cuenta la edad, la experiencia y si puede hablar del tema con libertad.'
+};
+const esNeces=p=>/necesidades de la congregaci/i.test(p.titulo);
+const TEMA_FAMILIA=/famil|matrimoni|espos[oa]|c[oó]nyuge|hij[oa]s|padres|madre|crianza|hogar|casad[oa]s/i;
+function reglaAyudante(p){
+  const t=norm(p.titulo+' '+(p.ref||''));
+  if(/revisita/.test(t))return {regla:'mismo',txt:R.revis};
+  if(/discipul/.test(t))return {regla:'mismo',txt:R.discip};
+  if(/creencia/.test(t))return {regla:'mismo_fam',txt:R.creen};
+  return {regla:'mismo_fam',txt:R.conv};
+}
+// qué clase de asignación es un campo: devuelve {cat, req(p)→true/false, regla}
+function slotInfo(s,key){
+  const a=key.split('.');
+  if(key==='presidente')return {cat:'presidente',req:p=>p.anc,regla:R.pres};
+  if(key==='oracion_ini'||key==='oracion_fin')return {cat:'oracion',req:p=>p.sexo==='H'&&p.bau,regla:R.oracion};
+  if(key==='aux_encargado')return {cat:'auxenc',req:p=>p.anc,regla:R.aux};
+  const p=(s.partes||[]).find(x=>String(x.n)===a[0]);if(!p)return null;
+  const campo=a[2];
+  if(p.tipo==='estudio')return campo==='lector'?{cat:'lector',req:p=>p.sexo==='H'&&p.bau,regla:'El lector es un hermano bautizado.',p}:{cat:'estudio',req:p=>p.anc,regla:R.estudio,p};
+  if(p.tipo==='lectura')return {cat:'lectura',req:x=>x.sexo==='H',regla:R.lectura,p,est:true};
+  if(p.tipo==='est_discurso')return {cat:'estudiante',req:x=>x.sexo==='H',regla:R.estDisc,p,est:true};
+  if(p.tipo==='estudiante'){
+    if(campo==='a'){const r=reglaAyudante(p);return {cat:'ayudante',regla:r.txt,p,est:true,ayu:r.regla,
+      req:x=>{const tit=personaDe(((s.asign||{}).p||{})[p.n]?.[a[1]]?.n||'');if(!tit||!tit.sexo||!x.sexo)return true;
+        if(x.sexo===tit.sexo)return true;return r.regla==='mismo_fam'&&mismaFamilia(x,tit)}}}
+    return {cat:'estudiante',req:()=>true,regla:'',p,est:true};
+  }
+  if(p.tipo==='conductor')return {cat:'ancsm',req:x=>x.anc||x.sm,regla:R.conductor,p};
+  if(esNeces(p))return {cat:'ancsm',req:x=>x.anc,regla:R.neces,p};
+  return {cat:'ancsm',req:x=>x.anc||x.sm,regla:R.ancsm,p};
+}
+const mismaFamilia=(x,y)=>!!(x.familia&&y.familia&&x.familia===y.familia);
+const disponible=(x,info)=>x.activo!==false&&!x.no_da&&(info.cat!=='ancsm'&&info.cat!=='presidente'&&info.cat!=='estudio'||!x.no_ancsm)&&!!x.sexo;
+
+// ---- historial: [{sem,cat,k}] ----
+let _evC=null,_evT=0;
+function eventos(excluirSem){
+  if(!excluirSem&&_evC&&Date.now()-_evT<800)return _evC;
+  const r=_eventos(excluirSem);if(!excluirSem){_evC=r;_evT=Date.now()}return r}
+function _eventos(excluirSem){
+  const ev=[],conApp=new Set(S.filter(s=>Object.keys(asignacionesPlanas(s)).length).map(s=>s.semana));
+  const CAT={presidente:'presidente',oracion:'oracion',discurso:'ancsm',perlas:'ancsm',vida:'ancsm',necesidades:'ancsm',analisis:'ancsm',otro:'ancsm',estudio:'estudio',lectura:'lectura',estudiante:'estudiante',est_discurso:'estudiante',aux_encargado:'auxenc'};
+  for(const h of HIST){const [sem,rol,,pid,nom,aid,anom]=h;if(conApp.has(sem)||sem===excluirSem)continue;
+    const p=pid?personaId(pid):personaDe(nom);if(p)ev.push({sem,cat:CAT[rol]||'ancsm',k:p.k});
+    if(rol==='estudiante'){const q=aid?personaId(aid):personaDe(anom);if(q)ev.push({sem,cat:'ayudante',k:q.k})}}
+  for(const s of S){if(s.semana===excluirSem)continue;const pl=asignacionesPlanas(s);
+    for(const [key,nom] of Object.entries(pl)){const info=slotInfo(s,key),p=personaDe(nom);if(info&&p)ev.push({sem:s.semana,cat:info.cat,k:p.k})}}
+  return ev;
+}
+function asignacionesPlanas(s){const a=s.asign||{},o={};
+  for(const k of ['presidente','oracion_ini','oracion_fin','aux_encargado'])if(a[k])o[k]=a[k];
+  for(const [n,x] of Object.entries(a.p||{}))for(const [sala,v] of Object.entries(x||{}))for(const [c,val] of Object.entries(v||{}))if(val&&String(val).trim())o[`${n}.${sala}.${c}`]=String(val).trim();
+  return o}
+function indiceHist(ev){const I={};for(const e of ev){const r=(I[e.k]=I[e.k]||{ult:{},cnt:{},sems:[]});if(!r.ult[e.cat]||e.sem>r.ult[e.cat])r.ult[e.cat]=e.sem;r.cnt[e.cat]=(r.cnt[e.cat]||0)+1;r.sems.push(e.sem)}return I}
+const dias=(a,b)=>Math.round((fD(b)-fD(a))/864e5);
+// puntaje: más tiempo sin esa clase de asignación = mejor; se castiga si participó hace muy poco
+function puntaje(x,info,semana,I,usados){
+  const r=I[x.k]||{ult:{},cnt:{},sems:[]};
+  const cats=info.cat==='ayudante'?['ayudante','estudiante']:info.cat==='lectura'?['lectura','estudiante']:info.cat==='estudiante'?['estudiante']:[info.cat];
+  const ult=cats.map(c=>r.ult[c]).filter(Boolean).sort().pop();
+  let sc=ult?Math.min(dias(ult,semana),400):500;
+  sc-=(r.cnt[info.cat]||0)*3;
+  const cerca=r.sems.filter(d=>Math.abs(dias(d,semana))<=14&&d!==semana).length;sc-=cerca*40;
+  if(usados.has(x.k))sc-=1000;
+  return {sc,ult};
+}
+function candidatos(s,key,I,usados){
+  const info=slotInfo(s,key);if(!info)return [];
+  return PER.filter(x=>disponible(x,info)&&info.req(x)).map(x=>({p:x,...puntaje(x,info,s.semana,I,usados)})).sort((a,b)=>b.sc-a.sc||a.p.nombre.localeCompare(b.p.nombre,'es'));
+}
+// claves de campos de una semana en el orden en que conviene asignarlos
+function camposSemana(s){
+  const ks=['presidente','oracion_ini','oracion_fin'];if(s.sala_aux&&!s.visita)ks.push('aux_encargado');
+  for(const p of s.partes||[]){
+    if(p.tipo==='estudio'){if(!s.visita){ks.push(p.n+'.pri.n',p.n+'.pri.lector')}continue}
+    ks.push(p.n+'.pri.n');if(p.tipo==='estudiante')ks.push(p.n+'.pri.a');
+    if(ES_ESTUDIANTE(p.tipo)&&s.sala_aux&&!s.visita){ks.push(p.n+'.aux.n');if(p.tipo==='estudiante')ks.push(p.n+'.aux.a')}
+  }
+  // primero lo de ancianos/siervos, después estudiantes (titular antes que ayudante)
+  const ord=k=>k==='presidente'?0:k==='aux_encargado'?0.5:/^\d+\.pri\.n$/.test(k)&&['discurso','perlas','vida','conductor','estudio'].includes(tipoDe(s,k))?1:k.startsWith('oracion')?3:k.endsWith('.a')?5:4;
+  return ks.sort((a,b)=>ord(a)-ord(b));
+}
+const tipoDe=(s,k)=>((s.partes||[]).find(p=>String(p.n)===k.split('.')[0])||{}).tipo;
+const valor=(s,k)=>{const a=s.asign||{};if(!k.includes('.'))return a[k]||'';const [n,sala,c]=k.split('.');return (((a.p||{})[n]||{})[sala]||{})[c]||''};
+
+function autoSemana(s,reemplazar){
+  s.asign=s.asign||{};
+  if(s.visita)s.sala_aux=false;
+  if(reemplazar){const keep={};s.asign=keep}
+  const I=indiceHist(eventos(s.semana));
+  const usados=new Set(Object.values(asignacionesPlanas(s)).map(n=>personaDe(n)).filter(Boolean).map(p=>p.k));
+  // encargado de la sala auxiliar: el mismo todo el mes
+  const mes=s.semana.slice(0,7);
+  for(const k of camposSemana(s)){
+    if(valor(s,k))continue;
+    if(k==='oracion_fin'&&s.asign.presidente){fijar(s,k,s.asign.presidente);continue}
+    if(k==='aux_encargado'){const otra=S.find(x=>x!==s&&x.semana.slice(0,7)===mes&&(x.asign||{}).aux_encargado);if(otra){fijar(s,k,otra.asign.aux_encargado);const q=personaDe(otra.asign.aux_encargado);if(q)usados.add(q.k);continue}}
+    const c=candidatos(s,k,I,usados)[0];if(!c)continue;
+    fijar(s,k,c.p.nombre);usados.add(c.p.k);
+  }
+}
+// ---- avisos de un campo ----
+function avisos(s,key,nombre){
+  const out=[];if(!nombre)return out;
+  const p=personaDe(nombre),info=slotInfo(s,key);
+  if(!p){out.push({t:'a',m:'No está en Gestión ni en la lista de agregados.'});return out}
+  if(p.activo===false)out.push({t:'r',m:'En Gestión no figura como activo ('+(p.serv||'inactivo')+').'});
+  if(p.no_da)out.push({t:'r',m:'Está en la lista de “No dan temas”'+(p.motivo?': '+p.motivo:'')+'.'});
+  if(info){
+    if(!p.sexo)out.push({t:'a',m:'Falta indicar si es varón o mujer.'});
+    else if(!info.req(p))out.push({t:'r',m:'No cumple la regla. '+info.regla});
+    if(p.no_ancsm&&['ancsm','presidente','estudio'].includes(info.cat))out.push({t:'a',m:'Está marcado para no recibir partes de ancianos y siervos.'});
+    if(info.est||info.cat==='ancsm'){const e=edad(p,s.semana);if(e!==null&&e<0)out.push({t:'a',m:'La fecha de nacimiento en Gestión parece estar mal ('+p.nac+').'});else if(e!==null&&e<18)out.push({t:'a',m:`Es menor de edad (${e} años): revisá si el tema es apropiado. ${R.menor}`})}
+    if(info.p&&TEMA_FAMILIA.test(info.p.titulo+' '+(info.p.ref||'')))out.push({t:'a',m:'El tema trata sobre la familia: confirmá que sea ejemplar en el ámbito familiar.'});
+  }
+  return out;
+}
+function avisosSemana(s){let n=0;for(const [k,v] of Object.entries(asignacionesPlanas(s)))n+=avisos(s,k,v).filter(a=>a.t==='r').length;return n}
+
+// ---- elegir a mano entre los candidatos ----
+function elegir(s,key,alElegir){
+  const I=indiceHist(eventos(s.semana)),usados=new Set(Object.entries(asignacionesPlanas(s)).filter(([k])=>k!==key).map(([,n])=>personaDe(n)).filter(Boolean).map(p=>p.k));
+  const info=slotInfo(s,key);if(!info){toast('Este campo no tiene reglas');return}
+  const lista=candidatos(s,key,I,usados);
+  const fila=c=>`<tr data-n="${esc(c.p.nombre)}"><td><b>${esc(c.p.nombre)}</b>${c.p.anc?' <span class="tag">Anc.</span>':c.p.sm?' <span class="tag">S.M.</span>':''}${(()=>{const e=edad(c.p,s.semana);return e!==null&&e>=0&&e<18?' <span class="tag r">menor</span>':''})()}${usados.has(c.p.k)?' <span class="tag r">ya tiene parte esta semana</span>':''}</td><td class="sub">${c.ult?fCorta(c.ult)+' (hace '+dias(c.ult,s.semana)+' días)':'Nunca'}</td></tr>`;
+  modal(`<h2>Elegir · ${esc(info.p?info.p.n+'. '+info.p.titulo:key)}</h2><div class="sub">${esc(info.regla||'')} Ordenados por quién hace más tiempo que no participa en esta clase de asignación.</div>
+    <input id="eF" placeholder="Buscar…" style="margin:10px 0"><div class="tw" style="max-height:60vh;overflow:auto"><table class="tL elegir"><thead><tr><th>Nombre</th><th>Última vez</th></tr></thead><tbody>${lista.map(fila).join('')||'<tr><td colspan="2" class="sub">No hay candidatos que cumplan la regla.</td></tr>'}</tbody></table></div>`);
+  ventanaAncha();
+  const b=$('#capa .elegir tbody');b.onclick=e=>{const tr=e.target.closest('tr[data-n]');if(!tr)return;cerrar();alElegir(tr.dataset.n)};
+  $('#eF').oninput=e=>{const q=norm(e.target.value);b.querySelectorAll('tr[data-n]').forEach(tr=>tr.style.display=norm(tr.dataset.n).includes(q)?'':'none')};
+}
+
+// ---- asignación automática de varias semanas ----
+function dialogoAuto(){
+  const s=S.find(x=>x.semana===SEL);const mes=SEL.slice(0,7);
+  const delMes=S.filter(x=>x.semana.slice(0,7)===mes);
+  modal(`<h2>🤖 Asignar automáticamente</h2>
+    <p class="sub">La app elige según el S-38 y rota a todos: primero a quien hace más tiempo que no participa. Después podés cambiar cualquier nombre a mano.</p>
+    <label class="chk"><input type="radio" name="aR" value="sem" checked> Solo la semana del ${esc(rangoSemana(SEL))}</label>
+    <label class="chk"><input type="radio" name="aR" value="mes"> Todo ${MESES[fD(mes+'-15').getMonth()]} (${delMes.length} semanas)</label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="aRe"> Reemplazar también lo que ya está asignado</label>
+    <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">Asignar</button></div>`);
+  $('#aOk').onclick=async()=>{
+    const todo=document.querySelector('input[name=aR]:checked').value==='mes',re=$('#aRe').checked;
+    if(re&&!confirm('Se van a borrar y volver a asignar todos los nombres de '+(todo?'ese mes':'esa semana')+'. ¿Seguir?'))return;
+    const sems=(todo?delMes:[s]).filter(x=>!estadoReunion(x.semana).cancelada);
+    for(const x of sems)autoSemana(x,re);
+    $('#aOk').disabled=true;$('#aOk').textContent='Guardando…';
+    for(const x of sems){const {error}=await sb.from('vmc_semanas').update({asign:x.asign,sala_aux:x.sala_aux,visita:!!x.visita,actualizado:new Date().toISOString(),por:yoNombre()}).eq('semana',x.semana);if(error){toast('Error: '+error.message);break}}
+    cerrar();toast('Listo: '+sems.length+' semana'+(sems.length>1?'s':'')+' asignada'+(sems.length>1?'s':''));pintar();
+  };
+}
+
+// ---- participantes: no dan temas, anc/SM excluidos, agregados, familias ----
+async function guardarCfg(p,cambios){
+  const fila={clave:p.k,no_da:p.no_da,no_ancsm:!!p.no_ancsm,familia:p.familia||'',motivo:p.motivo||'',...cambios,actualizado:new Date().toISOString(),por:yoNombre()};
+  const {error}=await sb.from('vmc_cfg_persona').upsert(fila,{onConflict:'clave'});if(error){toast('Error: '+error.message);return false}
+  Object.assign(p,cambios);return true;
+}
+let PTAB='no_da';
+function participantes(){
+  const act=PER.filter(p=>p.activo!==false);
+  const tabs=[['no_da','No dan temas'],['ancsm','Ancianos y siervos'],['extras','Agregados (no publicadores)'],['fam','Familias']];
+  let h=`<h2>👥 Participantes de la reunión</h2><div class="tabsP">${tabs.map(([k,t])=>`<button class="btn s ${PTAB===k?'p':''}" data-t="${k}">${t}</button>`).join('')}</div><div id="pC"></div>`;
+  modal(h);ventanaAncha();
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PTAB=b.dataset.t;participantes()});
+  const c=$('#pC');
+  if(PTAB==='no_da'){
+    const no=act.filter(p=>p.no_da);
+    c.innerHTML=`<p class="sub">Todos los publicadores activos de Gestión participan, salvo los de esta lista.</p>
+      <div class="fila"><input id="pB" list="dlP" placeholder="Agregar a la lista: escribí un nombre…" style="flex:1"><input id="pM" placeholder="Motivo (opcional)" style="flex:1"><button class="btn p" id="pA">Agregar</button></div>
+      <datalist id="dlP">${act.filter(p=>!p.no_da).map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist>
+      <table class="tL" style="margin-top:10px"><tbody>${no.map(p=>`<tr><td><b>${esc(p.nombre)}</b> <span class="sub">${esc(p.motivo||'')}</span></td><td style="text-align:right"><button class="btn s" data-q="${p.k}">Sacar de la lista</button></td></tr>`).join('')||'<tr><td class="sub">Nadie en la lista.</td></tr>'}</tbody></table>`;
+    $('#pA').onclick=async()=>{const p=personaDe($('#pB').value);if(!p)return toast('No encontré a esa persona');if(await guardarCfg(p,{no_da:true,motivo:$('#pM').value.trim()}))participantes()};
+    c.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{const p=PER.find(x=>x.k===b.dataset.q);if(await guardarCfg(p,{no_da:false,motivo:''}))participantes()});
+  }else if(PTAB==='ancsm'){
+    const l=act.filter(p=>p.anc||p.sm);
+    c.innerHTML=`<p class="sub">Destildá a quien no deba recibir partes de ancianos y siervos (Tesoros, Perlas, Vida cristiana, Estudio, Presidente).</p>
+      <table class="tL"><tbody>${l.map(p=>`<tr><td><label class="chk" style="margin:0"><input type="checkbox" data-a="${p.k}" ${p.no_ancsm?'':'checked'}> <b>${esc(p.nombre)}</b> <span class="sub">${p.anc?'Anciano':'Siervo ministerial'}</span></label></td></tr>`).join('')}</tbody></table>`;
+    c.querySelectorAll('[data-a]').forEach(i=>i.onchange=async()=>{const p=PER.find(x=>x.k===i.dataset.a);await guardarCfg(p,{no_ancsm:!i.checked})});
+  }else if(PTAB==='extras'){
+    const l=PER.filter(p=>p.extra);
+    c.innerHTML=`<p class="sub">Personas que dan temas sin ser publicadores (o que todavía no están en Gestión).</p>
+      <div class="fila"><input id="xN" placeholder="Nombre y apellido" style="flex:2"><button class="btn p" id="xA">Agregar</button></div>
+      <table class="tL" style="margin-top:10px"><thead><tr><th>Nombre</th><th>Varón / Mujer</th><th>Nacimiento</th><th>Bautizado</th><th>Familia</th><th></th></tr></thead><tbody>${l.map(p=>`<tr data-x="${p.id}"><td><b>${esc(p.nombre)}</b></td>
+        <td><select data-c="sexo"><option value="">—</option><option value="H" ${p.sexo==='H'?'selected':''}>Varón</option><option value="M" ${p.sexo==='M'?'selected':''}>Mujer</option></select></td>
+        <td><input data-c="nacimiento" value="${esc(p.nac||'')}" placeholder="dd/mm/aaaa" style="width:110px"></td><td><input type="checkbox" data-c="bautizado" ${p.bau?'checked':''}></td>
+        <td><input data-c="familia" value="${esc(p.familia||'')}" list="dlF" style="width:180px"></td><td><button class="btn s" data-nd="${p.k}">${p.no_da?'Vuelve a dar temas':'No da temas'}</button></td></tr>`).join('')||'<tr><td colspan="6" class="sub">No hay agregados.</td></tr>'}</tbody></table>
+      <datalist id="dlF">${[...new Set(PER.map(p=>p.familia).filter(Boolean))].sort().map(f=>`<option value="${esc(f)}">`).join('')}</datalist>`;
+    $('#xA').onclick=async()=>{const v=$('#xN').value.trim();if(!v)return;if(await agregarExtra(v)){await cargarPersonas();_pcache.clear();participantes()}};
+    c.querySelectorAll('tr[data-x] [data-c]').forEach(i=>i.onchange=async()=>{const tr=i.closest('tr'),id=+tr.dataset.x,p=PER.find(x=>x.extra&&x.id===id),campo=i.dataset.c,val=i.type==='checkbox'?i.checked:i.value.trim();
+      if(campo==='familia'){await guardarCfg(p,{familia:val});return}
+      const {error}=await sb.from('nombres_extra').update({[campo]:val||(campo==='sexo'?null:val)}).eq('id',id);if(error)return toast('Error: '+error.message);
+      if(campo==='sexo')p.sexo=val||null;else if(campo==='nacimiento')p.nac=val;else p.bau=val;toast('Guardado')});
+    c.querySelectorAll('[data-nd]').forEach(b=>b.onclick=async()=>{const p=PER.find(x=>x.k===b.dataset.nd);if(await guardarCfg(p,{no_da:!p.no_da}))participantes()});
+  }else{
+    const fams={};act.forEach(p=>{if(p.familia)(fams[p.familia]=fams[p.familia]||[]).push(p)});
+    c.innerHTML=`<p class="sub">Se usa para el ayudante en “Empecemos conversaciones” y en escenificaciones de “Expliquemos nuestras creencias”, que puede ser un familiar del otro sexo. El resto se considera que no son familia.</p>
+      <div class="fila"><input id="fP" list="dlA" placeholder="Persona" style="flex:1"><input id="fF" list="dlF" placeholder="Familia (elegí o escribí una nueva)" style="flex:1"><button class="btn p" id="fA">Asignar</button></div>
+      <datalist id="dlA">${act.map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist><datalist id="dlF">${Object.keys(fams).sort().map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+      <div class="famL">${Object.entries(fams).sort().map(([f,ps])=>`<div class="card famC"><b>${esc(f)}</b><div>${ps.map(p=>`<span class="tag">${esc(p.nombre)} <a href="#" data-sf="${p.k}" title="Sacar de la familia">✕</a></span>`).join(' ')}</div></div>`).join('')}</div>`;
+    $('#fA').onclick=async()=>{const p=personaDe($('#fP').value),f=$('#fF').value.trim();if(!p)return toast('No encontré a esa persona');if(await guardarCfg(p,{familia:f}))participantes()};
+    c.querySelectorAll('[data-sf]').forEach(a=>a.onclick=async e=>{e.preventDefault();const p=PER.find(x=>x.k===a.dataset.sf);if(await guardarCfg(p,{familia:''}))participantes()});
+  }
+}
+
+const ETQ={presidente:'Presidente',oracion:'Oración',ancsm:'Parte de Anc./S.M.',estudio:'Estudio bíblico',lector:'Lector',lectura:'Lectura de la Biblia',estudiante:'Estudiante',ayudante:'Ayudante',auxenc:'Encargado sala aux.'};
+function ultimaDe(nombre,antes){const p=personaDe(nombre);if(!p)return null;let m=null;for(const e of eventos()){if(e.k===p.k&&e.sem<antes&&(!m||e.sem>m.s))m={s:e.sem,et:ETQ[e.cat]||e.cat}}return m}
 
 iniciar();
 </script>

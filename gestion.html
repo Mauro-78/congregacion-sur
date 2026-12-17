@@ -180,6 +180,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
  .barra .btn{min-height:40px}
  .fTopB .btn{min-height:38px}
 }
+.sexoR{display:flex;gap:18px;margin:2px 0 6px}
 .statsF{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:14px;color:var(--sub);border-top:1px solid var(--linea);padding-top:8px;margin-top:2px}.statsF b{color:var(--txt)}@media(max-width:760px){.statsF .stM{flex-basis:100%}.statsF .pt{display:none}}
 .btn.p{color:#fff}.btn .ic{flex:none}.btn.ghost{background:transparent;border-color:var(--linea);font-weight:600}.btn.ghost:hover{background:var(--card2);filter:none}.eAcc .btn{padding:7px 14px;font-size:13.5px;border-radius:8px}.fTopB{display:flex;gap:6px;flex-wrap:wrap}
 #arriba{position:fixed;right:16px;bottom:18px;width:48px;height:48px;border-radius:50%;border:0;background:var(--azul);color:#fff;font-size:24px;font-weight:800;box-shadow:0 4px 14px #0005;cursor:pointer;z-index:9999;opacity:0;pointer-events:none;transition:opacity .2s}#arriba.ver{opacity:.92;pointer-events:auto}
@@ -429,7 +430,7 @@ async function verFicha(i){
   const reg=(f.meses||[]).filter(m=>String(m.servicio).toLowerCase()==='p. regular');
   $('#ficha').innerHTML=`<div class="fNav"><button class="btn s" data-n="-1" ${i?'':'disabled'}>◄</button><span class="sub">${i+1} de ${VISTA.length}</span><button class="btn s" data-n="1" ${i<VISTA.length-1?'':'disabled'}>►</button></div>
     <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><div class="fTopB">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button>':''}<button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div></div>
-    <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
+    <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Varón/Mujer',f.sexo==='H'?'Varón':f.sexo==='M'?'Mujer':'— (falta indicar)')}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
     <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button><button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button>${ADMIN?'<button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div><div id="fArch"></div>
@@ -764,6 +765,7 @@ async function nuevoPub(){
       <div><label>Fecha de nacimiento</label><input type="date" id="nNac"></div><div><label>Fecha de bautismo</label><input type="date" id="nBau"></div>
       <div><label>Celular</label><input id="nCel" inputmode="tel"></div><div><label>Teléfono</label><input id="nTel" inputmode="tel"></div></div>
     <label>Dirección</label><input id="nDir" class="mayus">
+<label>Varón o mujer</label><div class="sexoR"><label class="chk" style="margin:0"><input type="radio" name="nSx" value="H" > Varón</label><label class="chk" style="margin:0"><input type="radio" name="nSx" value="M" > Mujer</label></div>
     <label>Responsabilidad</label><select id="nR"><option value="">—</option><option>Anciano</option><option>S. Ministerial</option></select>
     <div class="sub" style="margin-top:8px">Se crea con el mes de ${perTxt(mesAct())} vacío, para cargarlo.</div>
     <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn p" id="nOk">Crear publicador</button></div>`);
@@ -773,11 +775,13 @@ async function nuevoPub(){
   const verC=()=>{ultC=coincidencias($('#nN').value);$('#nCoin').innerHTML=ultC.length?`<div class="aviso2 amar"><b>Ojo: ya hay ${ultC.length===1?'alguien':'personas'} con nombre parecido.</b> Si es la misma persona, no la crees de nuevo: abrí su ficha y agregale el mes.<ul class="coin">${ultC.map(c=>`<li><b>${esc(c.n)}</b> · ${esc(c.c)}${c.s&&c.s!==c.c?' · '+esc(c.s):''}${c.g?' · Grupo '+esc(c.g):''} <button class="btn s" data-ver="${esc(c.n)}">Ver ficha</button></li>`).join('')}</ul></div>`:'';
     document.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>abrirPorNombre(b.dataset.ver))};
   let tm;$('#nN').oninput=()=>{clearTimeout(tm);tm=setTimeout(verC,250)};
+  $('#nN').addEventListener('change',()=>{if(document.querySelector('input[name=nSx]:checked'))return;const g=sexoDe($('#nN').value);if(g){const r=document.querySelector(`input[name=nSx][value=${g}]`);if(r)r.checked=true}});
   $('#nOk').onclick=async()=>{const nombre=$('#nN').value.trim().replace(/\s+/g,' ');if(!nombre)return toast('Falta el nombre');
+    if(!document.querySelector('input[name=nSx]:checked'))return toast('Indicá si es varón o mujer');
     verC();if(ultC.some(c=>tokens(c.n).join(' ')===tokens(nombre).join(' ')))return toast('Ya existe alguien con ese nombre');
     if(ultC.length&&!confirm('Hay personas con nombre parecido. ¿Seguro que es otra persona y querés crearla?'))return;
     $('#nOk').disabled=true;
-    const {data,error}=await sb.rpc('gest_crear_publicador',{p:{nombre,servicio:$('#nS').value,grupo:$('#nG').value,nacimiento:$('#nNac').value,bautismo:$('#nBau').value,celular:$('#nCel').value,telefono:$('#nTel').value,direccion:$('#nDir').value,responsabilidad:$('#nR').value}});
+    const {data,error}=await sb.rpc('gest_crear_publicador',{p:{nombre,servicio:$('#nS').value,grupo:$('#nG').value,nacimiento:$('#nNac').value,bautismo:$('#nBau').value,celular:$('#nCel').value,telefono:$('#nTel').value,direccion:$('#nDir').value,responsabilidad:$('#nR').value,sexo:(document.querySelector('input[name=nSx]:checked')||{}).value||''}});
     if(error){$('#nOk').disabled=false;return toast('Error: '+error.message)}
     G=null;cerrar();toast('Se creó '+data.nombre);F.q='';await recargar();abrirPorNombre(data.nombre)};
 }
@@ -794,6 +798,12 @@ function eliminarPub(f){
   confirmarBorrar($('#dOk'),async()=>{const {data,error}=await sb.rpc('gest_eliminar_publicador',{p_nombre:f.nombre});if(error)return toast('Error: '+error.message);
     cerrar();G=null;FICHAS.delete(f.nombre);toast(data.pendiente?'Eliminado; queda pendiente de aprobación':'Eliminado '+f.nombre);await recargar()});
 }
+
+// adivina varón/mujer por el nombre (APELLIDO NOMBRE): "... DE" = casada; nombre terminado en "a" = mujer (con excepciones)
+const _F_NO_A=/^(isabel|raquel|carmen|beatriz|ester|esther|noemi|ruth|rut|belen|sol|mirian|miriam|myriam|myrian|ines|lourdes|abigail|luz|nadine|stephanie|yanel|aylen|abril|maribel|marisol|ayelen|gisel|giselle|evelyn|rocio|pilar|mercedes|nelly|elizabeth|lilian|soledad|araceli|malen|milagros|iris|zoe|monserrat|rosario|celeste)$/;
+const _M_A=/^(luca|bautista|nicolas|tomas|elias|matias|jonatan|joshua|misael|ezequiel|isaias|jeremias|josias|tobias|lucas|andres|nahuel|ariel|garcia)$/;
+function sexoDe(nom){const n=norm(nom).replace(/[^a-z ]/g,' ').trim();if(!n)return '';const t=n.split(/\s+/);if(/\bde\b/.test(n)&&t.length>2)return 'M';
+  const x=t[1]||t[0];if(_F_NO_A.test(x))return 'M';if(_M_A.test(x))return 'H';return /a$/.test(x)?'M':'H'}
 
 // ===== Etapa 4: asistencia =====
 let ASI={mes:'',lista:null,edit:null};
@@ -851,6 +861,7 @@ function editarDatos(f,i){
     <div class="g2N"><div><label>Celular</label><input id="dCel" inputmode="tel" value="${esc(f.celular||'')}"></div><div><label>Teléfono</label><input id="dTel" inputmode="tel" value="${esc(f.telefono||'')}"></div>
       <div><label>Fecha de nacimiento</label><input type="date" id="dNac" value="${isoDe(f.nacimiento)}"></div><div><label>Fecha de bautismo</label><input type="date" id="dBau" value="${isoDe(f.bautismo)}"></div></div>
     <label>Dirección</label><input id="dDir" class="mayus" value="${esc(f.direccion||'')}">
+<label>Varón o mujer</label><div class="sexoR"><label class="chk" style="margin:0"><input type="radio" name="dSx" value="H" ${f.sexo==='H'?'checked':''}> Varón</label><label class="chk" style="margin:0"><input type="radio" name="dSx" value="M" ${f.sexo==='M'?'checked':''}> Mujer</label></div>
     <label>Responsabilidad</label><select id="dR"><option value="">—</option>${['Anciano','S. Ministerial'].map(r=>`<option ${r===String(f.responsabilidad).replace('S.Ministerial','S. Ministerial')?'selected':''}>${r}</option>`).join('')}</select>
     <div class="sub" style="margin-top:8px">El servicio, el grupo y la condición salen del último mes cargado: se cambian en "Cargar / Corregir meses".</div>
     <div class="fAcc"><button class="btn" id="dCan">Cancelar</button><span class="sp"></span><button class="btn p" id="dOk">${IC_OK}Guardar</button></div>`;
@@ -859,7 +870,7 @@ function editarDatos(f,i){
   $('#dOk').onclick=async()=>{const nom=$('#dN').value.trim();if(!nom)return toast('Falta el nombre');
     if(nom.toUpperCase()!==f.nombre&&!confirm(`¿Cambiar el nombre de "${f.nombre}" a "${nom.toUpperCase()}"?`))return;
     $('#dOk').disabled=true;
-    const {data,error}=await sb.rpc('gest_actualizar_ficha',{p_nombre:f.nombre,p:{nombre:nom,celular:$('#dCel').value,telefono:$('#dTel').value,nacimiento:$('#dNac').value,bautismo:$('#dBau').value,direccion:$('#dDir').value,responsabilidad:$('#dR').value}});
+    const {data,error}=await sb.rpc('gest_actualizar_ficha',{p_nombre:f.nombre,p:{nombre:nom,celular:$('#dCel').value,telefono:$('#dTel').value,nacimiento:$('#dNac').value,bautismo:$('#dBau').value,direccion:$('#dDir').value,responsabilidad:$('#dR').value,sexo:(document.querySelector('input[name=dSx]:checked')||{}).value||''}});
     if(error){$('#dOk').disabled=false;return toast('Error: '+error.message)}
     FICHAS.delete(f.nombre);G=null;GR=null;toast('Datos guardados'+((data.ajustes||[]).length?' · '+data.ajustes.join(' · '):''));
     if(data.nombre!==f.nombre){await recargar();abrirPorNombre(data.nombre)}else{VISTA[i]&&(VISTA[i].celular=$('#dCel').value);verFicha(i)}};
