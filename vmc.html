@@ -597,7 +597,7 @@ const R={
   discip:'S-38 párr. 10: en “Hagamos discípulos” el ayudante debe ser del mismo sexo.',
   creen:'S-38 párr. 11: si es escenificación, el ayudante debe ser del mismo sexo o un familiar.',
   aux:'S-38 párr. 27: cada sala auxiliar tiene un consejero capacitado, preferiblemente un anciano.',
-  oracion:'La oración la hace un hermano bautizado.',
+  oracion:'Arreglo de la congregación: las oraciones las hacen ancianos y siervos ministeriales.',
   menor:'S-38 párr. 24: al asignar se tiene en cuenta la edad, la experiencia y si puede hablar del tema con libertad.'
 };
 const esNeces=p=>/necesidades de la congregaci/i.test(p.titulo);
@@ -617,7 +617,7 @@ function reglaAyudante(p){
 function slotInfo(s,key){
   const a=key.split('.');
   if(key==='presidente')return {cat:'presidente',req:p=>puedeAnc(p,'presidente'),regla:R.pres};
-  if(key==='oracion_ini'||key==='oracion_fin')return {cat:'oracion',req:p=>p.sexo==='H'&&p.bau,regla:R.oracion};
+  if(key==='oracion_ini'||key==='oracion_fin')return {cat:'oracion',req:p=>!!(p.anc||p.sm),regla:R.oracion};
   if(key==='aux_encargado')return {cat:'auxenc',req:p=>p.anc,regla:R.aux};
   const p=(s.partes||[]).find(x=>String(x.n)===a[0]);if(!p)return null;
   const campo=a[2];
