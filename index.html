@@ -129,6 +129,22 @@ document.addEventListener('DOMContentLoaded',__pintarBtnTema);
 </script>
 <style>.btnTema{cursor:pointer;font-size:16px;line-height:1;padding:5px 8px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff}</style>
 <style id="movil">
+@media(max-width:520px){
+ .barra{gap:8px;padding:8px 10px}.barra b{font-size:15.5px;line-height:1.15;min-width:0;overflow-wrap:anywhere}.barra img{width:32px;height:32px}
+ .barra .btn-portal{padding:6px 10px;font-size:14px;white-space:nowrap}.barra .btnTema,.barra #mBtn{flex:none}
+ .perm select.pRol{max-width:100%;width:100%}.perm{flex-wrap:wrap}
+}
+@media(max-width:640px){
+ table.tU,table.tU tbody{display:block;width:100%}
+ table.tU tr:has(th){display:none}
+ table.tU tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;padding:10px 2px;border-bottom:1px solid var(--linea);align-items:center}
+ table.tU td{display:block;padding:0!important;border:0!important;min-width:0;overflow-wrap:anywhere}
+ table.tU td.ocm{display:none!important}table.tU td:nth-child(1){grid-column:1;font-weight:700}
+ table.tU td:nth-child(2){grid-column:1}
+ table.tU td:nth-child(4){grid-column:1}
+ table.tU td:last-child{grid-column:2;grid-row:1/span 3;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+ table.tU tr.grpU{display:block;padding:8px 2px 4px}table.tU tr.grpU td{display:block}
+}
 @media(max-width:600px){
  .apps{grid-template-columns:1fr;gap:10px}
  .app{display:grid;grid-template-columns:44px 1fr;column-gap:12px;row-gap:2px;align-items:center;min-height:0;padding:14px 16px;border-radius:14px}
@@ -356,7 +372,7 @@ async function vUsuarios(){
      if(k==='pub'&&ordenPub==='grupo'){const gr=u=>u.falta?String(u.falta.grupo||''):((CONT[u.id]||{}).grupo||'');const gs=[...new Set(xs.map(gr))].sort((a,b)=>(a===''?1:0)-(b===''?1:0)||(+a||0)-(+b||0)||a.localeCompare(b));
        cuerpo=gs.map(g=>{const ys=xs.filter(u=>gr(u)===g);return `<tr class="grpU"><td colspan="5">${g?'Grupo '+esc(g):'Sin grupo en Gestión'} <span class="sub">(${ys.filter(u=>u.activo&&!u.falta).length})</span></td></tr>`+ys.map(fila).join('')}).join('')}
      else cuerpo=xs.map(fila).join('');
-     return `<h3 class="catU">${t} <span class="sub">(${xs.filter(u=>u.activo&&!u.falta).length})</span>${sel}</h3><div class="panel" style="padding:8px 14px"><table>${cab}${cuerpo||'<tr><td colspan="5" class="sub">Nadie</td></tr>'}</table></div>`}).join('')}`;
+     return `<h3 class="catU">${t} <span class="sub">(${xs.filter(u=>u.activo&&!u.falta).length})</span>${sel}</h3><div class="panel" style="padding:8px 14px"><table class="tU">${cab}${cuerpo||'<tr><td colspan="5" class="sub">Nadie</td></tr>'}</table></div>`}).join('')}`;
   modoUsuarios(true);$('#uNuevo').onclick=()=>editarUsuario(null);
   document.querySelectorAll('[data-ord]').forEach(b=>b.onclick=()=>{ordenPub=b.dataset.ord;try{localStorage.setItem('ordenPubU',ordenPub)}catch(e){}vUsuarios()});
   if($('#uFal'))$('#uFal').onclick=()=>vFaltan(fl);if($('#uEnv'))$('#uEnv').onclick=vAccesos;if($('#uSin'))$('#uSin').onclick=vSinUsuario;
