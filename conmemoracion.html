@@ -106,6 +106,12 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
 
 
+.tSesC{margin-bottom:10px}.tSesW{overflow-x:auto}.tSes{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.tSes th{text-align:left;padding:7px 8px;background:var(--card2);border-bottom:2px solid var(--linea);font-size:14.5px}
+.tSes td{vertical-align:top;padding:4px 8px 8px;font-weight:600}.tSes tr.lab td{padding:8px 8px 0;font-weight:400;color:var(--sub);font-size:12.5px;border-top:1px solid var(--linea)}
+.tSes td+td,.tSes th+th{border-left:1px solid var(--linea)}.tSes .nom{margin:2px 0 0;padding-left:20px;font-weight:600;columns:1}
+#capa .modal.ancha{max-width:min(1150px,97vw);width:97vw}
+#sesL{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px;align-items:start}#sesL .sesE{margin:6px 0}#sesL .chips{min-height:84px;align-content:flex-start}
 .fechaC{margin:-4px 0 10px;font-size:15px}
 .totC{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.totC>div:not(.sub2){flex:1;min-width:140px;background:var(--card);border:1px solid var(--linea);border-radius:14px;padding:10px 14px;font-weight:700;color:var(--sub)}
 .totC>div span{display:block;font-size:30px;font-weight:800;color:var(--txt);line-height:1.1}.totC .sub2{flex-basis:100%;font-size:13.5px;color:var(--sub)}
@@ -360,6 +366,17 @@ const sesDe=a=>(a.sesiones&&a.sesiones.length)?a.sesiones:[{hora:a.hora,lugar:a.
 const suma=(ses,k)=>{const v=ses.map(x=>x[k]).filter(x=>x!==null&&x!==undefined&&x!=='');return v.length?v.reduce((m,x)=>m+(+x||0),0):null};
 const totales=a=>{const ses=sesDe(a);return {asis:suma(ses,'asistencia'),part:suma(ses,'participantes')}};
 const fila=(lab,v)=>v?`<div class="l">${lab}</div><div class="v">${esc(v)}</div>`:'';
+// varias reuniones el mismo año: una columna por reunión, todo alineado renglón por renglón
+function tablaSes(ses){
+  const col=ses.length,cab=ses.map((x,k)=>`<th>${k+1}ª reunión${x.hora?' · '+esc(x.hora)+' hs':''}</th>`).join('');
+  const fil=(lab,f)=>`<tr class="lab"><td colspan="${col}">${lab}</td></tr><tr>${ses.map(x=>`<td>${f(x)}</td>`).join('')}</tr>`;
+  const v=t=>t!==null&&t!==undefined&&t!==''?esc(String(t)):'<span class="sub">—</span>';
+  return `<div class="card bl ancho tSesC"><h3>🍷 Reuniones de la Conmemoración</h3><div class="tSesW"><table class="tSes" style="--n:${col}"><thead><tr>${cab}</tr></thead><tbody>
+    ${fil('Lugar',x=>v(x.lugar))}${fil('Presidente',x=>v(x.presidente))}${fil('Orador',x=>v(x.orador))}${fil('Oración del pan',x=>v(x.oracion_pan))}${fil('Oración del vino',x=>v(x.oracion_vino))}
+    ${fil('Asistencia',x=>v(x.asistencia))}${fil('Participantes',x=>v(x.participantes))}
+    ${fil('🍞 Servidores de los emblemas',x=>`<span class="sub">(${(x.servidores||[]).length})</span>`+lista(x.servidores,true))}${fil('🔊 Sonido',x=>lista(x.sonido))}${fil('🚪 Acomodadores',x=>`<span class="sub">(${(x.acomodadores||[]).length})</span>`+lista(x.acomodadores))}
+    </tbody></table></div></div>`;
+}
 const lista=(ns,num)=>ns&&ns.length?`<${num?'ol':'ul'} class="nom">${ns.map(n=>`<li>${esc(n)}</li>`).join('')}</${num?'ol':'ul'}>`:'<div class="sub">Sin cargar</div>';
 function pintar(){
   let html=`<div class="barra"><div class="anios">${A.map(a=>`<button class="btn s ${!vistaComp&&a.anio===sel?'p':''}" data-a="${a.anio}">${a.anio}</button>`).join('')}
@@ -372,14 +389,14 @@ function pintar(){
       html+=`<div class="cab2"><h2>Conmemoración ${a.anio}</h2><button class="btn edita" id="ed">✏️ Editar</button></div>
       ${a.fecha?`<div class="fechaC">📅 ${fLarga(a.fecha)}${ps?` · 🌇 Puesta del sol en Santa Rosa: <b>${ps} hs</b>`:''}</div>`:''}
       <div class="totC"><div><span>${tot.asis??'—'}</span>Asistencia${ses.length>1?' total':''}</div><div><span>${tot.part??'—'}</span>Participantes${ses.length>1?' total':''}</div>
-        ${ses.length>1?ses.map(x=>`<div class="sub2">${esc(x.hora||'')} ${esc(x.lugar||'')}: ${x.asistencia??'—'} asist. · ${x.participantes??'—'} part.</div>`).join(''):''}</div>
-      <div class="grid2">
-        ${ses.map((x,k)=>`<div class="card bl"><h3>🍷 Conmemoración${ses.length>1?` · ${k+1}ª reunión`:''}</h3><div class="kv">
+        ${ses.length>1&&false?ses.map(x=>`<div class="sub2">${esc(x.hora||'')} ${esc(x.lugar||'')}: ${x.asistencia??'—'} asist. · ${x.participantes??'—'} part.</div>`).join(''):''}</div>
+      ${ses.length>1?tablaSes(ses):''}<div class="grid2">
+        ${ses.length>1?'':ses.map((x,k)=>`<div class="card bl"><h3>🍷 Conmemoración${ses.length>1?` · ${k+1}ª reunión`:''}</h3><div class="kv">
           ${fila('Hora',x.hora)}${fila('Lugar',x.lugar)}${fila('Presidente',x.presidente)}${fila('Orador',x.orador)}${fila('Oración del pan',x.oracion_pan)}${fila('Oración del vino',x.oracion_vino)}
           ${!x.hora&&!x.presidente&&!x.orador?'<div class="sub">Sin datos</div>':''}</div></div>`).join('')}
         <div class="card bl"><h3>🎤 Discurso especial</h3><div class="kv">${fila('Fecha',a.de_fecha?fLarga(a.de_fecha):'')}${fila('Presidente',a.de_presidente)}${fila('Orador',a.de_orador)}
           ${!a.de_fecha&&!a.de_presidente&&!a.de_orador?'<div class="sub">Sin datos</div>':''}</div></div>
-        ${ses.map((x,k)=>`<div class="card bl"><h3>🍞 Servidores de los emblemas${ses.length>1?` · ${esc(x.hora||(k+1)+'ª')}`:''} <span class="sub">(${(x.servidores||[]).length})</span></h3>${lista(x.servidores,true)}</div>
+        ${ses.length>1?'':ses.map((x,k)=>`<div class="card bl"><h3>🍞 Servidores de los emblemas${ses.length>1?` · ${esc(x.hora||(k+1)+'ª')}`:''} <span class="sub">(${(x.servidores||[]).length})</span></h3>${lista(x.servidores,true)}</div>
         <div class="card bl"><h3>🔊 Sonido${ses.length>1?` · ${esc(x.hora||(k+1)+'ª')}`:''}</h3>${lista(x.sonido)}<h3 style="margin-top:12px">🚪 Acomodadores <span class="sub">(${(x.acomodadores||[]).length})</span></h3>${lista(x.acomodadores)}</div>`).join('')}
         <div class="card bl ancho"><h3>📝 Arreglos y datos importantes</h3>${a.notas?`<ul class="notas">${a.notas.split('\n').filter(x=>x.trim()).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<div class="sub">Sin notas</div>'}</div>
       </div>`}
