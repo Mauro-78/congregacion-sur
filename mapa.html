@@ -138,6 +138,11 @@ body{overflow:hidden}
 .nM span{display:inline-block;transform:translate(-50%,-50%);color:#333;font-weight:700;font-size:11px;background:rgba(255,255,255,.75);border-radius:4px;padding:0 3px}
 .nM.grande span{font-size:15px!important;padding:2px 7px!important}.nM.marc span{background:#ff9800!important;color:#fff!important;border-color:#e65100!important}
 .edMk{background:none;border:0}
+.tCorto{display:none}
+@media(max-width:700px){header{padding:6px 10px!important;gap:8px!important}header img,#nomDer,header h1 small{display:none!important}
+ header h1{font-size:19px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+ .tLargo{display:none}.tCorto{display:inline}
+ .btn-portal{padding:7px 12px!important;font-size:15px!important}}
 #vista.foco .modos,#vista.foco .barraM,#vista.foco .leyenda,#vista.foco .bSalG{display:none}
 .panSal{position:absolute;z-index:1200;top:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:400px;display:none;flex-direction:column;background:var(--card);color:var(--txt);border-radius:16px;box-shadow:0 6px 24px #0005;overflow:hidden}.panSal.on{display:flex}
 @media(max-width:640px){.panSal{left:8px;width:auto}}
@@ -285,7 +290,7 @@ function grupoDe(t){return MAPA.grupos.find(g=>g.id===t.grupo)}
 function esMiGrupo(g){return MAPA.mi_grupo!=null&&g&&(nG(g.nombre)==='grupo'+MAPA.mi_grupo||g.id===String(MAPA.mi_grupo))}
 function pintar(){
   if(!MAPA){$('#vista').innerHTML='<div class="vacio">No se pudo cargar el mapa.</div>';return}
-  const h1=document.querySelector('header h1');if(h1&&h1.firstChild&&h1.firstChild.nodeType===3)h1.firstChild.textContent='Mapa de territorios y salidas';
+  const h1=document.querySelector('header h1');if(h1&&h1.firstChild&&h1.firstChild.nodeType===3){const sp=document.createElement('span');sp.innerHTML='<span class="tLargo">Mapa de territorios y salidas</span><span class="tCorto">🗺️ Mapa y salidas</span>';h1.replaceChild(sp,h1.firstChild)}
   $('#vista').innerHTML=`<div id="mapa"></div>
    <div class="modos" id="modos">
      <button data-m="terr" class="on">🗺️<span>Territorios</span></button>
