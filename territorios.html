@@ -357,6 +357,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
     <button data-t="grupos">Grupos</button>
     <button data-t="s13">S-13</button>
     <button data-t="edif">🏢 Edificios</button>
+    <button data-t="calles">🛣 Calles y Negocios</button>
     <button data-t="ajustes" style="display:none">Ajustes</button>
   </nav>
   <div id="content"></div>
@@ -735,6 +736,7 @@ function guardarVista(){try{const x=JSON.parse(foto);x.config.capas=D.config.cap
 const enMapa=t=>!(D.config.gruposOcultos||[]).includes(t.grupo);
 function dibujarMz(){
   capaM.clearLayers();for(const k in capasM)delete capasM[k];
+  if(window.__modoLug)return;
   const z=map.getZoom();
   const PMz=pendMapa();
   for(const t of (PMz?D.territorios.filter(t=>PMz.has(t.id)):visibles())){
@@ -758,8 +760,8 @@ function dibujarMz(){
 }
 map.on('zoomend',dibujarMz);
 function dibujar(){
-  if(window.__modoEdif){dibujarEdif();return}
-  if(window.__capaE&&map.hasLayer(window.__capaE))map.removeLayer(window.__capaE);
+  if(window.__modoLug){window.__modoLug.dibujar();return}
+  for(const m of LUGARES)if(map.hasLayer(m.capa))map.removeLayer(m.capa);
   capaT.clearLayers();capaG.clearLayers();capaP.clearLayers();
   const PM=pendMapa();
   for(const t of (PM?D.territorios.filter(t=>PM.has(t.id)):visibles())){
@@ -813,8 +815,8 @@ function render(){
   {const bA=document.querySelector('#tabs [data-t="ajustes"]');if(bA)bA.style.display=esSuperT()?'':'none';if(tab==='ajustes'&&!esSuperT())tab='terr';}
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#s13view').classList.toggle('on',tab==='s13'&&!esMovil());
-  {const ed=tab==='edif';if(ed!==!!window.__modoEdif){window.__modoEdif=ed;document.body.classList.toggle('modoEdif',ed);dibujar();if(ed){const pts=D.edificios.filter(e=>e.lat!=null).map(e=>[e.lat,e.lng]);if(pts.length)try{map.fitBounds(pts,{padding:[30,30],maxZoom:17})}catch(e){}}else encuadrar()}}
-  ({terr:vTerr,salida:vSalida,grupos:vGrupos,s13:vS13,edif:vEdif,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
+  {const ml=MODO_LUG[tab]||null;if(ml!==(window.__modoLug||null)){const antes=window.__modoLug;window.__modoLug=ml;document.body.classList.toggle('modoEdif',!!ml);dibujar();if(ml)ml.encuadrar();else if(antes)encuadrar()}}
+  ({terr:vTerr,salida:vSalida,grupos:vGrupos,s13:vS13,edif:EDIF.vista_,calles:CALL.vista_,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
 }
 function vistaSel(){
   $('#vista').innerHTML='<option value="todos">Ver: todos los grupos</option>'+D.grupos.map(g=>`<option value="${esc(g.id)}">Ver: ${esc(g.nombre)}</option>`).join('');
@@ -829,137 +831,156 @@ document.addEventListener('click',()=>$('#capasPanel').classList.remove('on'));
 $('#deshacer').onclick=()=>{if(!pila.length)return;foto=pila.pop();D=JSON.parse(foto);try{localStorage.setItem(KEY,foto)}catch(e){}NUBE.programar(foto);$('#deshacer').disabled=!pila.length;mzEdit=null;cancelarDibujo();ocultarAviso();vistaSel();dibujar();if(sel&&D.territorios.some(t=>t.id===sel))abrirTerritorio(sel);else{sel=null;render()}toast('Cambio deshecho')};
 
 
-/* ---------- Edificios (apartado propio: mapa con el límite de la congregación y un ícono por edificio) ---------- */
-D.edificios=D.edificios||[];
+
+/* ---------- Edificios y Calles y negocios: apartados propios, solo sus íconos/líneas en el mapa ---------- */
 const MES_E=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const mesTxtE=m=>{if(!m)return '';const [y,mo]=String(m).split('-');return mo?MES_E[+mo-1]+' '+y:y};
 const mesesDesde=m=>{if(!m)return 999;const [y,mo]=m.split('-').map(Number),d=new Date();return (d.getFullYear()-y)*12+(d.getMonth()+1-mo)};
-let edSel=null,edVista='lista',edFiltro='',edBus='',edHno=null;
-function edRegs(e){return (e.regs||[]).slice().sort((a,b)=>(a.ini||'0')<(b.ini||'0')?-1:(a.ini||'0')>(b.ini||'0')?1:(!a.fin)-(!b.fin))}
-function edEstado(e){
-  const r=edRegs(e),u=r[r.length-1];
-  if(!u)return {k:'nunca',t:'Sin predicar',c:'#9aa3a0'};
-  const q=u.resp?lindo(u.resp):'';
-  if(!u.fin)return {k:'curso',t:'En curso'+(q?' · '+q:'')+(u.ini?' · desde '+mesTxtE(u.ini):''),c:HEX.curso,u};
-  const m=mesesDesde(u.fin);
-  return {k:m<=12?'hecho':'viejo',t:'Terminado en '+mesTxtE(u.fin)+(q?' · '+q:''),c:m<=12?HEX.verde:HEX.amarillo,u};
-}
-const ED_NOM={curso:'En curso',hecho:'Hechos (último año)',viejo:'Hace más de un año',nunca:'Sin predicar',sinub:'Sin ubicar en el mapa'};
-function limiteCong(){
-  if(window.__limCong!==undefined)return window.__limCong;
-  try{const ps=D.territorios.filter(t=>t.poly&&t.poly.length>2).map(t=>turf.buffer(turfPoly(t.poly),0.004,{units:'kilometers'}));
-    let u=turf.union(turf.featureCollection(ps));window.__limCong=u}catch(e){
-    try{window.__limCong=turf.convex(turf.featureCollection(D.territorios.flatMap(t=>t.poly.map(([a,b])=>turf.point([b,a])))))}catch(x){window.__limCong=null}}
-  return window.__limCong;
-}
+const LUG_NOM={curso:'En curso',hecho:'Hechos (último año)',viejo:'Hace más de un año',nunca:'Sin predicar'};
 const edIcono=(c,on)=>`<svg width="30" height="32" viewBox="0 0 30 32"><path d="M15 31 L9 24 H21 Z" fill="${c}"/><rect x="5" y="2" width="20" height="23" rx="3" fill="${c}" stroke="${on?'#000':'#fff'}" stroke-width="${on?3:2}"/><g fill="#fff"><rect x="9" y="6" width="4" height="4"/><rect x="17" y="6" width="4" height="4"/><rect x="9" y="12" width="4" height="4"/><rect x="17" y="12" width="4" height="4"/><rect x="13" y="18" width="4" height="7"/></g></svg>`;
-function dibujarEdif(){
-  capaT.clearLayers();capaG.clearLayers();capaP.clearLayers();try{capaM.clearLayers()}catch(e){}
-  const capaE=window.__capaE||(window.__capaE=L.layerGroup());capaE.clearLayers();if(!map.hasLayer(capaE))capaE.addTo(map);
-  for(const e of D.edificios){if(e.lat==null)continue;const s=edEstado(e);
-    L.marker([e.lat,e.lng],{icon:L.divIcon({className:'edMk',html:edIcono(s.c,edSel===e.id),iconSize:[30,32],iconAnchor:[15,31]}),zIndexOffset:edSel===e.id?1000:0})
-     .bindTooltip('<b>'+esc(e.dir)+'</b><br>'+esc(s.t),{direction:'top',offset:[0,-28]}).on('click',()=>{edSel=e.id;tab='edif';render();dibujarEdif()}).addTo(capaE)}
-  $('#leyenda').innerHTML='<span class="lt">Leyenda ▾</span><div class="lc"><b>Edificios</b><br>'+[['curso',HEX.curso],['hecho',HEX.verde],['viejo',HEX.amarillo],['nunca','#9aa3a0']].map(([k,c])=>`<span class="dot" style="background:${c}"></span> ${ED_NOM[k]}`).join('<br>')+'</div>';
-}
-function hnosEdif(){
-  const m={};
-  for(const e of D.edificios)for(const r of e.regs||[]){if(!r.resp)continue;const k=claveNom(r.resp);const h=m[k]||(m[k]={n:lindo(r.resp),eds:new Map(),ult:'',curso:0});
-    h.eds.set(e.id,e);const f=r.fin||r.ini||'';if(f>h.ult)h.ult=f;if(!r.fin&&edEstado(e).u===r)h.curso++}
-  return Object.values(m).sort((a,b)=>(b.ult>a.ult?1:b.ult<a.ult?-1:0)||a.n.localeCompare(b.n,'es'));
-}
-function nombresSug(){const s=new Set();D.edificios.forEach(e=>(e.regs||[]).forEach(r=>r.resp&&s.add(lindo(r.resp))));(D.publicadores||[]).forEach(p=>p.desc&&p.desc.split(/,| y /).forEach(x=>{}));D.registros.slice(-400).forEach(r=>r.resp&&!/CONGREG/i.test(r.resp)&&s.add(lindo(r.resp)));return [...s].sort((a,b)=>a.localeCompare(b,'es'))}
-function vEdif(){
-  if(edSel&&D.edificios.some(e=>e.id===edSel))return edDetalle(D.edificios.find(e=>e.id===edSel));edSel=null;
-  const P=CTX.puede,es=D.edificios.map(e=>({e,s:edEstado(e)}));
-  const cnt=k=>k==='sinub'?es.filter(x=>x.e.lat==null).length:es.filter(x=>x.s.k===k).length;
-  const q=sinAc(edBus.toLowerCase());
-  let l=es.filter(x=>(!edFiltro||(edFiltro==='sinub'?x.e.lat==null:x.s.k===edFiltro))&&(!q||sinAc((x.e.dir+' '+(x.e.regs||[]).map(r=>r.resp).join(' ')).toLowerCase()).includes(q)));
-  const ord={curso:0,nunca:1,viejo:2,hecho:3};l.sort((a,b)=>ord[a.s.k]-ord[b.s.k]||((a.s.u&&a.s.u.fin)||'').localeCompare((b.s.u&&b.s.u.fin)||'')||a.e.dir.localeCompare(b.e.dir,'es'));
-  let h=`<div class="edTop"><b>🏢 Predicación en edificios</b><span class="sub"> · ${D.edificios.length} edificios</span></div>
-   <div class="stats edSt">${['curso','hecho','viejo','nunca'].map(k=>`<div data-ef="${k}" style="background:${k==='curso'?HEX.curso:k==='hecho'?HEX.verde:k==='viejo'?HEX.amarillo:'#9aa3a0'};outline:${edFiltro===k?'3px solid #000':'0'}">${cnt(k)}<small>${ED_NOM[k]}</small></div>`).join('')}</div>
-   ${cnt('sinub')?`<button class="btn s ${edFiltro==='sinub'?'p':''}" data-ef="sinub" style="width:100%;margin-bottom:8px">📍 ${cnt('sinub')} sin ubicar en el mapa${P?': tocá uno para ubicarlo':''}</button>`:''}
-   <div class="row" style="margin:0 0 8px;gap:6px"><button class="btn s ${edVista==='lista'?'p':''}" data-ev="lista">🏢 Edificios</button><button class="btn s ${edVista==='hnos'?'p':''}" data-ev="hnos">👥 Hermanos que participan</button></div>`;
-  if(edVista==='hnos'){
-    const hs=hnosEdif();
-    h+=`<p class="sub" style="margin:0 0 6px">Ordenados por la última vez que predicaron un edificio. Tocá un nombre para ver cuáles.</p>`+(hs.map(x=>`<div class="edH" data-eh="${esc(x.n)}"><div><b>${esc(x.n)}</b><div class="sub">${x.eds.size} edificio${x.eds.size===1?'':'s'}${x.curso?` · <span style="color:${HEX.curso};font-weight:700">${x.curso} en curso</span>`:''}</div></div><span class="sub">${x.ult?mesTxtE(x.ult):'sin fecha'}</span></div>
-      ${edHno===x.n?`<div class="edHl">${[...x.eds.values()].map(e=>{const rs=(e.regs||[]).filter(r=>claveNom(r.resp)===claveNom(x.n));return `<div class="edI" data-ed="${e.id}"><b>${esc(e.dir)}</b><div class="sub">${rs.map(r=>(r.ini?mesTxtE(r.ini):'¿?')+' → '+(r.fin?mesTxtE(r.fin):'en curso')).join(' · ')}</div></div>`}).join('')}</div>`:''}`).join('')||'<p class="sub">Todavía no hay hermanos registrados.</p>');
-  }else{
-    h+=`<input id="edQ" placeholder="Buscar dirección o hermano…" value="${esc(edBus)}" style="margin-bottom:8px">
-     ${P?'<button class="btn p s" id="edN" style="width:100%;margin-bottom:8px">+ Agregar edificio</button>':''}
-     ${l.map(({e,s})=>`<div class="edI" data-ed="${e.id}" style="border-left:5px solid ${s.c}"><b>${esc(e.dir)}</b>${e.lat==null?' <span class="sub">📍 sin ubicar</span>':''}<div class="sub">${esc(s.t)}</div></div>`).join('')||'<p class="sub">No hay edificios con ese filtro.</p>'}
-     <button class="btn s" id="edS13" style="margin-top:10px">🖨 Imprimir registro de edificios</button>`;
+function mkLugares(K){
+  const M={K,sel:null,vista:'lista',filtro:'',bus:'',hno:null,capa:L.layerGroup()};
+  const lista=()=>D[K.key]||(D[K.key]=[]);
+  const lineal=K.tipo==='linea';
+  const ubicado=e=>lineal?!!(e.linea&&e.linea.length>1):e.lat!=null;
+  const centro=e=>lineal?L.latLngBounds(e.linea).getCenter():[e.lat,e.lng];
+  const regs=e=>(e.regs||[]).slice().sort((a,b)=>(a.ini||'0')<(b.ini||'0')?-1:(a.ini||'0')>(b.ini||'0')?1:(!a.fin)-(!b.fin));
+  function estado(e){
+    const r=regs(e),u=r[r.length-1];
+    if(!u)return {k:'nunca',t:'Sin predicar',c:'#9aa3a0'};
+    const q=u.resp?lindo(u.resp):'';
+    if(!u.fin)return {k:'curso',t:'En curso'+(q?' · '+q:'')+(u.ini?' · desde '+mesTxtE(u.ini):''),c:HEX.curso,u};
+    const m=mesesDesde(u.fin);
+    return {k:m<=12?'hecho':'viejo',t:'Terminado en '+mesTxtE(u.fin)+(q?' · '+q:''),c:m<=12?HEX.verde:HEX.amarillo,u};
   }
-  $('#content').innerHTML=h;
-  document.querySelectorAll('[data-ef]').forEach(b=>b.onclick=()=>{edFiltro=edFiltro===b.dataset.ef?'':b.dataset.ef;vEdif()});
-  document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{edVista=b.dataset.ev;vEdif()});
-  document.querySelectorAll('[data-eh]').forEach(b=>b.onclick=()=>{edHno=edHno===b.dataset.eh?null:b.dataset.eh;vEdif()});
-  document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{edSel=b.dataset.ed;const e=D.edificios.find(x=>x.id===edSel);dibujarEdif();if(e&&e.lat!=null)map.setView([e.lat,e.lng],Math.max(map.getZoom(),17));vEdif()});
-  if($('#edQ')){$('#edQ').oninput=ev=>{edBus=ev.target.value;const p=ev.target.selectionStart;vEdif();const i=$('#edQ');i.focus();i.setSelectionRange(p,p)}}
-  if($('#edN'))$('#edN').onclick=()=>edEditar(null);
-  if($('#edS13'))$('#edS13').onclick=edImprimir;
+  M.encuadrar=()=>{const pts=lista().filter(ubicado).flatMap(e=>lineal?e.linea:[[e.lat,e.lng]]);if(pts.length)try{map.fitBounds(pts,{padding:[30,30],maxZoom:17})}catch(x){}};
+  M.dibujar=()=>{
+    capaT.clearLayers();capaG.clearLayers();capaP.clearLayers();capaM.clearLayers();
+    for(const m of LUGARES)if(m!==M&&map.hasLayer(m.capa))map.removeLayer(m.capa);
+    const capa=M.capa;capa.clearLayers();if(!map.hasLayer(capa))capa.addTo(map);
+    for(const e of lista()){if(!ubicado(e))continue;const s=estado(e),on=M.sel===e.id;
+      const tip='<b>'+esc(e.dir)+'</b><br>'+esc(s.t),abrir=()=>{M.sel=e.id;M.dibujar();M.vista='lista';render()};
+      if(lineal){L.polyline(e.linea,{color:on?'#000':'#fff',weight:on?13:11,opacity:.9,interactive:false}).addTo(capa);
+        L.polyline(e.linea,{color:s.k==='nunca'?'#5f6b66':s.c,weight:on?8:7,opacity:1}).bindTooltip(tip,{sticky:true}).on('click',abrir).addTo(capa)}
+      else L.marker([e.lat,e.lng],{icon:L.divIcon({className:'edMk',html:edIcono(s.c,on),iconSize:[30,32],iconAnchor:[15,31]}),zIndexOffset:on?1000:0}).bindTooltip(tip,{direction:'top',offset:[0,-28]}).on('click',abrir).addTo(capa)}
+    $('#leyenda').innerHTML='<span class="lt">Leyenda ▾</span><div class="lc"><b>'+K.Unos+'</b><br>'+[['curso',HEX.curso],['hecho',HEX.verde],['viejo',HEX.amarillo],['nunca','#9aa3a0']].map(([k,c])=>`<span class="dot" style="background:${c}"></span> ${LUG_NOM[k]}`).join('<br>')+'</div>';
+  };
+  function hnos(){
+    const m={};
+    for(const e of lista())for(const r of e.regs||[]){if(!r.resp)continue;const k=claveNom(r.resp);const h=m[k]||(m[k]={n:lindo(r.resp),eds:new Map(),ult:'',curso:0});
+      h.eds.set(e.id,e);const f=r.fin||r.ini||'';if(f>h.ult)h.ult=f;if(!r.fin&&estado(e).u===r)h.curso++}
+    return Object.values(m).sort((a,b)=>(b.ult>a.ult?1:b.ult<a.ult?-1:0)||a.n.localeCompare(b.n,'es'));
+  }
+  function sugeridos(){const s=new Set();for(const m of LUGARES)(D[m.K.key]||[]).forEach(e=>(e.regs||[]).forEach(r=>r.resp&&s.add(lindo(r.resp))));D.registros.slice(-400).forEach(r=>r.resp&&!/CONGREG/i.test(r.resp)&&s.add(lindo(r.resp)));return [...s].sort((a,b)=>a.localeCompare(b,'es'))}
+  const irA=e=>{if(!ubicado(e))return;if(lineal)map.fitBounds(e.linea,{padding:[40,40],maxZoom:18});else map.setView([e.lat,e.lng],Math.max(map.getZoom(),17))};
+  M.vista_=function(){
+    if(M.sel&&lista().some(e=>e.id===M.sel))return detalle(lista().find(e=>e.id===M.sel));M.sel=null;
+    const P=CTX.puede,es=lista().map(e=>({e,s:estado(e)}));
+    const sinub=es.filter(x=>!ubicado(x.e)).length,cnt=k=>es.filter(x=>x.s.k===k).length;
+    const q=sinAc(M.bus.toLowerCase());
+    let l=es.filter(x=>(!M.filtro||(M.filtro==='sinub'?!ubicado(x.e):x.s.k===M.filtro))&&(!q||sinAc((x.e.dir+' '+(x.e.regs||[]).map(r=>r.resp).join(' ')).toLowerCase()).includes(q)));
+    const ord={curso:0,nunca:1,viejo:2,hecho:3};l.sort((a,b)=>ord[a.s.k]-ord[b.s.k]||((a.s.u&&a.s.u.fin)||'').localeCompare((b.s.u&&b.s.u.fin)||'')||a.e.dir.localeCompare(b.e.dir,'es'));
+    let h=`<div class="edTop"><b>${K.titulo}</b><span class="sub"> · ${lista().length} ${lista().length===1?K.uno:K.unos}</span></div>
+     <div class="stats edSt">${['curso','hecho','viejo','nunca'].map(k=>`<div data-ef="${k}" style="background:${k==='curso'?HEX.curso:k==='hecho'?HEX.verde:k==='viejo'?HEX.amarillo:'#9aa3a0'};outline:${M.filtro===k?'3px solid #000':'0'}">${cnt(k)}<small>${LUG_NOM[k]}</small></div>`).join('')}</div>
+     ${sinub?`<button class="btn s ${M.filtro==='sinub'?'p':''}" data-ef="sinub" style="width:100%;margin-bottom:8px">📍 ${sinub} ${lineal?'sin trazar':'sin ubicar'} en el mapa${P?': tocá '+(sinub===1?'el':'uno')+' para '+(lineal?'trazarlo':'ubicarlo'):''}</button>`:''}
+     <div class="row" style="margin:0 0 8px;gap:6px"><button class="btn s ${M.vista==='lista'?'p':''}" data-ev="lista">${K.ico} ${K.Unos}</button><button class="btn s ${M.vista==='hnos'?'p':''}" data-ev="hnos">👥 Hermanos que participan</button></div>`;
+    if(M.vista==='hnos'){
+      const hs=hnos();
+      h+=`<p class="sub" style="margin:0 0 6px">Ordenados por la última vez que predicaron ${K.key==='edificios'?'un edificio':'una calle'}. Tocá un nombre para ver cuáles.</p>`+(hs.map(x=>`<div class="edH" data-eh="${esc(x.n)}"><div><b>${esc(x.n)}</b><div class="sub">${x.eds.size} ${x.eds.size===1?K.uno:K.unos.toLowerCase()}${x.curso?` · <span style="color:${HEX.curso};font-weight:700">${x.curso} en curso</span>`:''}</div></div><span class="sub">${x.ult?mesTxtE(x.ult):'sin fecha'}</span></div>
+        ${M.hno===x.n?`<div class="edHl">${[...x.eds.values()].map(e=>{const rs=(e.regs||[]).filter(r=>claveNom(r.resp)===claveNom(x.n));return `<div class="edI" data-ed="${e.id}"><b>${esc(e.dir)}</b><div class="sub">${rs.map(r=>(r.ini?mesTxtE(r.ini):'¿?')+' → '+(r.fin?mesTxtE(r.fin):'en curso')).join(' · ')}</div></div>`}).join('')}</div>`:''}`).join('')||'<p class="sub">Todavía no hay hermanos registrados.</p>');
+    }else{
+      h+=`<input id="edQ" placeholder="Buscar ${lineal?'calle':'dirección'} o hermano…" value="${esc(M.bus)}" style="margin-bottom:8px">
+       ${P?`<button class="btn p s" id="edN" style="width:100%;margin-bottom:8px">+ Agregar ${K.uno}</button>`:''}
+       ${l.map(({e,s})=>`<div class="edI" data-ed="${e.id}" style="border-left:5px solid ${s.c}"><b>${esc(e.dir)}</b>${ubicado(e)?'':' <span class="sub">📍 '+(lineal?'sin trazar':'sin ubicar')+'</span>'}<div class="sub">${esc(s.t)}</div></div>`).join('')||`<p class="sub">${lista().length?'No hay '+K.unos.toLowerCase()+' con ese filtro.':'Todavía no hay '+K.unos+(K.fem?' cargadas.':' cargados.')}</p>`}
+       ${lista().length?'<button class="btn s" id="edS13" style="margin-top:10px">🖨 Imprimir registro</button>':''}`;
+    }
+    $('#content').innerHTML=h;
+    document.querySelectorAll('[data-ef]').forEach(b=>b.onclick=()=>{M.filtro=M.filtro===b.dataset.ef?'':b.dataset.ef;M.vista_()});
+    document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{M.vista=b.dataset.ev;M.vista_()});
+    document.querySelectorAll('[data-eh]').forEach(b=>b.onclick=()=>{M.hno=M.hno===b.dataset.eh?null:b.dataset.eh;M.vista_()});
+    document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{M.sel=b.dataset.ed;const e=lista().find(x=>x.id===M.sel);M.dibujar();if(e)irA(e);M.vista_()});
+    if($('#edQ')){$('#edQ').oninput=ev=>{M.bus=ev.target.value;const p=ev.target.selectionStart;M.vista_();const i=$('#edQ');i.focus();i.setSelectionRange(p,p)}}
+    if($('#edN'))$('#edN').onclick=()=>editar(null);
+    if($('#edS13'))$('#edS13').onclick=imprimir;
+  };
+  function detalle(e){
+    const P=CTX.puede,s=estado(e),rs=regs(e).reverse(),ub=ubicado(e);
+    $('#content').innerHTML=`<button class="btn s" id="edV">← ${K.Unos}</button>
+     <h3 style="margin:10px 0 2px">${K.ico} ${esc(e.dir)}</h3><div class="sub" style="color:${s.c};font-weight:700">${esc(s.t)}</div>
+     <div class="row" style="margin:8px 0;gap:6px;flex-wrap:wrap">${ub?'<button class="btn s" id="edVer">📍 Ver en el mapa</button>':`<span class="sub">📍 Todavía no está ${lineal?'trazada':'ubicado'} en el mapa.</span>`}${P?`<button class="btn s" id="edUb">${lineal?(ub?'Trazar de nuevo':'Trazar en el mapa'):(ub?'Mover en el mapa':'Ubicar en el mapa')}</button><button class="btn s" id="edEd">✏️ ${lineal?'Nombre':'Dirección'}</button>`:''}</div>
+     <h4 style="margin:12px 0 4px">Registro</h4>
+     ${rs.length?`<table class="edT"><tr><th>Hermano</th><th>Inicio</th><th>Conclusión</th>${P?'<th></th>':''}</tr>${rs.map(r=>`<tr><td>${esc(lindo(r.resp)||'—')}${r.nota?`<div class="sub">${esc(r.nota)}</div>`:''}</td><td>${r.ini?mesTxtE(r.ini):'—'}</td><td>${r.fin?mesTxtE(r.fin):'<b style="color:'+HEX.curso+'">en curso</b>'}</td>${P?`<td><button class="btn s" data-er="${r.id}">✏️</button></td>`:''}</tr>`).join('')}</table>`:'<p class="sub">Todavía no se predicó.</p>'}
+     ${P?'<button class="btn p s" id="edA" style="margin-top:8px">+ Asignar a un hermano</button>':''}
+     <h4 style="margin:16px 0 4px">Detalles y comentarios</h4><div class="sub" style="margin-bottom:4px">No salen en el S-13. ${K.coment}</div>
+     ${P?`<textarea id="edC" rows="6" style="width:100%">${esc(e.notas||'')}</textarea><div class="sub" id="edCs"></div>`:`<div class="edCom">${esc(e.notas||'Sin comentarios')}</div>`}
+     ${P?`<button class="btn d s" id="edB" style="margin-top:16px">Borrar ${K.uno}</button>`:''}`;
+    $('#edV').onclick=()=>{M.sel=null;M.dibujar();M.vista_()};
+    if($('#edVer'))$('#edVer').onclick=()=>{irA(e);if(esMovil())window.scrollTo({top:0,behavior:'smooth'})};
+    if(!P)return;
+    $('#edUb').onclick=()=>lineal?trazar(e):ubicar(e);$('#edEd').onclick=()=>editar(e);$('#edA').onclick=()=>registro(e,null);
+    document.querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>registro(e,(e.regs||[]).find(r=>r.id===b.dataset.er)));
+    $('#edC').onchange=()=>{e.notas=$('#edC').value.trim();save();$('#edCs').textContent='✓ Guardado'};
+    $('#edB').onclick=()=>modal(`<h2>¿Borrar ${esc(e.dir)}?</h2><p>Se borra con todo su registro y comentarios.</p>`,()=>{D[K.key]=lista().filter(x=>x!==e);M.sel=null;save();M.dibujar();M.vista_();toast('Borrado')},'Borrar');
+  }
+  function editar(e){
+    const nuevo=!e;
+    modal(`<h2>${nuevo?'Agregar '+K.uno:K.lbl}</h2><label>${K.lbl}</label><input id="eD" value="${esc(e?e.dir:'')}" placeholder="${K.ej}">
+      <p class="sub">${nuevo?(lineal?'Después de guardar te pido que la traces en el mapa.':'Después de guardar te pido que lo ubiques en el mapa (buscando la dirección o tocando el lugar).'):''}</p>`,()=>{
+      const d=$('#eD').value.trim().replace(/\s+/g,' ');if(!d){toast('Falta el nombre');return false}
+      if(nuevo){const n=lineal?{id:uid(),dir:d,linea:[],notas:'',regs:[]}:{id:uid(),dir:d,lat:null,lng:null,notas:'',regs:[]};lista().push(n);M.sel=n.id;save();M.vista_();setTimeout(()=>lineal?trazar(n):ubicar(n),50)}
+      else{e.dir=d;save();M.dibujar();M.vista_()}
+    },'Guardar');
+  }
+  function trazar(e){
+    if(esMovil())window.scrollTo({top:0,behavior:'smooth'});
+    cancelarDibujo();
+    aviso('Tocá en el mapa el comienzo de '+e.dir+', después cada esquina donde dobla, y tocá el último punto otra vez para terminar.',null,()=>{cancelarDibujo()},false);
+    dibujoHandler=ev=>{map.off('pm:create',dibujoHandler);dibujoHandler=null;ocultarAviso();const ll=ev.layer.getLatLngs();map.removeLayer(ev.layer);
+      if(ll.length<2){toast('Hacen falta al menos dos puntos');return}
+      e.linea=ll.map(p=>[+p.lat.toFixed(6),+p.lng.toFixed(6)]);save();M.dibujar();M.vista_();toast('Trazada')};
+    map.on('pm:create',dibujoHandler);map.pm.enableDraw('Line',{snappable:false,finishOn:'snap'});
+  }
+  function ubicar(e){
+    modal(`<h2>Ubicar ${esc(e.dir)}</h2><div class="row" style="margin:0"><input id="uQ" value="${esc(e.dir)}" style="flex:1;width:auto"><button class="btn s" id="uB">Buscar</button></div><div id="uR" class="sub" style="margin-top:6px"></div>
+      <p class="sub">O tocá <b>Aceptar</b> y después tocá en el mapa dónde está.</p>`,()=>{
+      if(window.__uSel){e.lat=window.__uSel.lat;e.lng=window.__uSel.lng;window.__uSel=null;save();M.dibujar();M.vista_();map.setView([e.lat,e.lng],18);toast('Ubicado');return}
+      colocando=true;const fin=()=>{colocando=false;map.off('click',pon)};
+      aviso('Tocá en el mapa dónde está '+e.dir,null,fin,false);
+      const pon=ev=>{fin();ocultarAviso();e.lat=+ev.latlng.lat.toFixed(6);e.lng=+ev.latlng.lng.toFixed(6);save();M.dibujar();M.vista_();toast('Ubicado')};
+      map.on('click',pon);if(esMovil())window.scrollTo({top:0,behavior:'smooth'});
+    });
+    window.__uSel=null;
+    $('#uB').onclick=async()=>{$('#uR').textContent='Buscando…';try{const r=await buscarDir($('#uQ').value+', Santa Rosa, La Pampa');
+      if(!r.length){$('#uR').textContent='No lo encontré: tocá Aceptar y marcalo en el mapa.';return}
+      $('#uR').innerHTML=r.slice(0,4).map((x,i)=>`<label style="display:flex;gap:6px;align-items:flex-start;color:var(--ink);margin:4px 0"><input type="radio" name="uS" value="${i}" ${i?'':'checked'}> ${esc(x.t.split(',').slice(0,3).join(','))}</label>`).join('')+'<div>Elegí uno y tocá Aceptar.</div>';
+      window.__uSel=r[0];$('#uR').querySelectorAll('input').forEach(i=>i.onchange=()=>{window.__uSel=r[+i.value]})}catch(x){$('#uR').textContent='No se pudo buscar: tocá Aceptar y marcalo en el mapa.'}};
+  }
+  function registro(e,r){
+    const nuevo=!r,d=r||{id:uid(),resp:'',ini:hoy().slice(0,7),fin:'',nota:''};
+    modal(`<h2>${nuevo?'Asignar':'Editar registro'} · ${esc(e.dir)}</h2>
+      <label>Hermano o hermana</label><input id="rH" list="rHl" value="${esc(lindo(d.resp))}" autocomplete="off"><datalist id="rHl">${sugeridos().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+      <div class="row" style="margin:0;gap:10px;align-items:flex-start"><div style="flex:1"><label>Inicio (mes y año)</label><input type="month" id="rI" value="${esc(d.ini||'')}"></div><div style="flex:1"><label>Conclusión</label><input type="month" id="rF" value="${esc(d.fin||'')}"><div class="sub">Vacío = todavía en curso</div></div></div>
+      <label>Nota corta (opcional)</label><input id="rN" value="${esc(d.nota||'')}">
+      ${nuevo?'':'<button class="btn d s" id="rDel" style="margin-top:10px">Borrar este registro</button>'}`,()=>{
+      const h=$('#rH').value.trim();if(!h){toast('Falta el nombre');return false}
+      const i=$('#rI').value,f=$('#rF').value;if(i&&f&&f<i){toast('La conclusión no puede ser antes del inicio');return false}
+      Object.assign(d,{resp:lindo(h),ini:i,fin:f,nota:$('#rN').value.trim()});if(nuevo)(e.regs=e.regs||[]).push(d);save();M.dibujar();M.vista_();
+    },'Guardar');
+    if($('#rDel'))$('#rDel').onclick=()=>{e.regs=(e.regs||[]).filter(x=>x!==d);save();$('#modal').style.display='none';M.dibujar();M.vista_();toast('Registro borrado')};
+  }
+  function imprimir(){
+    const filas=lista().slice().sort((a,b)=>a.dir.localeCompare(b.dir,'es')).map(e=>{const rs=regs(e).slice(-4);
+      return `<tr><td class="d">${esc(e.dir)}</td>${[0,1,2,3].map(i=>{const r=rs[i];return r?`<td><b>${esc(lindo(r.resp))}</b><br>${r.ini?mesTxtE(r.ini):''} – ${r.fin?mesTxtE(r.fin):'en curso'}</td>`:'<td></td>'}).join('')}</tr>`}).join('');
+    const w=window.open('','_blank');if(!w){toast('Permití las ventanas emergentes para imprimir');return}
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${K.impTitulo}</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,sans-serif;font-size:10pt}h1{font-size:15pt;text-align:center;margin:0 0 8px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #444;padding:3px 5px;vertical-align:top}th{background:#eee}td.d{font-weight:700;width:22%}tr{page-break-inside:avoid}<\/style><\/head><body><h1>${K.impTitulo}</h1><table><tr><th>${K.Uno}</th><th colspan="4">Asignado a · inicio – conclusión</th></tr>${filas}</table><script>setTimeout(()=>print(),300)<\/script><\/body><\/html>`);w.document.close();
+  }
+  return M;
 }
-function edDetalle(e){
-  const P=CTX.puede,s=edEstado(e),rs=edRegs(e).reverse();
-  $('#content').innerHTML=`<button class="btn s" id="edV">← Edificios</button>
-   <h3 style="margin:10px 0 2px">🏢 ${esc(e.dir)}</h3><div class="sub" style="color:${s.c};font-weight:700">${esc(s.t)}</div>
-   <div class="row" style="margin:8px 0;gap:6px;flex-wrap:wrap">${e.lat!=null?'<button class="btn s" id="edVer">📍 Ver en el mapa</button>':'<span class="sub">📍 Todavía no está ubicado en el mapa.</span>'}${P?`<button class="btn s" id="edUb">${e.lat!=null?'Mover en el mapa':'Ubicar en el mapa'}</button><button class="btn s" id="edEd">✏️ Dirección</button>`:''}</div>
-   <h4 style="margin:12px 0 4px">Registro</h4>
-   ${rs.length?`<table class="edT"><tr><th>Hermano</th><th>Inicio</th><th>Conclusión</th>${P?'<th></th>':''}</tr>${rs.map(r=>`<tr><td>${esc(lindo(r.resp)||'—')}${r.nota?`<div class="sub">${esc(r.nota)}</div>`:''}</td><td>${r.ini?mesTxtE(r.ini):'—'}</td><td>${r.fin?mesTxtE(r.fin):'<b style="color:'+HEX.curso+'">en curso</b>'}</td>${P?`<td><button class="btn s" data-er="${r.id}">✏️</button></td>`:''}</tr>`).join('')}</table>`:'<p class="sub">Todavía no se predicó.</p>'}
-   ${P?'<button class="btn p s" id="edA" style="margin-top:8px">+ Asignar a un hermano</button>':''}
-   <h4 style="margin:16px 0 4px">Detalles y comentarios</h4><div class="sub" style="margin-bottom:4px">No salen en el S-13. Ej.: cómo es el portero, cuántos departamentos, quién atendió.</div>
-   ${P?`<textarea id="edC" rows="6" style="width:100%">${esc(e.notas||'')}</textarea><div class="sub" id="edCs"></div>`:`<div class="edCom">${esc(e.notas||'Sin comentarios')}</div>`}
-   ${P?'<button class="btn d s" id="edB" style="margin-top:16px">Borrar edificio</button>':''}`;
-  $('#edV').onclick=()=>{edSel=null;dibujarEdif();vEdif()};
-  if($('#edVer'))$('#edVer').onclick=()=>{map.setView([e.lat,e.lng],18);if(esMovil())window.scrollTo({top:0,behavior:'smooth'})};
-  if(!P)return;
-  $('#edUb').onclick=()=>edUbicar(e);$('#edEd').onclick=()=>edEditar(e);$('#edA').onclick=()=>edRegistro(e,null);
-  document.querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>edRegistro(e,(e.regs||[]).find(r=>r.id===b.dataset.er)));
-  $('#edC').onchange=()=>{e.notas=$('#edC').value.trim();save();$('#edCs').textContent='✓ Guardado'};
-  $('#edB').onclick=()=>modal(`<h2>¿Borrar ${esc(e.dir)}?</h2><p>Se borra el edificio con todo su registro y comentarios.</p>`,()=>{D.edificios=D.edificios.filter(x=>x!==e);edSel=null;save();dibujarEdif();vEdif();toast('Edificio borrado')},'Borrar');
-}
-function edEditar(e){
-  const nuevo=!e;
-  modal(`<h2>${nuevo?'Agregar edificio':'Dirección del edificio'}</h2><label>Dirección</label><input id="eD" value="${esc(e?e.dir:'')}" placeholder="Ej. Pedro Luro 971">
-    <p class="sub">${nuevo?'Después de guardar te pido que lo ubiques en el mapa (buscando la dirección o tocando el lugar).':''}</p>`,()=>{
-    const d=$('#eD').value.trim().replace(/\s+/g,' ');if(!d){toast('Falta la dirección');return false}
-    if(nuevo){const n={id:uid(),dir:d,lat:null,lng:null,notas:'',regs:[]};D.edificios.push(n);edSel=n.id;save();vEdif();setTimeout(()=>edUbicar(n),50)}
-    else{e.dir=d;save();dibujarEdif();vEdif()}
-  },'Guardar');
-}
-function edUbicar(e){
-  modal(`<h2>Ubicar ${esc(e.dir)}</h2><div class="row" style="margin:0"><input id="uQ" value="${esc(e.dir)}" style="flex:1;width:auto"><button class="btn s" id="uB">Buscar</button></div><div id="uR" class="sub" style="margin-top:6px"></div>
-    <p class="sub">O tocá <b>Aceptar</b> y después tocá en el mapa dónde está el edificio.</p>`,()=>{
-    if(window.__uSel){e.lat=window.__uSel.lat;e.lng=window.__uSel.lng;window.__uSel=null;save();dibujarEdif();vEdif();map.setView([e.lat,e.lng],18);toast('Ubicado');return}
-    colocando=true;const fin=()=>{colocando=false;map.off('click',pon)};
-    aviso('Tocá en el mapa dónde está '+e.dir,null,fin,false);
-    const pon=ev=>{fin();ocultarAviso();e.lat=+ev.latlng.lat.toFixed(6);e.lng=+ev.latlng.lng.toFixed(6);save();dibujarEdif();vEdif();toast('Ubicado')};
-    map.on('click',pon);if(esMovil())window.scrollTo({top:0,behavior:'smooth'});
-  });
-  window.__uSel=null;
-  $('#uB').onclick=async()=>{$('#uR').textContent='Buscando…';try{const r=await buscarDir($('#uQ').value+', Santa Rosa, La Pampa');
-    if(!r.length){$('#uR').textContent='No lo encontré: tocá Aceptar y marcalo en el mapa.';return}
-    $('#uR').innerHTML=r.slice(0,4).map((x,i)=>`<label style="display:flex;gap:6px;align-items:flex-start;color:var(--ink);margin:4px 0"><input type="radio" name="uS" value="${i}" ${i?'':'checked'}> ${esc(x.t.split(',').slice(0,3).join(','))}</label>`).join('')+'<div>Elegí uno y tocá Aceptar.</div>';
-    window.__uSel=r[0];$('#uR').querySelectorAll('input').forEach(i=>i.onchange=()=>{window.__uSel=r[+i.value]})}catch(x){$('#uR').textContent='No se pudo buscar: tocá Aceptar y marcalo en el mapa.'}};
-}
-function edRegistro(e,r){
-  const nuevo=!r,d=r||{id:uid(),resp:'',ini:hoy().slice(0,7),fin:'',nota:''};
-  modal(`<h2>${nuevo?'Asignar':'Editar registro'} · ${esc(e.dir)}</h2>
-    <label>Hermano o hermana</label><input id="rH" list="rHl" value="${esc(lindo(d.resp))}" autocomplete="off"><datalist id="rHl">${nombresSug().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-    <div class="row" style="margin:0;gap:10px;align-items:flex-start"><div style="flex:1"><label>Inicio (mes y año)</label><input type="month" id="rI" value="${esc(d.ini||'')}"></div><div style="flex:1"><label>Conclusión</label><input type="month" id="rF" value="${esc(d.fin||'')}"><div class="sub">Vacío = todavía en curso</div></div></div>
-    <label>Nota corta (opcional)</label><input id="rN" value="${esc(d.nota||'')}">
-    ${nuevo?'':'<button class="btn d s" id="rDel" style="margin-top:10px">Borrar este registro</button>'}`,()=>{
-    const h=$('#rH').value.trim();if(!h){toast('Falta el nombre');return false}
-    const i=$('#rI').value,f=$('#rF').value;if(i&&f&&f<i){toast('La conclusión no puede ser antes del inicio');return false}
-    Object.assign(d,{resp:lindo(h),ini:i,fin:f,nota:$('#rN').value.trim()});if(nuevo)(e.regs=e.regs||[]).push(d);save();dibujarEdif();vEdif();
-  },'Guardar');
-  if($('#rDel'))$('#rDel').onclick=()=>{e.regs=(e.regs||[]).filter(x=>x!==d);save();$('#modal').style.display='none';dibujarEdif();vEdif();toast('Registro borrado')};
-}
-function edImprimir(){
-  const filas=D.edificios.slice().sort((a,b)=>a.dir.localeCompare(b.dir,'es')).map(e=>{const rs=edRegs(e).slice(-4);
-    return `<tr><td class="d">${esc(e.dir)}</td>${[0,1,2,3].map(i=>{const r=rs[i];return r?`<td><b>${esc(lindo(r.resp))}</b><br>${r.ini?mesTxtE(r.ini):''} – ${r.fin?mesTxtE(r.fin):'en curso'}</td>`:'<td></td>'}).join('')}</tr>`}).join('');
-  const w=window.open('','_blank');if(!w){toast('Permití las ventanas emergentes para imprimir');return}
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Registro de edificios</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,sans-serif;font-size:10pt}h1{font-size:15pt;text-align:center;margin:0 0 8px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #444;padding:3px 5px;vertical-align:top}th{background:#eee}td.d{font-weight:700;width:22%}tr{page-break-inside:avoid}<\/style><\/head><body><h1>Registro de asignación de edificios</h1><table><tr><th>Edificio</th><th colspan="4">Asignado a · inicio – conclusión</th></tr>${filas}</table><script>setTimeout(()=>print(),300)<\/script><\/body><\/html>`);w.document.close();
-}
+const LUGARES=[];
+const EDIF=mkLugares({key:'edificios',ico:'🏢',titulo:'🏢 Predicación en edificios',uno:'edificio',unos:'edificios',Unos:'Edificios',Uno:'Edificio',lbl:'Dirección',ej:'Ej. Pedro Luro 971',tipo:'punto',coment:'Ej.: cómo es el portero, cuántos departamentos, quién atendió.',impTitulo:'Registro de asignación de edificios'});
+const CALL=mkLugares({key:'callesPred',ico:'🛣',titulo:'🛣 Calles y negocios',uno:'calle',unos:'calles',Unos:'Calles',Uno:'Calle',lbl:'Calle y entre qué calles',ej:'Ej. Unanué entre Av. Perón y Av. México',tipo:'linea',fem:true,coment:'Ej.: qué negocios hay, horarios, quién atendió.',impTitulo:'Registro de calles y negocios'});
+LUGARES.push(EDIF,CALL);
+const MODO_LUG={edif:EDIF,calles:CALL};
 
 /* --- lista de territorios --- */
 function vTerr(){
