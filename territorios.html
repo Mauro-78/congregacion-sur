@@ -813,7 +813,7 @@ function render(){
   {const bA=document.querySelector('#tabs [data-t="ajustes"]');if(bA)bA.style.display=esSuperT()?'':'none';if(tab==='ajustes'&&!esSuperT())tab='terr';}
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#s13view').classList.toggle('on',tab==='s13'&&!esMovil());
-  {const ed=tab==='edif';if(ed!==!!window.__modoEdif){window.__modoEdif=ed;document.body.classList.toggle('modoEdif',ed);dibujar();if(ed){const lim=limiteCong();if(lim)try{map.fitBounds(L.geoJSON(lim).getBounds(),{padding:[20,20]})}catch(e){}}else encuadrar()}}
+  {const ed=tab==='edif';if(ed!==!!window.__modoEdif){window.__modoEdif=ed;document.body.classList.toggle('modoEdif',ed);dibujar();if(ed){const pts=D.edificios.filter(e=>e.lat!=null).map(e=>[e.lat,e.lng]);if(pts.length)try{map.fitBounds(pts,{padding:[30,30],maxZoom:17})}catch(e){}}else encuadrar()}}
   ({terr:vTerr,salida:vSalida,grupos:vGrupos,s13:vS13,edif:vEdif,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
 }
 function vistaSel(){
@@ -856,11 +856,10 @@ const edIcono=(c,on)=>`<svg width="30" height="32" viewBox="0 0 30 32"><path d="
 function dibujarEdif(){
   capaT.clearLayers();capaG.clearLayers();capaP.clearLayers();try{capaM.clearLayers()}catch(e){}
   const capaE=window.__capaE||(window.__capaE=L.layerGroup());capaE.clearLayers();if(!map.hasLayer(capaE))capaE.addTo(map);
-  const lim=limiteCong();if(lim)L.geoJSON(lim,{style:{color:'#1a237e',weight:3,dashArray:'8 6',fill:true,fillOpacity:.04},interactive:false}).addTo(capaE);
   for(const e of D.edificios){if(e.lat==null)continue;const s=edEstado(e);
     L.marker([e.lat,e.lng],{icon:L.divIcon({className:'edMk',html:edIcono(s.c,edSel===e.id),iconSize:[30,32],iconAnchor:[15,31]}),zIndexOffset:edSel===e.id?1000:0})
      .bindTooltip('<b>'+esc(e.dir)+'</b><br>'+esc(s.t),{direction:'top',offset:[0,-28]}).on('click',()=>{edSel=e.id;tab='edif';render();dibujarEdif()}).addTo(capaE)}
-  $('#leyenda').innerHTML='<span class="lt">Leyenda ▾</span><div class="lc"><b>Edificios</b><br>'+[['curso',HEX.curso],['hecho',HEX.verde],['viejo',HEX.amarillo],['nunca','#9aa3a0']].map(([k,c])=>`<span class="dot" style="background:${c}"></span> ${ED_NOM[k]}`).join('<br>')+'<br><span style="display:inline-block;width:18px;border-top:3px dashed #1a237e;vertical-align:middle"></span> Límite de la congregación</div>';
+  $('#leyenda').innerHTML='<span class="lt">Leyenda ▾</span><div class="lc"><b>Edificios</b><br>'+[['curso',HEX.curso],['hecho',HEX.verde],['viejo',HEX.amarillo],['nunca','#9aa3a0']].map(([k,c])=>`<span class="dot" style="background:${c}"></span> ${ED_NOM[k]}`).join('<br>')+'</div>';
 }
 function hnosEdif(){
   const m={};
