@@ -1313,7 +1313,7 @@ function menuManzana(t,m){
 
 /* --- salida semanal --- */
 const conductores=()=>{const oc=new Set(D.config.ocultos||[]);return [...new Set(D.registros.map(r=>r.resp).concat((D.salidas||[]).map(s=>s.conductor)).filter(n=>n&&n!=='CONGREGACIÓN'&&!oc.has(n)))].sort()};
-const HORAS=(()=>{const a=[];for(let h=6;h<=22;h++)for(const m of ['00','30'])a.push(String(h).padStart(2,'0')+':'+m);return a})();
+const HORAS=(()=>{const a=[];for(let h=6;h<=22;h++)for(const m of ['00','15','30','45'])a.push(String(h).padStart(2,'0')+':'+m);return a})();
 const horaSel=(id,v)=>`<select id="${id}"><option value="">—</option>${[...new Set(HORAS.concat(v?[v]:[]))].sort().map(h=>`<option ${h===v?'selected':''}>${h}</option>`).join('')}</select>`;
 const horaDef=g=>(D.config.ultHora||{})[g]||grupo(g).hora||'';
 const recordarHora=(g,h)=>{if(h){D.config.ultHora={...(D.config.ultHora||{}),[g]:h}}};
