@@ -131,6 +131,17 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .lst{padding:12px 14px;margin-bottom:10px}
 .lst h3{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:center}
 .lst .chip button{border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 4px;font-size:13px;opacity:.7}
+.lisTop{padding:4px 0 8px}
+.lisTop input{width:100%;font-size:17px;padding:12px 14px;border-radius:12px}
+.dIng{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:3px}
+.leyIng{font-size:14px;color:var(--sub);margin:0 0 10px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.chip.noEntro{background:#ffe0b2!important;border-color:#fb8c00!important;color:#6d3b00!important}
+.chip.sinU{background:#ffcdd2!important;border-color:#e53935!important;color:#7f0000!important}
+.pers{padding:14px;margin-bottom:10px}.pN{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:18px}
+.tilds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}
+.tild{display:flex;align-items:center;gap:8px;padding:12px 10px;border:2px solid var(--linea,#ccc);border-radius:12px;font-size:15.5px;font-weight:600;cursor:pointer}
+.tild.on{border-color:#1e6be6;background:rgba(30,107,230,.1)}.tild input{width:22px;height:22px;margin:0;flex:0 0 auto}
+.sacTodo{width:100%;margin-top:4px;padding:12px}
 .lst .add{display:flex;gap:6px;margin-top:8px}
 .prec{padding:10px 12px;font-size:14px}
 @media(max-width:760px){.dos{grid-template-columns:1fr}.slots{grid-template-columns:96px 1fr}}
@@ -512,26 +523,59 @@ function editarEvento(e){
 }
 
 // ---------- habilitados ----------
-function vLis(){
+let ING=null,LBUS='';
+async function cargarIngresos(){
+  if(ING)return;
+  try{const {data,error}=await sb.rpc('turnos_ingresos');if(error)throw error;ING={};(data||[]).forEach(x=>{for(const k of [x.nombre,x.uso])if(k){const n=norm(k);ING[n]=ING[n]||!!x.entro}})}catch(e){ING={}}
+}
+// 'ok' entró al portal · 'no' tiene usuario pero nunca entró · 'sin' no tiene usuario
+const ingreso=n=>{if(!ING)return 'ok';const v=ING[norm(n)];return v===undefined?'sin':v?'ok':'no'};
+const clsIng=n=>({no:' noEntro',sin:' sinU'})[ingreso(n)]||'';
+async function vLis(){
+  if(!ING){$('#vista').innerHTML='<div class="vacio">Cargando…</div>';await cargarIngresos();if(TAB!=='listas')return}
   const todos=[...new Set(Object.values(LIS).flat().concat(NOMVMC))].sort((a,b)=>a.localeCompare(b,'es'));
-  let html=`<div class="barra"><span class="sub">Quiénes pueden ser asignados en cada responsabilidad. Al generar asignaciones solo se usan estos nombres.</span></div>
-    <datalist id="dlT">${todos.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+  const cntNo=[...new Set(Object.values(LIS).flat())].filter(n=>ingreso(n)!=='ok').length;
+  let html=`<div class="lisTop"><input id="lBus" type="search" placeholder="🔎 Buscar un hermano…" value="${esc(LBUS)}" autocomplete="off"></div>
+    <div class="leyIng"><span><i class="dIng" style="background:#fb8c00"></i> Naranja: todavía no entró al portal</span><span><i class="dIng" style="background:#e53935"></i> Rojo: no tiene usuario</span>${cntNo?`<span>(${cntNo} ${cntNo>1?'hermanos':'hermano'} en las listas)</span>`:''}</div>
+    <div id="lRes"></div>
+    <datalist id="dlT">${todos.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div id="lListas">`;
   for(const [l,nom] of LISTAS){
     const ns=(LIS[l]||[]).slice().sort((a,b)=>a.localeCompare(b,'es'));
-    html+=`<div class="card lst"><h3>${esc(nom)} <span class="sub">(${ns.length})</span></h3><div class="chips">${ns.map(n=>`<span class="chip">${esc(n)}${EDITA?`<button data-q="${esc(l)}" data-n="${esc(n)}" title="Sacar">✕</button>`:''}</span>`).join('')||'<span class="sub">Nadie</span>'}</div>
+    html+=`<div class="card lst"><h3>${esc(nom)} <span class="sub">(${ns.length})</span></h3><div class="chips">${ns.map(n=>`<span class="chip${clsIng(n)}">${esc(n)}${EDITA?`<button data-q="${esc(l)}" data-n="${esc(n)}" title="Sacar">✕</button>`:''}</span>`).join('')||'<span class="sub">Nadie</span>'}</div>
       ${EDITA?`<div class="add"><input list="dlT" placeholder="Agregar nombre…" data-l="${l}"><button class="btn s" data-add="${l}">Agregar</button></div>`:''}</div>`;
   }
-  $('#vista').innerHTML=html;
+  $('#vista').innerHTML=html+'</div>';
+  const guardarLista=async(l,ns,msg)=>{try{await chk(sb.from('turnos_listas').upsert({rol:l,nombres:ns}));await cargar();if(msg)toast(msg);return true}catch(x){return false}};
+  // --- buscador: cada hermano con sus asignaciones como tildes ---
+  const pintarRes=()=>{
+    const q=norm(LBUS);$('#lListas').style.display=q?'none':'';
+    if(!q){$('#lRes').innerHTML='';return}
+    const ms=todos.filter(n=>norm(n).includes(q)).slice(0,6);
+    $('#lRes').innerHTML=ms.map(n=>{const tiene=LISTAS.filter(([l])=>(LIS[l]||[]).includes(n));const ig=ingreso(n);
+      return `<div class="card pers"><div class="pN"><b>${esc(n)}</b>${ig==='no'?'<span class="chip noEntro">no entró al portal</span>':ig==='sin'?'<span class="chip sinU">sin usuario</span>':''}</div>
+       <div class="sub">${tiene.length?tiene.length+' asignaci'+(tiene.length>1?'ones':'ón'):'No está en ninguna lista'}</div>
+       <div class="tilds">${LISTAS.map(([l,nom])=>`<label class="tild${(LIS[l]||[]).includes(n)?' on':''}"><input type="checkbox" data-tl="${esc(l)}" data-tn="${esc(n)}" ${(LIS[l]||[]).includes(n)?'checked':''} ${EDITA?'':'disabled'}><span>${esc(nom.replace(/ \(.*\)/,''))}</span></label>`).join('')}</div>
+       ${EDITA&&tiene.length?`<button class="btn s d sacTodo" data-st="${esc(n)}">Sacar de todas las listas</button>`:''}</div>`}).join('')||`<div class="vacio">No encontré a nadie con “${esc(LBUS)}”.</div>`;
+    if(!EDITA)return;
+    $('#lRes').querySelectorAll('[data-tl]').forEach(c=>c.onchange=async()=>{const l=c.dataset.tl,n=c.dataset.tn;c.disabled=true;
+      const ns=c.checked?(LIS[l]||[]).concat(n):(LIS[l]||[]).filter(x=>x!==n);
+      if(await guardarLista(l,ns,(c.checked?'Agregado a ':'Sacado de ')+LISTAS.find(x=>x[0]===l)[1]))pintarRes();else{c.checked=!c.checked;c.disabled=false}});
+    $('#lRes').querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{const n=b.dataset.st;
+      if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro? Tocá de nuevo para sacarlo de todas';return}
+      b.disabled=true;for(const [l] of LISTAS)if((LIS[l]||[]).includes(n))await chk(sb.from('turnos_listas').upsert({rol:l,nombres:LIS[l].filter(x=>x!==n)})).catch(()=>{});
+      await cargar();toast(n+' quedó fuera de todas las listas');pintarRes()});
+  };
+  $('#lBus').oninput=e=>{LBUS=e.target.value;pintarRes()};
+  pintarRes();
   if(!EDITA)return;
-  const guardarLista=async(l,ns,msg)=>{try{await chk(sb.from('turnos_listas').upsert({rol:l,nombres:ns}));await refrescar(msg)}catch(x){}};
   document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
     const l=b.dataset.q,n=b.dataset.n,ch=b.closest('.chip');
     ch.classList.add('sacar');ch.innerHTML=`¿Sacar a ${esc(n)}? <button class="si">Sí, sacar</button><button class="no">No</button>`;
-    ch.querySelector('.si').onclick=()=>guardarLista(l,(LIS[l]||[]).filter(x=>x!==n),'Sacado de la lista');
+    ch.querySelector('.si').onclick=async()=>{if(await guardarLista(l,(LIS[l]||[]).filter(x=>x!==n),'Sacado de la lista'))vLis()};
     ch.querySelector('.no').onclick=()=>vLis();});
-  const agregar=l=>{const inp=document.querySelector(`input[data-l="${l}"]`),n=inp.value.trim().replace(/\s+/g,' ');if(!n)return;
+  const agregar=async l=>{const inp=document.querySelector(`input[data-l="${l}"]`),n=inp.value.trim().replace(/\s+/g,' ');if(!n)return;
     if((LIS[l]||[]).some(x=>norm(x)===norm(n)))return toast('Ya está en la lista');
-    const parecido=todos.find(x=>norm(x)===norm(n));guardarLista(l,(LIS[l]||[]).concat(parecido||n),'Agregado')};
+    const parecido=todos.find(x=>norm(x)===norm(n));if(await guardarLista(l,(LIS[l]||[]).concat(parecido||n),'Agregado'))vLis()};
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>agregar(b.dataset.add));
   document.querySelectorAll('input[data-l]').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')agregar(i.dataset.l)});
 }
