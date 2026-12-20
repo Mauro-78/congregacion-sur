@@ -129,8 +129,21 @@ header .btnTema{font-size:17px!important;padding:6px 10px!important;min-width:42
 /* celular: botones fáciles de tocar y sin zoom automático al escribir */
 a,button,.btn,select,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media(pointer:coarse){.btn,.btn.s{min-height:38px}header .btnTema,.btn-portal,.hdrPortal{min-height:40px}input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
+/* celular: el nombre de la app en una sola línea */
+.tCortoC{display:none}
+@media(max-width:700px){header{flex-wrap:nowrap!important}header .header-top{flex-wrap:nowrap!important}
+ header h1,header .header-top h1{flex:1 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:19px!important;line-height:1.2!important;margin:0 4px!important}
+ header h1 img,header>img,header .header-top>img,header h1 small,header h1 #quien,#nomDer{display:none!important}
+ .tLargoC{display:none}.tCortoC{display:inline}}
 </style>
 <script>
+// celular: nombre corto de la app en una sola línea
+document.addEventListener('DOMContentLoaded',()=>{
+  const C={agenda:'Agenda y anuncios',ancianos:'Ancianos',aprobaciones:'Aprobaciones',conferencias:'Conferencias',conmemoracion:'Conmemoración',gestion:'Gestión',misdatos:'Mis datos',necesidades:'Necesidades',programa:'Programa',telefonica:'Telefónica',turnos:'Turnos de servicio',visita:'Visita del SC',vmc:'Vida y Ministerio'};
+  const f=(location.pathname.split('/').pop()||'').replace('.html','');const corto=C[f];if(!corto)return;
+  const h1=document.querySelector('header h1');if(!h1||h1.querySelector('.tCorto,.tCortoC'))return;
+  for(const n of [...h1.childNodes])if(n.nodeType===3&&n.textContent.trim()){const sp=document.createElement('span');sp.innerHTML='<span class="tLargoC"></span><span class="tCortoC"></span>';sp.firstChild.textContent=n.textContent.trim();sp.lastChild.textContent=corto;h1.replaceChild(sp,n);break}
+});
 // el botón Portal siempre primero, a la izquierda
 document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('header');if(!h)return;
   let a=document.querySelector('a.btn-portal,a.hdrPortal');
