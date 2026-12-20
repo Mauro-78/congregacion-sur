@@ -567,7 +567,7 @@ async function actualizarDesdeDrive() {
   const icon = document.getElementById('act-icon');
   btn.classList.add('loading');
   icon.innerHTML = '<span class="spin">↻</span>';
-  showToast('Consultando planillas...');
+  showToast('Actualizando...');
 
   const fetchCSV = (url) => fetch(url, {cache: 'no-store'})
     .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
@@ -580,29 +580,15 @@ async function actualizarDesdeDrive() {
 
   try {
     // Descargar discursos y turnos en paralelo
-    const [csv1, csv2] = await Promise.all([
-      cargarDiscursosPortal().then(()=>null).catch(() => fetchCSV(urlDiscursos)),
-      cargarTurnosPortal().then(()=>null).catch(() => fetchCSV(urlTurnos)),
-    ]);
-
-    // Vida y Ministerio: sale del portal (app Vida y Ministerio); la planilla completa las semanas anteriores
-    const vmcOk = await cargarVMCPortal().catch(() => false);
-    const csvsMensuales = await Promise.all(urlsReunion.map(u =>
-      fetchCSV(u).catch(() => '') // si una pestaña falla, devuelve vacío
-    ));
-
-    if (csv1) parsearDiscursos(csv1);
-    if (csv2) parsearTurnos(csv2);
-    // Parsear todas las pestañas y acumular
-    if (!vmcOk) reuniones = [];
-    for (const csv of csvsMensuales) {
-      if (csv) parsearReunion(csv);
-    }
+    // Todo sale del portal (apps Conferencias, Turnos de servicio y Vida y Ministerio); ya no se leen planillas de Google
+    await Promise.all([cargarDiscursosPortal(),cargarTurnosPortal()]);
+    const vmcOk = await cargarVMCPortal();
+    if (!vmcOk) throw new Error('no se pudo leer Vida y Ministerio');
 
     const ahora = new Date().toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
     const info = `Actualizado: ${ahora} | Disc:${discursos.length} Turn:${turnos.length} Reu:${reuniones.length}`;
     document.getElementById('update-info').textContent = info;
-    showToast('\u2713 Planillas actualizadas');
+    showToast('\u2713 Programa actualizado');
     render();
   } catch(e) {
     document.getElementById('update-info').textContent = 'Error: ' + e.message;
