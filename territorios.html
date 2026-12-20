@@ -231,6 +231,7 @@ body.modoEdif #colorpor,body.modoEdif #pendBtn,body.modoEdif #capasBtn,body.modo
   body:has(#sform .fbar) #irArriba{display:none!important}
 }
 .pendG{margin:12px 0 4px;padding:6px 10px;border-left:6px solid #888;background:var(--panel);border-radius:6px;font-size:15px}
+details.acc{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--panel)}details.acc>summary{cursor:pointer;padding:12px 14px;font-weight:800;font-size:16px;list-style:none;display:flex;align-items:center;gap:8px}details.acc>summary::-webkit-details-marker{display:none}details.acc>summary::after{content:'▸';margin-left:auto;transition:transform .2s;font-size:18px}details.acc[open]>summary::after{transform:rotate(90deg)}details.acc .accB{padding:0 12px 12px}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -399,7 +400,6 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
   <nav id="tabs">
     <button data-t="terr" class="on"><i>🗺️</i>Territorios</button>
     <button data-t="salida"><i>📅</i>Salida</button>
-    <button data-t="grupos"><i>👥</i>Grupos</button>
     <button data-t="s13"><i>📄</i>S-13</button>
     <button data-t="edif"><i>🏢</i>Edificios</button>
     <button data-t="calles"><i>🛣️</i>Calles y Negocios</button>
@@ -753,7 +753,7 @@ const ocultarAviso=()=>$('#aviso').style.display='none';
 function herrEstado(){}
 let vista='todos',colorpor='sem',sel=null,mzEdit=null;const capas={},capasM={};
 
-const CAPAS=[['terr','Territorios'],['num','Números de territorio'],['grupos','Límites de los grupos'],['prog','Avance por manzana'],['mz','Manzanas'],['mzl','Letras de las manzanas'],['pub','Publicadores']];
+const CAPAS=[['terr','Territorios'],['num','Números de territorio'],['grupos','Límites de los grupos'],['prog','Avance por manzana'],['mz','Manzanas'],['mzl','Letras de las manzanas'],['pub','Familias']];
 let soloPend=false;
 function pendMapa(){return soloPend?new Map(pendientesDe(usuario()).map(r=>[r.t,r])):null}
 function asentarPend(r){const hermanos=r.salida?D.registros.filter(x=>x.salida===r.salida&&!x.fin):[r];cerrarRegistros(hermanos,r.ini,()=>{actualizarPend();if(soloPend){dibujar();barraPend()}if(tab==='salida')vSalida()})}
@@ -847,7 +847,7 @@ function dibujar(){
   }
   dibujarMz();
   herrEstado();
-  const legPub=cap('pub')?`<br><b>Publicadores</b><br><span class="badge a">A</span> anciano &nbsp;<span class="badge s">S</span> siervo ministerial`:'';
+  const legPub=cap('pub')?`<br><b>Familias</b><br><span class="badge a">A</span> anciano &nbsp;<span class="badge s">S</span> siervo ministerial`:'';
   $('#leyenda').innerHTML='<span class="lt">Leyenda ▾</span><div class="lc">'+(colorpor==='sem'
    ?`<b>Semáforo</b><br><span class="dot" style="background:${HEX.verde}"></span> hasta ${D.config.verde} días<br><span class="dot" style="background:${HEX.amarillo}"></span> hasta ${D.config.amarillo} días<br><span class="dot" style="background:${HEX.rojo}"></span> más de ${D.config.amarillo} días o nunca<br><span class="dot" style="background:${HEX.curso}"></span> en curso${D.territorios.some(t=>(t.manzanas||[]).length)?`<br><b>Manzanas</b><br><span class="dot" style="background:#2e9d4f;border-radius:2px"></span> hecha ✓<br><svg width="12" height="12" style="vertical-align:-1px"><rect width="12" height="12" fill="url(#rayasAsig)"/></svg> asignada en la salida<br><span class="dot" style="background:#fff;border:1px dashed #1a3fa0;border-radius:2px"></span> falta`:''}`
    :'<b>Grupos</b><br>'+D.grupos.map(g=>`<span class="dot" style="background:${esc(g.color)}"></span> ${esc(g.nombre)}`).join('<br>'))+legPub+'</div>';
@@ -863,7 +863,7 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#s13view').classList.toggle('on',tab==='s13'&&!esMovil());
   {const ml=MODO_LUG[tab]||null;if(ml!==(window.__modoLug||null)){const antes=window.__modoLug;window.__modoLug=ml;document.body.classList.toggle('modoEdif',!!ml);dibujar();if(ml)ml.encuadrar();else if(antes)encuadrar()}}
-  ({terr:vTerr,salida:vSalida,grupos:vGrupos,s13:vS13,edif:EDIF.vista_,calles:CALL.vista_,publica:PUBL.vista_,nov:vNoVis,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
+  (tab==='grupos'&&(tab=esSuperT()?'ajustes':'terr'),{terr:vTerr,salida:vSalida,s13:vS13,edif:EDIF.vista_,calles:CALL.vista_,publica:PUBL.vista_,nov:vNoVis,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
 }
 function vistaSel(){
   $('#vista').innerHTML='<option value="todos">Ver: todos los grupos</option>'+D.grupos.map(g=>`<option value="${esc(g.id)}">Ver: ${esc(g.nombre)}</option>`).join('');
@@ -1109,7 +1109,7 @@ function abrirTerritorio(id,zoom){
     if(ini&&fin&&fin<ini)return toast('La fecha en que terminó no puede ser anterior a la fecha en que comenzó');
     const mz=[...document.querySelectorAll('#rmz input:checked')].map(c=>c.value);
     if((t.manzanas||[]).length&&!mz.length)return toast('Marcá al menos una manzana');
-    const reg={id:uid(),t:t.id,resp:nombre($('#rr').value),tipo:$('#rt').value,ini:ini||fin,fin:fin||null,nota:'',revisar:false};
+    const reg={id:uid(),t:t.id,resp:nombreV($('#rr').value),tipo:$('#rt').value,ini:ini||fin,fin:fin||null,nota:'',revisar:false};
     if(mz.length&&mz.length<t.manzanas.length)reg.mz=mz;
     D.registros.push(reg);
     save();toast('Registro guardado');abrirTerritorio(t.id);
@@ -1176,7 +1176,7 @@ function editarRegistro(id,luego){
     if($('#eb').checked){D.registros=D.registros.filter(x=>x!==r)}
     else{const i=$('#ei').value,f=$('#ef').value;if(!i&&!f){toast('Poné al menos una fecha');return false}
       if(i&&f&&f<i){toast('La fecha en que terminó no puede ser anterior a la fecha en que comenzó');$('#ef').focus();return false}
-      Object.assign(r,{t:$('#et').value.trim().toUpperCase(),resp:nombre($('#er').value),tipo:$('#ety').value,ini:i||f,fin:f||null,nota:$('#en').value,revisar:false});
+      Object.assign(r,{t:$('#et').value.trim().toUpperCase(),resp:nombreV($('#er').value),tipo:$('#ety').value,ini:i||f,fin:f||null,nota:$('#en').value,revisar:false});
       if(Lm.length){const mz=[...document.querySelectorAll('#emz input:checked')].map(c=>c.value);if(!mz.length){toast('Marcá al menos una manzana');return false}if(mz.length<Lm.length)r.mz=mz;else delete r.mz}}
     save();dibujar();luego&&luego();},'Guardar');
   atarFechas('ei','ef');
@@ -1380,7 +1380,8 @@ function menuManzana(t,m){
 }
 
 /* --- salida semanal --- */
-const conductores=()=>{const oc=new Set(D.config.ocultos||[]);return [...new Set(D.registros.map(r=>r.resp).concat((D.salidas||[]).map(s=>s.conductor)).filter(n=>n&&n!=='CONGREGACIÓN'&&!oc.has(n)))].sort()};
+const nombreV=n=>{const x=nombre(n);try{if(!x||x==='CONGREGACIÓN'||!NOMS_VMC||!NOMS_VMC.length)return x;return nombre(corregirNombres(x).txt)}catch(e){return x}};
+const conductores=()=>{try{if(NOMS_VMC&&NOMS_VMC.length)return [...new Set(NOMS_VMC.map(nombre))].sort()}catch(e){}const oc=new Set(D.config.ocultos||[]);return [...new Set(D.registros.map(r=>r.resp).concat((D.salidas||[]).map(s=>s.conductor)).filter(n=>n&&n!=='CONGREGACIÓN'&&!oc.has(n)))].sort()};
 const HORAS=(()=>{const a=[];for(let h=6;h<=22;h++)for(const m of ['00','15','30','45'])a.push(String(h).padStart(2,'0')+':'+m);return a})();
 const horaSel=(id,v)=>`<select id="${id}"><option value="">—</option>${[...new Set(HORAS.concat(v?[v]:[]))].sort().map(h=>`<option ${h===v?'selected':''}>${h}</option>`).join('')}</select>`;
 const horaDef=g=>(D.config.ultHora||{})[g]||grupo(g).hora||'';
@@ -1572,7 +1573,7 @@ let ENC=[],ENC_OK=false,YO_ID=null;
 async function cargarFuncGest(){try{const {data,error}=await sb.rpc('grupos_funciones');if(error||!Array.isArray(data))return;let cambio=false;
   data.forEach(f=>{const g=D.grupos.find(x=>x.id==='g'+f.grupo);if(!g)return;const sg=String(f.sg||'').toUpperCase(),ag=String(f.ag||'').toUpperCase();g.roles=g.roles||{};
     if(g.roles.supGrupo!==sg||g.roles.auxGrupo!==ag){g.roles.supGrupo=sg;g.roles.auxGrupo=ag;cambio=true}});
-  window.FUNC_GEST=true;if(cambio&&CTX.puede)save();if(tab==='grupos')vGrupos()}catch(e){}}
+  window.FUNC_GEST=true;if(cambio&&CTX.puede)save();refrescarGrupos()}catch(e){}}
 async function cargarEnc(){try{if(!YO_ID){const {data:u}=await sb.auth.getUser();YO_ID=u&&u.user?u.user.id:null}const {data,error}=await sb.from('encargados_grupo').select('app,grupo,user_id');if(!error){ENC=data||[];ENC_OK=true}}catch(e){}}
 const yoId=()=>YO_ID;
 function gruposSalidaPermitidos(){ // null = todos
@@ -1654,7 +1655,7 @@ function formOtra(gsel,s){
   <label>Si no es un día solo, escribilo acá</label><input id="odt" value="${esc(u.diaTexto||'')}" placeholder="Ej. Lunes a sábado"><span class="sub">Si elegís una fecha, esto se ignora.</span>
   <label>Conductor (opcional)</label><input id="oc" class="mayus" list="dlc" value="${esc(u.conductor||'')}"><datalist id="dlc">${conductores().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`,()=>{
     const cn=corregirNombres($('#od').value.trim());if(cn.cambios.length)toast('Nombre corregido como en Vida y Ministerio: '+cn.cambios.map(c=>c[1]).join(', '));
-    const v={titulo:$('#ot').value.trim(),detalle:cn.txt,fecha:$('#of').value,hora:$('#oh').value,diaTexto:$('#odt').value.trim(),conductor:nombre($('#oc').value)};recordarHora(gsel,v.hora);
+    const v={titulo:$('#ot').value.trim(),detalle:cn.txt,fecha:$('#of').value,hora:$('#oh').value,diaTexto:$('#odt').value.trim(),conductor:nombreV($('#oc').value)};recordarHora(gsel,v.hora);
     if(v.fecha)v.diaTexto='';
     D.config.ultOtra={...(D.config.ultOtra||{}),[gsel]:{titulo:v.titulo,detalle:v.detalle,diaTexto:$('#odt').value.trim()}};
     if(!v.titulo){toast('Escribí qué actividad es');return false}
@@ -1714,7 +1715,7 @@ function formTerr(gsel,ed){
     if(!terr.length)return toast('Elegí al menos un territorio');
     const f=$('#sf').value;if(!f)return toast('Falta la fecha');
     if(F.ed)return guardarEdicion(F,terr,f);
-    const s={id:uid(),tipo:'terr',grupo:gsel,fecha:f,hora:$('#sh').value,lugar:lindo($('#sl').value),conductor:nombre($('#sc').value),terr,mz:{}};
+    const s={id:uid(),tipo:'terr',grupo:gsel,fecha:f,hora:$('#sh').value,lugar:lindo($('#sl').value),conductor:nombreV($('#sc').value),terr,mz:{}};
     terr.forEach(id=>{
       const t=D.territorios.find(x=>x.id===id),L=letrasDe(t),e=estado(t);
       const txt=F.mz[id]??(e.parcial?e.pend:L).join(',');
@@ -1731,7 +1732,7 @@ function guardarEdicion(F,terr,f){
   const s=F.ed,gsel=F.gsel,regs=regsSalida(s);
   const hechos=(s.terr||[]).filter(id=>!terr.includes(id)&&regs.some(r=>r.t===id&&r.fin));
   if(hechos.length)return toast('No se puede quitar '+hechos.join(', ')+': ya está marcado como hecho');
-  const cn=nombre($('#sc').value);
+  const cn=nombreV($('#sc').value);
   D.registros=D.registros.filter(r=>!(regs.includes(r)&&!r.fin&&!terr.includes(r.t)));
   s.mz={};
   terr.forEach(id=>{
@@ -1929,20 +1930,23 @@ async function canvasSemana(gsel,items){
 
 /* --- grupos --- */
 const ROLES=[['encTerr','Encargado de territorios'],['auxTerr','Auxiliar de territorios'],['supGrupo','Superintendente de grupo'],['auxGrupo','Auxiliar de grupo']];
+function refrescarGrupos(){if(tab==='ajustes'&&document.getElementById('grpBox'))vGrupos()}
 function vGrupos(){
+  const gB=document.getElementById('grpBox'),fB=document.getElementById('famBox');if(!gB||!fB)return;
   const nombres=[...new Set(conductores().concat((D.publicadores||[]).filter(p=>!p.salon).map(p=>nombre(p.nombre))))].sort();
-  $('#content').innerHTML=`<h2>Grupos de predicación</h2><p class="sub">Para cambiar los límites de un grupo, pasá territorios de un grupo a otro desde la ficha del territorio. El contorno se redibuja solo. Los encargados y auxiliares van a ser los usuarios de la app cuando pase a Supabase.</p>
+  gB.innerHTML=`<p class="sub"><b>Límites:</b> el contorno de cada grupo es la suma de sus territorios. Para cambiarlo, abrí un territorio en el mapa y cambiale el grupo: el contorno se redibuja solo. El superintendente y el auxiliar de cada grupo vienen de Gestión.</p>
   <datalist id="dlr">${nombres.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   ${D.grupos.map(g=>{const n=D.territorios.filter(t=>t.grupo===g.id).length,r=g.roles||{},cong=g.id==='cong';return `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0">
    <div class="row"><input type="color" data-k="color" data-g="${esc(g.id)}" value="${esc(g.color)}" style="width:44px;padding:2px"><input data-k="nombre" data-g="${esc(g.id)}" value="${esc(g.nombre)}" style="flex:1;width:auto"><span class="chip">${n} terr.</span></div>
-   <div class="rol">${ROLES.filter(([k])=>!cong||k==='encTerr'||k==='auxTerr').map(([k,l])=>`<div><label>${l}</label><input class="mayus" list="dlr" data-rol="${k}" data-g="${esc(g.id)}" value="${esc(r[k]||'')}" placeholder="Sin asignar" ${k==='supGrupo'||k==='auxGrupo'?'readonly title="Se cambia en Gestión → Grupos" style="background:var(--card2,#eee)"':''}></div>`).join('')}</div>${cong?'':'<p class="sub" style="margin:4px 0 0">Superintendente y auxiliar de grupo vienen de Gestión: para cambiarlos, entrá a Gestión → Grupos → ⭐ Asignar funciones.</p>'}
+   <div class="rol">${ROLES.filter(([k])=>!cong&&(k==='supGrupo'||k==='auxGrupo')).map(([k,l])=>`<div><label>${l}</label><input class="mayus" list="dlr" data-rol="${k}" data-g="${esc(g.id)}" value="${esc(r[k]||'')}" placeholder="Sin asignar" ${k==='supGrupo'||k==='auxGrupo'?'readonly title="Se cambia en Gestión → Grupos" style="background:var(--card2,#eee)"':''}></div>`).join('')}</div>${cong?'':'<p class="sub" style="margin:4px 0 0">Superintendente y auxiliar de grupo vienen de Gestión: para cambiarlos, entrá a Gestión → Grupos → ⭐ Asignar funciones.</p>'}
    ${cong?'':`<button class="btn d s" data-del="${esc(g.id)}" style="margin-top:8px">Eliminar grupo</button>`}</div>`}).join('')}
-  <button class="btn p" id="addG">+ Agregar grupo</button>
-  <h2 style="margin-top:22px">Publicadores (${(D.publicadores||[]).filter(p=>!p.salon).length})</h2>
-  <p class="sub">El grupo de cada uno se calcula solo según el territorio donde vive. Si alguien es de otro grupo (por ejemplo, vive fuera del territorio), abrilo y fijale el grupo a mano. También podés tocar una casita en el mapa para editarla.</p>
+  <button class="btn p" id="addG">+ Agregar grupo</button>`;
+  const nF=$('#famN');if(nF)nF.textContent=(D.publicadores||[]).filter(p=>!p.salon).length;
+  fB.innerHTML=`
+  <p class="sub">Son las casitas del mapa. El grupo de cada familia se calcula solo según el territorio donde vive. Si alguien es de otro grupo (por ejemplo, vive fuera del territorio), abrilo y fijale el grupo a mano. También podés tocar una casita en el mapa para editarla.</p>
   <div class="row"><input id="pubQ" placeholder="Buscar por nombre" style="flex:1;width:auto"><select id="pubG" style="width:auto"><option value="">Todos</option>${D.grupos.map(g=>`<option value="${esc(g.id)}">${esc(g.nombre)}</option>`).join('')}</select></div>
   <ul class="list publist" id="pubL"></ul>
-  <button class="btn p" id="addP">+ Agregar publicador</button>`;
+  <button class="btn p" id="addP">+ Agregar familia</button>`;
   document.querySelectorAll('[data-k]').forEach(i=>i.onchange=()=>{grupo(i.dataset.g)[i.dataset.k]=i.value;save();dibujar();vistaSel()});
   document.querySelectorAll('[data-rol]:not([readonly])').forEach(i=>i.onchange=()=>{const g=grupo(i.dataset.g);g.roles={...(g.roles||{}),[i.dataset.rol]:nombre(i.value)};i.value=g.roles[i.dataset.rol];save()});
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>eliminarGrupo(grupo(b.dataset.del)));
@@ -1962,7 +1966,7 @@ async function buscarDir(txt){
 function editarPub(p){
   const nuevo=!p;const d=p||{id:uid(),nombre:'',desc:'',manual:false,anc:false,sm:false,dir:''};
   const gAuto=p?grupoPorUbic(p.lat,p.lng):null;
-  modal(`<h2>${nuevo?'Agregar publicador':esc(d.nombre)}</h2>
+  modal(`<h2>${nuevo?'Agregar familia':esc(d.nombre)}</h2>
    <label>Nombre (familia o persona)</label><input id="pN" value="${esc(d.nombre)}" placeholder="Ej. Flia Tobares">
    <div class="row" style="margin:0"><div style="flex:3"><label>Integrantes</label><input id="pD" value="${esc(d.desc)}" placeholder="Ej. Mauro y Carol"></div><div style="flex:1"><label>Publicadores</label><input type="number" id="pC" min="0" value="${d.cant||''}"></div></div>
    <div class="row" style="gap:16px;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="pA" ${d.anc?'checked':''}> <span class="badge a">A</span> Anciano</label><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="pS" ${d.sm?'checked':''}> <span class="badge s">S</span> Siervo ministerial</label></div>
@@ -1978,12 +1982,12 @@ function editarPub(p){
       colocando=true;
       const fin=()=>{colocando=false;map.off('click',puesto)};
       aviso('Tocá en el mapa dónde vive '+n,null,fin,false);
-      const puesto=ev=>{fin();ocultarAviso();d.lat=+ev.latlng.lat.toFixed(6);d.lng=+ev.latlng.lng.toFixed(6);(D.publicadores=D.publicadores||[]).push(d);save();if(!cap('pub')){D.config.capas={...(D.config.capas||{}),pub:true}}dibujar();if(tab==='grupos')vGrupos();toast(n+' agregado')};
+      const puesto=ev=>{fin();ocultarAviso();d.lat=+ev.latlng.lat.toFixed(6);d.lng=+ev.latlng.lng.toFixed(6);(D.publicadores=D.publicadores||[]).push(d);save();if(!cap('pub')){D.config.capas={...(D.config.capas||{}),pub:true}}dibujar();refrescarGrupos();toast(n+' agregado')};
       map.on('click',puesto);
       return;
     }
     if(nuevo)(D.publicadores=D.publicadores||[]).push(d);
-    save();if(!cap('pub')){D.config.capas={...(D.config.capas||{}),pub:true};guardarVista()}dibujar();if(tab==='grupos')vGrupos();toast('Guardado');
+    save();if(!cap('pub')){D.config.capas={...(D.config.capas||{}),pub:true};guardarVista()}dibujar();refrescarGrupos();toast('Guardado');
   },'Guardar');
   let elegida=null;
   $('#pBus').onclick=async()=>{const q=$('#pDir').value.trim();if(!q)return toast('Escribí la dirección');$('#pRes').textContent='Buscando…';
@@ -1993,13 +1997,13 @@ function editarPub(p){
       document.querySelectorAll('[name=pR]').forEach(r=>r.onchange=()=>{elegida=rs[+r.value];map.setView([elegida.lat,elegida.lng],18)});
     }catch(e){$('#pRes').textContent='No se pudo buscar la dirección (revisá la conexión). Podés moverla a mano en el mapa.'}};
   if(!nuevo){
-    $('#pDel').onclick=()=>{D.publicadores=D.publicadores.filter(x=>x!==p);save();$('#modal').style.display='none';dibujar();if(tab==='grupos')vGrupos();toast('Borrado')};
+    $('#pDel').onclick=()=>{D.publicadores=D.publicadores.filter(x=>x!==p);save();$('#modal').style.display='none';dibujar();refrescarGrupos();toast('Borrado')};
     $('#pMov').onclick=()=>{
       $('#modal').style.display='none';
       if(!cap('pub')){D.config.capas={...(D.config.capas||{}),pub:true};guardarVista();dibujar()}
       const mk=marcas[p.id];if(!mk)return;map.setView([p.lat,p.lng],Math.max(map.getZoom(),17));
       mk.dragging.enable();
-      aviso('Arrastrá la casita de '+p.nombre+' a su lugar',()=>{const ll=mk.getLatLng();p.lat=+ll.lat.toFixed(6);p.lng=+ll.lng.toFixed(6);save();dibujar();if(tab==='grupos')vGrupos();toast('Ubicación guardada · '+grupo(grupoDe(p)).nombre)},()=>{dibujar()});
+      aviso('Arrastrá la casita de '+p.nombre+' a su lugar',()=>{const ll=mk.getLatLng();p.lat=+ll.lat.toFixed(6);p.lng=+ll.lng.toFixed(6);save();dibujar();refrescarGrupos();toast('Ubicación guardada · '+grupo(grupoDe(p)).nombre)},()=>{dibujar()});
     };
   }
 }
@@ -2126,8 +2130,8 @@ let PERF=null;
 const nrm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 async function ajustesEnc(){
   if(!esSuperT())return;
-  let box=document.getElementById('encBox');if(!box){box=document.createElement('div');box.id='encBox';$('#content').prepend(box)}
-  box.innerHTML='<h2>Quién arma las salidas y asigna calles</h2><p class="sub">Cargando…</p>';
+  let box=document.getElementById('encBox');if(!box)return;
+  box.innerHTML='<p class="sub">Cargando…</p>';
   if(!PERF){const {data}=await sb.from('perfiles').select('id,nombre,usuario,activo').eq('activo',true);PERF=(data||[]).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'))}
   await cargarEnc();
   const nomU=id=>{const p=PERF.find(x=>x.id===id);return p?p.nombre:'(usuario dado de baja)'};
@@ -2135,11 +2139,11 @@ async function ajustesEnc(){
     return `<div class="encC">${ls.map(e=>`<span class="chip encCh">${esc(nomU(e.user_id))}<button data-encdel="${app}|${esc(g.id)}|${e.user_id}" title="Quitar">✕</button></span>`).join('')||'<span class="sub">Nadie (todavía)</span>'}
       <select data-encadd="${app}|${esc(g.id)}"><option value="">+ Agregar…</option>${PERF.filter(p=>!ls.some(e=>e.user_id===p.id)).map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select></div>`};
   const confS=ENC.some(e=>e.app==='salidas'),confT=ENC.some(e=>e.app==='telefonica');
-  box.innerHTML=`<h2>Quién arma las salidas y asigna calles</h2>
+  box.innerHTML=`
    <p class="sub">Cada encargado solo puede crear, cambiar o borrar las salidas de los grupos donde figura (vos podés todo). En la Predicación telefónica, solo asignan calles los que figuran en ese grupo.
    ${confS?'':'<br><b>Salidas:</b> mientras no cargues a nadie, todos los encargados pueden armar salidas de cualquier grupo, como hasta ahora.'}
-   ${confT?'':'<br><b>Telefónica:</b> mientras no cargues a nadie, sigue como hasta ahora (según los nombres de la pestaña Grupos).'}</p>
-   <button class="btn s" id="encAuto">Completar con los superintendentes y auxiliares de la pestaña Grupos</button>
+   ${confT?'':'<br><b>Telefónica:</b> mientras no cargues a nadie, sigue como hasta ahora (según el superintendente y auxiliar de cada grupo).'}</p>
+   <button class="btn s" id="encAuto">Completar con los superintendentes y auxiliares de cada grupo</button>
    <div class="encT">${D.grupos.map(g=>`<div class="encG"><div class="encN"><span class="dot" style="background:${esc(g.color||'#999')}"></span><b>${esc(g.nombre)}</b></div>
      <div><label>Arman las salidas</label>${celda('salidas',g)}</div>
      ${g.id==='cong'?'<div></div>':`<div><label>Asignan calles (Telefónica)</label>${celda('telefonica',g)}</div>`}</div>`).join('')}</div>`;
@@ -2156,34 +2160,35 @@ async function ajustesEnc(){
     if(error)toast('Error: '+error.message);else toast('Listo: revisá y corregí lo que haga falta');ajustesEnc()};
 }
 function vAjustes(){
-  $('#content').innerHTML=`<h2>Semáforo</h2>
+  $('#content').innerHTML=`<h2>Ajustes</h2>
+<details class="acc" data-acc="enc"><summary><span>👤 Quién arma las salidas y asigna calles</span></summary><div class="accB"><div id="encBox"></div></div></details>
+<details class="acc" data-acc="grp"><summary><span>👥 Grupos de predicación</span></summary><div class="accB"><div id="grpBox"></div></div></details>
+<details class="acc" data-acc="fam"><summary><span>🏠 Familias (<span id="famN"></span>)</span></summary><div class="accB"><div id="famBox"></div></div></details>
+<details class="acc" data-acc="sem"><summary><span>🚦 Semáforo</span></summary><div class="accB">
   <div class="row"><div style="flex:1"><label><span class="dot" style="background:${HEX.verde}"></span> Verde hasta (días)</label><input type="number" id="cv" min="1" value="${D.config.verde}"></div>
   <div style="flex:1"><label><span class="dot" style="background:${HEX.amarillo}"></span> Amarillo hasta (días)</label><input type="number" id="ca" min="2" value="${D.config.amarillo}"></div></div>
   <p class="sub">Más de ${D.config.amarillo} días, o nunca registrado: rojo. Un territorio comenzado y sin terminar se ve en azul.</p>
-  <h2>Manzanas automáticas</h2>
+  </div></details>
+<details class="acc" data-acc="mz"><summary><span>🔤 Manzanas automáticas</span></summary><div class="accB">
   <div class="row"><div style="flex:1"><label>Ancho para cortar calles (m)</label><input type="number" id="cAn" min="2" max="20" value="${D.config.anchoCalle||6}"></div><div style="flex:1"><label>Manzana mínima (m²)</label><input type="number" id="cMin" min="50" value="${D.config.minManzana||300}"></div></div>
   <label>Orden de las letras</label><select id="cOrd"><option value="columnas" ${(D.config.ordenMz||'columnas')==='columnas'?'selected':''}>Por columnas: A en el noroeste, bajando, y después la columna siguiente</option><option value="filas" ${D.config.ordenMz==='filas'?'selected':''}>Por filas: A en el noroeste, hacia el este, y después la fila siguiente</option></select>
   <p class="sub">Si una calle no corta bien, subí el ancho. Si aparecen pedacitos sueltos, subí la superficie mínima.</p>
-  <h2>Usuario</h2>
-  <p class="sub">Por ahora sirve para probar: cuando la app pase a Supabase, esto sale del inicio de sesión. Al entrar, cada encargado (o auxiliar) de territorios ve los pendientes de asentar de su grupo; los de la lista “Ven todo”, los de todos los grupos.</p>
-  <label>Usuario actual</label><select id="uAct"><option value="">—</option>${[...new Set(admins().concat(D.grupos.flatMap(g=>[g.roles&&g.roles.encTerr,g.roles&&g.roles.auxTerr])).filter(Boolean))].sort().map(n=>`<option ${n===usuario()?'selected':''}>${esc(n)}</option>`).join('')}</select>
-  <p class="sub" id="uInfo"></p>
-  <label>Ven todos los grupos</label><div class="mzchips" id="admL"></div>
-  <div class="row"><input id="admN" class="mayus" list="dlc2" placeholder="Agregar nombre" style="flex:1;width:auto"><datalist id="dlc2">${conductores().map(n=>`<option value="${esc(n)}">`).join('')}</datalist><button class="btn s" id="admAdd">Agregar</button></div>
-  <h2>Responsables y conductores</h2>
-  <p class="sub">Todos en mayúscula, NOMBRE APELLIDO. ⇄ da vuelta el orden (TOBARES MAURO → MAURO TOBARES). ✎ corrige el nombre; si lo escribís igual que otro, se unen. 👁 lo muestra u oculta en la lista para elegir conductor o responsable (por ejemplo, si se mudó); sus registros quedan guardados igual.</p>
+  </div></details>
+<details class="acc" data-acc="resp"><summary><span>✍️ Nombres en los registros</span></summary><div class="accB">
+  <p class="sub">Para elegir conductor o responsable ahora se usan los nombres de Vida y Ministerio, y si escriben uno parecido se corrige solo. Esta lista es para unificar nombres viejos de los registros. Todos en mayúscula, NOMBRE APELLIDO. ⇄ da vuelta el orden (TOBARES MAURO → MAURO TOBARES). ✎ corrige el nombre; si lo escribís igual que otro, se unen. 👁 lo muestra u oculta en la lista para elegir conductor o responsable (por ejemplo, si se mudó); sus registros quedan guardados igual.</p>
   <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="verOcultos" checked> Mostrar también los ocultos</label>
   <input id="respQ" placeholder="Buscar nombre">
   <table id="respT" style="margin-top:6px"></table>
-  <h2>Nombres de calles</h2>
+  </div></details>
+<details class="acc" data-acc="cal"><summary><span>🛣️ Nombres de calles</span></summary><div class="accB">
   <p class="sub">Se usan para sugerir el punto de encuentro. ${D.calles&&D.calles.nombres?D.calles.nombres.length+' calles cargadas el '+fmt(D.calles.fecha)+'.':'Todavía no se cargaron.'}</p>
   <button class="btn" id="bCalles">Actualizar nombres de calles</button>
-  <h2>Copia de seguridad</h2>
-  <p class="sub">Los cambios se guardan solos en el servidor de la congregación (con historial de las últimas 60 versiones). Igual podés descargar una copia cuando quieras.</p>
-  <div class="row"><button class="btn" id="exp">Descargar copia (.json)</button><label class="btn" style="color:var(--ink);font-size:14px">Cargar copia<input type="file" id="imp" accept=".json" hidden></label></div>
-  <div class="row"><button class="btn" id="kml">Descargar mapa para Google My Maps (.kml)</button></div>
-  <p class="sub">Lleva solo los territorios (cada uno con un color distinto de sus vecinos) y las manzanas. En My Maps: “Agregar capa” → “Importar”.</p>
+  </div></details>
+<details class="acc" data-acc="kml"><summary><span>🗺️ Exportar a Google My Maps</span></summary><div class="accB"><div class="row"><button class="btn" id="kml">Descargar mapa para Google My Maps (.kml)</button></div>
+  <p class="sub">Lleva solo los territorios (cada uno con un color distinto de sus vecinos) y las manzanas. En My Maps: “Agregar capa” → “Importar”.</p></div></details>
 `;
+  vGrupos();
+  document.querySelectorAll('details.acc').forEach(d=>{const k='acc_'+d.dataset.acc;try{if(sessionStorage.getItem(k)==='1')d.open=true}catch(e){}d.ontoggle=()=>{try{sessionStorage.setItem(k,d.open?'1':'0')}catch(e){}}});
   const upd=()=>{const v=+$('#cv').value,a=+$('#ca').value;if(v<1||a<=v)return toast('Amarillo tiene que ser mayor que verde');D.config.verde=v;D.config.amarillo=a;save();dibujar();vAjustes()};
   $('#cv').onchange=upd;$('#ca').onchange=upd;
   const cambiarNombre=(viejo,nuevo)=>{nuevo=nombre(nuevo);if(!nuevo||nuevo===viejo)return;const oc=D.config.ocultos||[];if(oc.includes(viejo))D.config.ocultos=oc.filter(x=>x!==viejo).concat(nuevo);D.registros.forEach(r=>{if(r.resp===viejo)r.resp=nuevo});(D.salidas||[]).forEach(x=>{if(x.conductor===viejo)x.conductor=nuevo});save();tablaResp();toast('Quedó como '+nuevo)};
@@ -2194,16 +2199,9 @@ function vAjustes(){
     document.querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>{const w=b.dataset.inv.split(' ');cambiarNombre(b.dataset.inv,w.slice(1).concat(w[0]).join(' '))});
     document.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>modal(`<h2>Corregir nombre</h2><label>Nombre y apellido</label><input id="rnN" class="mayus" value="${esc(b.dataset.ren)}"><p class="sub">Se cambia en todos los registros y salidas.</p>`,()=>{cambiarNombre(b.dataset.ren,$('#rnN').value)},'Guardar'));};
   $('#bCalles').onclick=async()=>{toast('Bajando calles…');await cargarCalles(true);vAjustes()};
-  const pintarAdm=()=>{$('#admL').innerHTML=admins().map(n=>`<button data-adm="${esc(n)}" title="Quitar">${esc(n)} ✕</button>`).join('')||'<span class="sub">Nadie</span>';
-    document.querySelectorAll('[data-adm]').forEach(b=>b.onclick=()=>{D.config.admins=admins().filter(x=>x!==b.dataset.adm);save();vAjustes()});
-    const u=usuario();$('#uInfo').textContent=u?(admins().includes(u)?'Ve los pendientes de todos los grupos.':gruposDe(u).length?'Ve los pendientes de: '+gruposDe(u).map(g=>grupo(g).nombre).join(', ')+'.':'No es encargado ni auxiliar de territorios de ningún grupo (se carga en la pestaña Grupos).'):''};
-  pintarAdm();
-  $('#admAdd').onclick=()=>{const n=nombre($('#admN').value);if(!n)return;if(!admins().includes(n)){D.config.admins=admins().concat(n);save()}vAjustes()};
-  $('#uAct').onchange=e=>{D.config.usuario=e.target.value;guardarVista();actualizarPend();pintarAdm();mostrarPendientes(true)};
   $('#respQ').oninput=tablaResp;$('#verOcultos').onchange=tablaResp;tablaResp();
   $('#cOrd').onchange=ev=>{D.config.ordenMz=ev.target.value;save();toast('Se usa al detectar manzanas o al tocar “Reordenar letras”')};
   $('#cAn').onchange=ev=>{D.config.anchoCalle=Math.max(2,+ev.target.value||6);save()};$('#cMin').onchange=ev=>{D.config.minManzana=Math.max(50,+ev.target.value||300);save()};
-  $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='territorios-'+hoy()+'.json';a.click()};
   $('#kml').onclick=()=>{
     toast('Armando el archivo…');
     const x=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -2233,7 +2231,6 @@ function vAjustes(){
     const el=document.createElement('a');el.href=URL.createObjectURL(new Blob([k],{type:'application/vnd.google-earth.kml+xml'}));el.download='territorios-'+hoy()+'.kml';el.click();
     toast(ts.length+' territorios'+(conMz.length?' y las manzanas de '+conMz.length:'')+' en el archivo');
   };
-  $('#imp').onchange=ev=>{const f=ev.target.files[0];if(!f)return;f.text().then(s=>{const x=JSON.parse(s);if(!x.territorios)throw 0;D=x;save();vistaSel();dibujar();encuadrar();toast('Copia cargada')}).catch(()=>toast('Ese archivo no es una copia válida'))};
   if($('#reset'))$('#reset').onclick=()=>modal('<h2>¿Volver a los datos originales?</h2><p>Se pierden todos los cambios hechos en este navegador.</p>',()=>{D=structuredClone(ORIG);save();vistaSel();dibujar();encuadrar();vAjustes()},'Sí, volver');
 }
 
@@ -2259,6 +2256,7 @@ function verManual(){
 }
 
 if(CTX.puede)ponerAyuda();
+cargarNomsVMC().catch(()=>{});
 cargarEnc().then(()=>{actualizarPend();if(tab==='salida')vSalida();try{if(pendientesDe(usuario()).length&&!document.querySelector('#modal[style*="block"]'))mostrarPendientes(true)}catch(e){}});
 cargarFuncGest();
 if(!D0){if(CTX.yo.es_super)toast('Todavía no hay datos en el servidor: en Ajustes → "Cargar copia" subí la copia .json que descargaste de tu territorios.html',9000);else toast('Todavía no se cargaron los datos de territorios.',6000)}
