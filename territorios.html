@@ -230,6 +230,7 @@ body.modoEdif #colorpor,body.modoEdif #pendBtn,body.modoEdif #capasBtn,body.modo
   #irArriba.on{display:flex}
   body:has(#sform .fbar) #irArriba{display:none!important}
 }
+.pendG{margin:12px 0 4px;padding:6px 10px;border-left:6px solid #888;background:var(--panel);border-radius:6px;font-size:15px}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1485,8 +1486,13 @@ function mostrarPendientes(auto){
   modal(`<h2>Pendientes de asentar</h2>
    <p class="sub">${esc(u)} · ${todos?'todos los grupos':gruposDe(u).map(g=>esc(grupo(g).nombre)).join(', ')}. Son territorios que salieron a predicarse y todavía no se marcaron como hechos.</p>
    <button class="btn" id="pendVerMapa" style="margin:2px 0 8px">🗺 Ver en el mapa</button>
-   <ul class="list pend">${ps.map(r=>{const t=D.territorios.find(x=>x.id===r.t)||{grupo:''},s2=r.salida?sal[r.salida]:null,d=dias(r.ini);
-     return `<li><span class="num">${esc(r.t)}</span><span style="flex:1">${fmt(r.ini)} · hace ${d} día${d===1?'':'s'}${r.mz&&r.mz.length?' · mz '+r.mz.map(esc).join(', '):''}<br><span class="sub">${esc(grupo(t.grupo).nombre)}${r.resp?' · '+esc(r.resp):''}${s2&&s2.lugar?' · '+esc(s2.lugar):''}</span></span><button class="btn p s" data-as="${esc(r.id)}">Asentar</button></li>`}).join('')}</ul>`,null,'Más tarde');
+   ${(()=>{const item=r=>{const t=D.territorios.find(x=>x.id===r.t)||{grupo:''},s2=r.salida?sal[r.salida]:null,d=dias(r.ini);
+       return `<li><span class="num">${esc(r.t)}</span><span style="flex:1">${fmt(r.ini)} · hace ${d} día${d===1?'':'s'}${r.mz&&r.mz.length?' · mz '+r.mz.map(esc).join(', '):''}<br><span class="sub">${r.resp?esc(r.resp):''}${s2&&s2.lugar?(r.resp?' · ':'')+esc(s2.lugar):''}</span></span><button class="btn p s" data-as="${esc(r.id)}">Asentar</button></li>`};
+     // agrupar: por el grupo de la salida (si salió con la congregación, va en Congregación) o por el grupo del territorio
+     const gk=r=>{const s2=r.salida?sal[r.salida]:null;if(s2&&s2.grupo)return s2.grupo;const t=D.territorios.find(x=>x.id===r.t);return t?t.grupo:''};
+     const orden=['cong',...D.grupos.map(g=>g.id).filter(x=>x!=='cong'),''],bloques={};ps.forEach(r=>{const k=gk(r);(bloques[k]=bloques[k]||[]).push(r)});
+     const ks=Object.keys(bloques).sort((a,b)=>orden.indexOf(a)-orden.indexOf(b));
+     return ks.map(k=>{const g=k?grupo(k):{nombre:'Sin grupo',color:'#888'};return `<div class="pendG" style="border-left-color:${esc(g.color||'#888')}"><b>${esc(g.nombre||'Sin grupo')}</b> <span class="sub">(${bloques[k].length})</span></div><ul class="list pend">${bloques[k].map(item).join('')}</ul>`}).join('')})()}`,null,'Más tarde');
   $('#mok').className='btn';
   $('#pendVerMapa').onclick=()=>{$('#mok').click();modoPend(true)};
   document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{const r=D.registros.find(x=>x.id===b.dataset.as);
@@ -1607,16 +1613,48 @@ function vSalida(){
     $('#copTxt').onclick=()=>{const t=textoSemana(gsel,items);navigator.clipboard.writeText(t).then(()=>toast('Texto copiado')).catch(()=>{$('#sres').innerHTML='<pre class="wa"></pre>';$('#sres pre').textContent=t;toast('Copialo desde abajo')})}}
 }
 function editarSalida(s){formTerr(s.grupo,s)}
+/* --- nombres como figuran en Vida y Ministerio (para corregir lo que escriben en el detalle) --- */
+let NOMS_VMC=null;
+async function cargarNomsVMC(){
+  if(NOMS_VMC)return NOMS_VMC;
+  const tc=s=>String(s||'').toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
+  const def=c=>{const t=tc(c).split(/\s+/).filter(Boolean);if(!t.length)return '';if(t[t.length-1].toLowerCase()==='de'&&t.length>=3)return t[1]+' '+t[0];if(t.length>=4)return t[2]+' '+t[0];if(t.length>=2)return t[1]+' '+t[0];return t[0]};
+  try{const [r,e]=await Promise.all([sb.rpc('nombres_portal'),sb.from('nombres_extra').select('nombre')]);
+    NOMS_VMC=[...new Set([...((r&&r.data)||[]).map(x=>x.uso||def(x.completo)),...((e&&e.data)||[]).map(x=>x.nombre)])].filter(n=>n&&n.trim().split(/\s+/).length>=2)}catch(x){NOMS_VMC=[]}
+  return NOMS_VMC;
+}
+function _lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+// Devuelve {txt, cambios:[[antes,después]]}
+function corregirNombres(txt){
+  const out={txt,cambios:[]};if(!txt||!NOMS_VMC||!NOMS_VMC.length)return out;
+  const K=s=>sinAc(String(s)).toLowerCase();
+  const ws=[...txt.matchAll(/[A-Za-zÁÉÍÓÚÑÜáéíóúñü']+/g)].map(m=>({w:m[0],i:m.index,f:m.index+m[0].length}));
+  const reps=[];
+  for(let i=0;i<ws.length;i++){
+    let mejor=null;
+    for(const n of NOMS_VMC){const nw=n.split(/\s+/),k=nw.length;if(i+k>ws.length)continue;
+      const seg=ws.slice(i,i+k);if(seg.some((x,j)=>j&&!/^\s+$/.test(txt.slice(seg[j-1].f,x.i))))continue;
+      const cand=txt.slice(seg[0].i,seg[k-1].f);if(cand===n)continue;
+      const a=K(cand),b=K(n);if(a[0]!==b[0])continue;
+      // cada palabra con su tolerancia: igual sin acentos, o 1 letra de diferencia en palabras de 5 o más
+      let ok=true,dist=0;for(let j=0;j<k;j++){const x=K(seg[j].w),y=K(nw[j]),d=x===y?0:_lev(x,y);if(d>(y.length>=5?1:0)){ok=false;break}dist+=d}
+      if(ok&&(!mejor||dist<mejor.d))mejor={d:dist,de:seg[0].i,a:seg[k-1].f,n,cand,k}}
+    if(mejor){reps.push(mejor);i+=mejor.k-1}
+  }
+  for(const r of reps.reverse()){out.txt=out.txt.slice(0,r.de)+r.n+out.txt.slice(r.a);out.cambios.unshift([r.cand,r.n])}
+  return out;
+}
 function formOtra(gsel,s){
   const g=grupo(gsel);
   const u=s||{titulo:'Predicación telefónica',detalle:'ID 844 0225 6636 · Contraseña 479104',diaTexto:'Lunes a sábado',...((D.config.ultOtra||{})[gsel]||{}),hora:horaDef(gsel),fecha:'',conductor:''};
   modal(`<h2>${s?'Editar actividad':'Otra actividad'}</h2><p class="sub">Para lo que no es un territorio: predicación telefónica, pública, Salón del Reino, etc.</p>
   <label>Qué es</label><input id="ot" value="${esc(u.titulo||'')}" placeholder="Ej. Predicación telefónica">
-  <label>Detalle</label><input id="od" value="${esc(u.detalle||'')}" placeholder="Ej. ID 844 0225 6636 · Contraseña 479104">
+  <label>Detalle</label><input id="od" value="${esc(u.detalle||'')}" placeholder="Ej. ID 844 0225 6636 · Contraseña 479104"><div class="sub" id="odHint" style="color:#1565c0"></div>
   <div class="row"><div style="flex:1"><label>Fecha</label><input type="date" id="of" value="${esc(u.fecha||'')}"></div><div style="flex:1"><label>Hora</label>${horaSel('oh',u.hora||'')}</div></div>
   <label>Si no es un día solo, escribilo acá</label><input id="odt" value="${esc(u.diaTexto||'')}" placeholder="Ej. Lunes a sábado"><span class="sub">Si elegís una fecha, esto se ignora.</span>
   <label>Conductor (opcional)</label><input id="oc" class="mayus" list="dlc" value="${esc(u.conductor||'')}"><datalist id="dlc">${conductores().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`,()=>{
-    const v={titulo:$('#ot').value.trim(),detalle:$('#od').value.trim(),fecha:$('#of').value,hora:$('#oh').value,diaTexto:$('#odt').value.trim(),conductor:nombre($('#oc').value)};recordarHora(gsel,v.hora);
+    const cn=corregirNombres($('#od').value.trim());if(cn.cambios.length)toast('Nombre corregido como en Vida y Ministerio: '+cn.cambios.map(c=>c[1]).join(', '));
+    const v={titulo:$('#ot').value.trim(),detalle:cn.txt,fecha:$('#of').value,hora:$('#oh').value,diaTexto:$('#odt').value.trim(),conductor:nombre($('#oc').value)};recordarHora(gsel,v.hora);
     if(v.fecha)v.diaTexto='';
     D.config.ultOtra={...(D.config.ultOtra||{}),[gsel]:{titulo:v.titulo,detalle:v.detalle,diaTexto:$('#odt').value.trim()}};
     if(!v.titulo){toast('Escribí qué actividad es');return false}
@@ -1625,6 +1663,8 @@ function formOtra(gsel,s){
     if(s&&!v.fecha)s.semana=s.semana||semana;
     save();vSalida();
   },'Guardar');
+  const pista=()=>{const c=corregirNombres($('#od').value.trim()),el=$('#odHint');if(el)el.textContent=c.cambios.length?'Se va a guardar como en Vida y Ministerio: '+c.cambios.map(x=>x[0]+' → '+x[1]).join(', '):''};
+  cargarNomsVMC().then(()=>{if($('#od')){$('#od').addEventListener('input',pista);pista()}});
 }
 function candidatos(F){
   const base=D.territorios.filter(t=>F.gsel==='cong'||t.grupo===F.gsel||F.extra.has(t.id)).map(t=>({t,e:estado(t)}));
