@@ -1453,6 +1453,15 @@ const admins=()=>D.config.admins||['MAURO TOBARES'];
 function gruposDe(u){
   if(!u)return [];
   if(admins().includes(u))return D.grupos.map(g=>g.id);
+  // Manda la lista "Arman las salidas" de Ajustes: cada encargado ve solo los pendientes de sus grupos
+  const yo=CTX&&CTX.yo&&CTX.yo.nombre;
+  if(u===yo){
+    if(esSuperT())return D.grupos.map(g=>g.id);
+    try{
+      if(!ENC_OK)return [];
+      if(ENC.some(e=>e.app==='salidas'))return ENC.filter(e=>e.app==='salidas'&&e.user_id===yoId()).map(e=>e.grupo);
+    }catch(e){return []}
+  }
   return D.grupos.filter(g=>{const r=g.roles||{};return [r.encTerr,r.auxTerr].includes(u)}).map(g=>g.id);
 }
 function pendientesDe(u){
@@ -2210,7 +2219,7 @@ function verManual(){
 }
 
 if(CTX.puede)ponerAyuda();
-cargarEnc().then(()=>{if(tab==='salida')vSalida()});
+cargarEnc().then(()=>{actualizarPend();if(tab==='salida')vSalida();try{if(pendientesDe(usuario()).length&&!document.querySelector('#modal[style*="block"]'))mostrarPendientes(true)}catch(e){}});
 cargarFuncGest();
 if(!D0){if(CTX.yo.es_super)toast('Todavía no hay datos en el servidor: en Ajustes → "Cargar copia" subí la copia .json que descargaste de tu territorios.html',9000);else toast('Todavía no se cargaron los datos de territorios.',6000)}
 document.getElementById('cargaPortal').style.display='none';
