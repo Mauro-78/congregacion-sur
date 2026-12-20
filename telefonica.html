@@ -118,6 +118,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .acc2{display:flex;gap:8px;margin-top:10px}.acc2>*{flex:1}.acc2.chicos{margin-top:12px}
 .btn.grande{font-size:17px;padding:14px 10px;border-radius:12px;text-align:center;text-decoration:none;font-weight:800;display:flex;align-items:center;justify-content:center}
 .btn.ok{background:#2e7d32;color:#fff;border-color:#2e7d32}.btn.no{background:#c62828;color:#fff;border-color:#c62828}
+.grBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.grBtns .btn{width:100%;font-size:18px;padding:16px 8px}
 .preg{margin-top:14px;font-weight:700;font-size:15px}
 .actual textarea{font-size:15px}
 .secT{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mes);margin:16px 0 6px}
@@ -504,14 +505,14 @@ function detalleCalle(c){
       <div class="acc2" style="margin-top:8px;flex-wrap:wrap"><button class="btn p" id="dTerm">✓ Terminada: limpiar y liberar</button><button class="btn" id="dSolt">Quitar asignación (sin borrar el avance)</button></div>
       <div class="sub" style="margin-top:6px">“Terminada” borra las fechas y las observaciones de todos los teléfonos y deja la calle libre para asignarla a otro.</div></div>`
     :`<div style="margin-top:10px"><label>Asignar a</label><select id="dPub"><option value="">Elegí un publicador…</option>${PUBS.map(p=>`<option value="${p.id}">${esc(p.nombre)}${p.user_id?'':' (sin usuario)'}</option>`).join('')}<option value="__otro">➕ Alguien de otro grupo…</option></select></div>`}
-    ${GRUPOS.length>1?`<details style="margin-top:8px"><summary class="sub">Pasar la calle a otro grupo</summary><select id="dGr" style="width:auto;margin-top:6px">${GRUPOS.map(g=>`<option ${g===c.grupo?'selected':''}>${esc(g)}</option>`).join('')}</select></details>`:''}
+    <button class="btn grande" id="dGrB" style="width:100%;margin-top:10px">↪️ Pasar esta calle a otro grupo</button>
     <div class="secT">Teléfonos</div><div class="lista">${nums.map(fila).join('')}</div>
     <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
   ventanaAncha();
   if($('#dPub'))$('#dPub').onchange=e=>{if(e.target.value==='__otro')return elegirOtroGrupo(c);const p=PUBS.find(x=>x.id==e.target.value);if(p)asignar(c,p)};
   if($('#dTerm'))confirmarBorrar($('#dTerm'),()=>liberar(c,true));
   if($('#dSolt'))$('#dSolt').onclick=()=>liberar(c,false);
-  if($('#dGr'))$('#dGr').onchange=async e=>{const {error}=await sb.from('tel_calles').update({grupo:e.target.value}).eq('id',c.id);if(error)return toast('Error: '+error.message);c.grupo=e.target.value;cerrar();toast('Calle pasada al '+c.grupo);pintarAdmin()};
+  $('#dGrB').onclick=()=>pasarGrupo(c);
   const upd=async(id,v,msg)=>{const {error}=await sb.from('tel_numeros').update({...v,actualizado:new Date().toISOString(),por:yoNombre()}).eq('id',id);if(error)return toast('Error: '+error.message);Object.assign(nums.find(n=>n.id==id),v);toast(msg);detalleCalle(c);pintarAdminSuave()};
   document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>upd(b.dataset.q,{quitado:true},'Número sacado de la calle'));
   document.querySelectorAll('[data-dej]').forEach(b=>b.onclick=()=>upd(b.dataset.dej,{no_llamar:false,no_llamar_fecha:null},'Se deja en la lista'));
@@ -540,6 +541,22 @@ async function vincularPub(p){
   if($('#vQ'))$('#vQ').onclick=async()=>{const {error}=await sb.rpc('tel_vincular',{p_pub:p.id,p_user:null});if(error)return toast('Error: '+error.message);toast('Desvinculado');cerrar();admin()};
 }
 
+// Pasar una calle a otro grupo: botones grandes y confirmación, pensado para el celular
+let TODOS_GR=null;
+async function pasarGrupo(c){
+  if(!TODOS_GR){const {data,error}=await sb.rpc('tel_grupos_todos');if(error)return toast('Error: '+error.message);TODOS_GR=data||[]}
+  const otros=TODOS_GR.filter(g=>g!==c.grupo);
+  modal(`<h2>Pasar a otro grupo</h2><div class="sub" style="font-size:15px">${esc(c.nombre)}<br>Ahora es del <b>${esc(c.grupo)}</b>. Tocá el grupo que la va a recibir:</div>
+    <div class="grBtns">${otros.map(g=>`<button class="btn grande" data-gr="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+    <div class="pie"><button class="btn grande" data-x style="width:100%">Cancelar</button></div>`);
+  document.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{const g=b.dataset.gr;
+    modal(`<h2>¿Pasar la calle al ${esc(g)}?</h2><div style="font-size:16px;line-height:1.5;margin-top:8px"><b>${esc(c.nombre)}</b> deja de ser del ${esc(c.grupo)} y pasa a ser del <b>${esc(g)}</b>.${GRUPOS.includes(g)?'':`<br>Ya no te va a aparecer en tu lista.`}${c.asignado_pub?`<br>Sigue asignada a ${esc(c.asignado_nombre||'')}.`:''}</div>
+      <div class="acc2" style="margin-top:16px"><button class="btn grande" id="pgNo">No, volver</button><button class="btn grande ok" id="pgOk">Sí, pasarla</button></div>`);
+    $('#pgNo').onclick=()=>pasarGrupo(c);
+    $('#pgOk').onclick=async()=>{$('#pgOk').disabled=true;const {error}=await sb.rpc('tel_pasar_grupo',{p_calle:c.id,p_grupo:g});if(error){$('#pgOk').disabled=false;return toast('Error: '+error.message)}
+      c.grupo=g;if(!GRUPOS.includes(g))CALLES=CALLES.filter(x=>x!==c);cerrar();toast('Calle pasada al '+g);pintarAdmin()};
+  });
+}
 // Asignar una calle de este grupo a un publicador de otro grupo (la calle sigue siendo de este grupo)
 let TODOS_PUBS=null;
 async function elegirOtroGrupo(c){
