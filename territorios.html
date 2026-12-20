@@ -196,6 +196,12 @@ body.modoEdif #colorpor,body.modoEdif #pendBtn,body.modoEdif #capasBtn,body.modo
 .edI{padding:8px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;cursor:pointer;background:var(--panel)}.edI:hover{border-color:var(--acc)}
 .edH{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}.edH:hover{background:rgba(0,0,0,.04)}
 .edHl{padding:6px 0 6px 12px}.edT{width:100%;border-collapse:collapse;font-size:14px}.edT td,.edT th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}.edCom{white-space:pre-wrap;font-size:14px}
+.semBtn{flex:1;font:inherit;font-weight:700;font-size:15px;padding:9px 10px;border:2px solid var(--azul);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}.semBtn.on{background:var(--azul);color:#fff}.semBtn span{font-size:12px}
+.semLista{max-height:min(65vh,520px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.semMes{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 6px}
+.semIt{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;font-size:15.5px;padding:12px;margin-bottom:6px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+.semIt.hoy{border:2px solid var(--verde)}.semIt.act{background:var(--azul);color:#fff;border-color:var(--azul)}.semHoy{color:var(--verde);font-size:12.5px}.semIt.act .semHoy{color:#fff}
+.semN{font-size:13px;font-weight:700;white-space:nowrap}.semN.cero{font-weight:400;opacity:.6}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1425,6 +1431,20 @@ const fechaD=f=>new Date(f+'T12:00');
 const masDias=(f,n)=>{const d=fechaD(f);d.setDate(d.getDate()+n);return iso(d)};
 const lunesDe=f=>{const d=fechaD(f);return masDias(f,-((d.getDay()+6)%7))};
 let semana=lunesDe(hoy()),formS=null,salGrupo=(()=>{try{return localStorage.getItem('terrSalGrupo')}catch(e){return null}})();
+let elegirSem=false;
+function listaSemanas(gsel){
+  const actual=lunesDe(hoy());
+  const fs=(D.salidas||[]).filter(s=>s.grupo===gsel||s.grupo==='cong').map(s=>s.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(s.fecha)?lunesDe(s.fecha):s.semana).filter(Boolean).sort();
+  let desde=masDias(actual,-7*26);if(fs.length&&fs[0]<desde)desde=fs[0];
+  const hasta=masDias(actual,7*12);
+  const ws=[];for(let w=hasta;w>=desde;w=masDias(w,-7))ws.push(w);
+  let mes='',h='<div class="semLista"><div class="sub" style="margin:0 0 8px">Tocá la semana que querés ver. Arriba están las próximas.</div>';
+  for(const w of ws){const d=fechaD(w),m=MESES[d.getMonth()]+' '+d.getFullYear();
+    if(m!==mes){mes=m;h+=`<div class="semMes">${esc(m)}</div>`}
+    const n=salidasSemana(gsel,w).length;
+    h+=`<button class="semIt${w===semana?' act':''}${w===actual?' hoy':''}" data-sem="${w}"><span>${rangoTxt(w)}${w===actual?' <b class="semHoy">esta semana</b>':''}</span><span class="semN ${n?'':'cero'}">${n?n+' salida'+(n>1?'s':''):'sin salidas'}</span></button>`}
+  return h+'</div>';
+}
 function rangoTxt(l){const a=fechaD(l),b=fechaD(masDias(l,6));return a.getMonth()===b.getMonth()?`${a.getDate()} al ${b.getDate()} de ${MESES[b.getMonth()]}`:`${a.getDate()} de ${MESES[a.getMonth()]} al ${b.getDate()} de ${MESES[b.getMonth()]}`}
 function salidasSemana(g,l){
   const fin=masDias(l,6);
@@ -1492,17 +1512,19 @@ function vSalida(){
   const colores=['#d6de56','#a3d5f2'];
   $('#content').innerHTML=`<h2>Salidas de la semana</h2>
   <label>Grupo</label><select id="sg" ${gruposS.length<2?'disabled':''}>${gruposS.map(x=>`<option value="${esc(x.id)}" ${x.id===gsel?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>
-  <div class="semnav"><button class="btn s" id="semAnt">◀</button><b>${rangoTxt(semana)}</b><button class="btn s" id="semSig">▶</button></div>
-  ${items.map((s,i)=>{const dt=diaTxt(s),ln=lineas(s,true),ab=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];
+  <div class="semnav"><button class="btn s" id="semAnt">◀</button><button class="semBtn ${elegirSem?'on':''}" id="semElegir">📅 ${rangoTxt(semana)} <span>▾</span></button><button class="btn s" id="semSig">▶</button></div>
+  ${elegirSem?listaSemanas(gsel):`${items.map((s,i)=>{const dt=diaTxt(s),ln=lineas(s,true),ab=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];
     return `<div class="tk"><div class="st1" style="background:${colores[i%2]}">${esc(dt.d)}<br>${esc(dt.f)}</div><div class="mn" style="background:${colores[i%2]}55"><b>${esc(ln.t)}</b>${esc(ln.d)}
     <div class="acc">${ab.length?`<button class="btn p s" data-cs="${esc(s.id)}">✓ Marcar hecho</button>`:s.tipo==='terr'?'<span class="chip">Hecha</span>':''}${s.tipo==='terr'?`<button class="btn s" data-mapa="${esc(s.id)}">🗺 Mapa</button>`:''}<button class="btn s" data-es="${esc(s.id)}">✎ Editar</button><button class="btn d s" data-bs="${esc(s.id)}">Borrar</button></div></div></div>`}).join('')||'<p class="sub">Todavía no hay salidas cargadas para esta semana.</p>'}
   ${noVisLineas(items).length?`<div class="sub" style="margin:4px 0 10px;color:var(--ink);font-weight:600">${noVisLineas(items).map(esc).join('<br>')}</div>`:''}
-  <div class="row"><button class="btn p" id="nuevaT">＋ Salida a territorio</button><button class="btn" id="nuevaO">＋ Otra actividad</button></div>
+  <div class="row"><button class="btn p" id="nuevaT">＋ Salida a territorio</button><button class="btn" id="nuevaO">＋ Otra actividad</button></div>`}
   ${items.length?`<h3>Imagen para WhatsApp</h3><div class="row"><button class="btn" data-img="salidas">🖼 Solo salidas</button><button class="btn" data-img="mapas">🗺 Solo mapas</button><button class="btn" data-img="ambas">🧩 Salidas y mapas</button><button class="btn" id="copTxt">Copiar texto</button></div>`:''}
   <div id="sform"></div><div id="sres"></div>`;
   $('#sg').onchange=ev=>{vista=ev.target.value;salGrupo=vista;vistaSel();dibujar();encuadrar();vSalida()};
-  $('#semAnt').onclick=()=>{semana=masDias(semana,-7);vSalida()};
-  $('#semSig').onclick=()=>{semana=masDias(semana,7);vSalida()};
+  $('#semAnt').onclick=()=>{elegirSem=false;semana=masDias(semana,-7);vSalida()};
+  $('#semElegir').onclick=()=>{elegirSem=!elegirSem;vSalida();if(elegirSem){const a=document.querySelector('.semIt.act')||document.querySelector('.semIt.hoy'),L=document.querySelector('.semLista');if(a&&L)L.scrollTop=Math.max(0,a.offsetTop-L.offsetTop-70);if(esMovil()){const sn=document.querySelector('.semnav'),mb=Math.max(0,document.getElementById('map').getBoundingClientRect().bottom);window.scrollBy(0,sn.getBoundingClientRect().top-mb-8)}}};
+  if(elegirSem){document.querySelectorAll('[data-sem]').forEach(b=>b.onclick=()=>{semana=b.dataset.sem;elegirSem=false;vSalida();window.scrollTo(0,0)});return}
+  $('#semSig').onclick=()=>{elegirSem=false;semana=masDias(semana,7);vSalida()};
   $('#nuevaT').onclick=()=>formTerr(gsel);
   $('#nuevaO').onclick=()=>formOtra(gsel);
   document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.cs);cerrarRegistros(regsSalida(s).filter(r=>!r.fin),s.fecha,vSalida)});
