@@ -32,7 +32,7 @@ header{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:8px 14px
 header h1{font-size:18px;margin:0;font-weight:650;flex:1}
 header select,header button{width:auto;font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:0}
 #side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
-#tabs{display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;border-bottom:1px solid var(--line);overflow:visible!important}
+#tabs{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;border-bottom:1px solid var(--line);overflow:visible!important}
 #tabs button{padding:8px 4px!important;border:0;background:none;font:inherit;font-weight:600;font-size:13.5px!important;line-height:1.15;color:var(--muted);border-radius:8px;cursor:pointer;white-space:normal!important;flex:none!important}
 #tabs button.on{background:var(--azul);color:#fff}
 #content{overflow:auto;padding:12px 14px;flex:1}
@@ -202,6 +202,34 @@ body.modoEdif #colorpor,body.modoEdif #pendBtn,body.modoEdif #capasBtn,body.modo
 .semIt{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;font-size:15.5px;padding:12px;margin-bottom:6px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
 .semIt.hoy{border:2px solid var(--verde)}.semIt.act{background:var(--azul);color:#fff;border-color:var(--azul)}.semHoy{color:var(--verde);font-size:12.5px}.semIt.act .semHoy{color:#fff}
 .semN{font-size:13px;font-weight:700;white-space:nowrap}.semN.cero{font-weight:400;opacity:.6}
+#tabs button i{font-style:normal;margin-right:4px}.icPub svg{vertical-align:-3px}
+#hdrMas,#irArriba{display:none}
+.tCorto{display:none}
+@media(max-width:800px){
+  header{flex-wrap:nowrap!important;gap:6px!important;padding:6px 8px!important;align-items:center}
+  header h1{flex:1 1 auto!important;min-width:0;font-size:17px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
+  header h1 img{display:none!important}
+  .tLargo{display:none}.tCorto{display:inline}
+  header .hdrPortal{flex:0 0 auto;padding:6px 10px!important;font-size:14px!important}
+  #nubeEstado{flex:0 0 auto;font-size:12px!important;max-width:86px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+  #hdrMas{display:flex;align-items:center;justify-content:center;flex:0 0 auto;font:inherit;font-size:15px;font-weight:700;padding:8px 12px;border-radius:10px;border:1px solid #ffffff66;background:#ffffff22;color:#fff;cursor:pointer;min-height:40px}
+  header:not(.abierto) #capasBtn,header:not(.abierto) #pendBtn,header:not(.abierto) #deshacer,header:not(.abierto) #colorpor,header:not(.abierto) #btnAyuda,header:not(.abierto) .btnTema{display:none!important}
+  header.abierto{flex-wrap:wrap!important}
+  header .hdrPortal{order:0}header h1{order:1}#nubeEstado{order:2}#hdrMas{order:3}#hdrBr{order:4;flex-basis:100%;height:0;display:none}header.abierto #hdrBr{display:block}
+  header.abierto #capasBtn,header.abierto #pendBtn,header.abierto #deshacer,header.abierto #colorpor,header.abierto #btnAyuda,header.abierto .btnTema{order:5}
+  header.abierto #capasBtn,header.abierto #deshacer,header.abierto #colorpor{flex:1 1 30%!important}
+  header.abierto .btnTema,header.abierto #btnAyuda{flex:0 0 auto!important;width:auto!important;min-width:48px}
+  #hdrMas .badge{background:#ff5252;color:#fff;border-radius:10px;font-size:11px;padding:0 6px;margin-left:5px}
+  #map{position:relative!important;height:42vh!important}
+  body.mapG #map{height:80vh!important}
+  #tabs{grid-template-columns:repeat(3,1fr)!important;gap:5px!important;padding:8px!important;background:var(--panel)}
+  #tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px!important;font-size:12.5px!important;border:1px solid var(--line)!important}
+  #tabs button.on{border-color:var(--azul)!important}
+  #tabs button i{margin:0;font-size:19px;line-height:1.1}
+  #irArriba{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:1400;display:none;align-items:center;gap:6px;font:inherit;font-weight:800;font-size:15px;padding:12px 16px;border-radius:26px;border:0;background:var(--azul);color:#fff;box-shadow:0 4px 14px #0005;cursor:pointer}
+  #irArriba.on{display:flex}
+  body:has(#sform .fbar) #irArriba{display:none!important}
+}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -355,14 +383,15 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </header>
 <aside id="side">
   <nav id="tabs">
-    <button data-t="terr" class="on">Territorios</button>
-    <button data-t="salida">Salida</button>
-    <button data-t="grupos">Grupos</button>
-    <button data-t="s13">S-13</button>
-    <button data-t="edif">🏢 Edificios</button>
-    <button data-t="calles">🛣 Calles y Negocios</button>
-    <button data-t="nov">🚫 No visitar</button>
-    <button data-t="ajustes" style="display:none">Ajustes</button>
+    <button data-t="terr" class="on"><i>🗺️</i>Territorios</button>
+    <button data-t="salida"><i>📅</i>Salida</button>
+    <button data-t="grupos"><i>👥</i>Grupos</button>
+    <button data-t="s13"><i>📄</i>S-13</button>
+    <button data-t="edif"><i>🏢</i>Edificios</button>
+    <button data-t="calles"><i>🛣️</i>Calles y Negocios</button>
+    <button data-t="publica"><i class="icPub"></i>Pred. pública</button>
+    <button data-t="nov"><i>🚫</i>No visitar</button>
+    <button data-t="ajustes" style="display:none"><i>⚙️</i>Ajustes</button>
   </nav>
   <div id="content"></div>
 </aside>
@@ -820,7 +849,7 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#s13view').classList.toggle('on',tab==='s13'&&!esMovil());
   {const ml=MODO_LUG[tab]||null;if(ml!==(window.__modoLug||null)){const antes=window.__modoLug;window.__modoLug=ml;document.body.classList.toggle('modoEdif',!!ml);dibujar();if(ml)ml.encuadrar();else if(antes)encuadrar()}}
-  ({terr:vTerr,salida:vSalida,grupos:vGrupos,s13:vS13,edif:EDIF.vista_,calles:CALL.vista_,nov:vNoVis,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
+  ({terr:vTerr,salida:vSalida,grupos:vGrupos,s13:vS13,edif:EDIF.vista_,calles:CALL.vista_,publica:PUBL.vista_,nov:vNoVis,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
 }
 function vistaSel(){
   $('#vista').innerHTML='<option value="todos">Ver: todos los grupos</option>'+D.grupos.map(g=>`<option value="${esc(g.id)}">Ver: ${esc(g.nombre)}</option>`).join('');
@@ -842,6 +871,8 @@ const mesTxtE=m=>{if(!m)return '';const [y,mo,d]=String(m).split('-');return d?d
 const mesesDesde=m=>{if(!m)return 999;const [y,mo]=m.split('-').map(Number),d=new Date();return (d.getFullYear()-y)*12+(d.getMonth()+1-mo)};
 const aDia=m=>!m?'':m.length===7?m+'-01':m;const deDia=(v,orig)=>orig&&orig.length===7&&v===orig+'-01'?orig:v;
 const LUG_NOM={curso:'En curso',hecho:'Hechos (último año)',viejo:'Hace más de un año',nunca:'Sin predicar'};
+const carIco=(sz,c)=>`<svg class="carIco" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="1.5" width="10" height="17" rx="1.2" fill="${c}"/><rect x="5.5" y="6" width="13" height="3.6" rx=".8" fill="${c}" stroke="#fff" stroke-width=".8"/><rect x="5.5" y="11" width="13" height="3.6" rx=".8" fill="${c}" stroke="#fff" stroke-width=".8"/><rect x="5.5" y="16" width="13" height="3.6" rx=".8" fill="${c}" stroke="#fff" stroke-width=".8"/><rect x="7" y="3.6" width="4.6" height="3" fill="#ffd54f"/><rect x="12.4" y="3.6" width="4.6" height="3" fill="#fff"/><rect x="7" y="8.6" width="4.6" height="3" fill="#90caf9"/><rect x="12.4" y="8.6" width="4.6" height="3" fill="#90caf9"/><rect x="7" y="13.6" width="4.6" height="3" fill="#ef9a9a"/><rect x="12.4" y="13.6" width="4.6" height="3" fill="#ef9a9a"/><circle cx="6.5" cy="20.5" r="2.6" fill="${c}" stroke="#fff" stroke-width=".9"/><path d="M16 19.6 L19 22.5 H21.5" stroke="${c}" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+const pubIcono=(c,on)=>`<svg width="30" height="34" viewBox="0 0 30 34"><path d="M15 33 L9 26 H21 Z" fill="${c}"/><rect x="2" y="1" width="26" height="26" rx="6" fill="#fff" stroke="${on?'#000':c}" stroke-width="${on?3:2.4}"/><g transform="translate(3,2)">${carIco(24,c).replace('class="carIco" ','')}</g></svg>`;
 const edIcono=(c,on)=>`<svg width="30" height="32" viewBox="0 0 30 32"><path d="M15 31 L9 24 H21 Z" fill="${c}"/><rect x="5" y="2" width="20" height="23" rx="3" fill="${c}" stroke="${on?'#000':'#fff'}" stroke-width="${on?3:2}"/><g fill="#fff"><rect x="9" y="6" width="4" height="4"/><rect x="17" y="6" width="4" height="4"/><rect x="9" y="12" width="4" height="4"/><rect x="17" y="12" width="4" height="4"/><rect x="13" y="18" width="4" height="7"/></g></svg>`;
 function mkLugares(K){
   const M={K,sel:null,vista:'lista',filtro:'',bus:'',hno:null,capa:L.layerGroup()};
@@ -867,7 +898,7 @@ function mkLugares(K){
       const tip='<b>'+esc(e.dir)+'</b><br>'+esc(s.t),abrir=()=>{M.sel=e.id;M.dibujar();M.vista='lista';render()};
       if(lineal){L.polyline(e.linea,{color:on?'#ffd600':'#fff',weight:on?16:11,opacity:1,interactive:false}).addTo(capa);
         L.polyline(e.linea,{color:s.k==='nunca'?'#5f6b66':s.c,weight:on?8:7,opacity:1}).bindTooltip(tip,{sticky:true}).on('click',abrir).addTo(capa)}
-      else L.marker([e.lat,e.lng],{icon:L.divIcon({className:'edMk',html:edIcono(s.c,on),iconSize:[30,32],iconAnchor:[15,31]}),zIndexOffset:on?1000:0}).bindTooltip(tip,{direction:'top',offset:[0,-28]}).on('click',abrir).addTo(capa)}
+      else L.marker([e.lat,e.lng],{icon:L.divIcon({className:'edMk',html:(K.mk||edIcono)(s.c,on),iconSize:[30,32],iconAnchor:[15,31]}),zIndexOffset:on?1000:0}).bindTooltip(tip,{direction:'top',offset:[0,-28]}).on('click',abrir).addTo(capa)}
     $('#leyenda').innerHTML='<span class="lt">Leyenda ▾</span><div class="lc"><b>'+K.Unos+'</b><br>'+[['curso',HEX.curso],['hecho',HEX.verde],['viejo',HEX.amarillo],['nunca','#9aa3a0']].map(([k,c])=>`<span class="dot" style="background:${c}"></span> ${LUG_NOM[k]}`).join('<br>')+'</div>';
   };
   function hnos(){
@@ -984,8 +1015,25 @@ function mkLugares(K){
 const LUGARES=[];
 const EDIF=mkLugares({key:'edificios',ico:'🏢',titulo:'🏢 Predicación en edificios',uno:'edificio',unos:'edificios',Unos:'Edificios',Uno:'Edificio',lbl:'Dirección',ej:'Ej. Pedro Luro 971',tipo:'punto',coment:'Ej.: cómo es el portero, cuántos departamentos, quién atendió.',impTitulo:'Registro de asignación de edificios'});
 const CALL=mkLugares({key:'callesPred',ico:'🛣',titulo:'🛣 Calles y negocios',uno:'calle',unos:'calles',Unos:'Calles',Uno:'Calle',lbl:'Calle y entre qué calles',ej:'Ej. Unanué entre Av. Perón y Av. México',tipo:'linea',fem:true,coment:'Ej.: qué negocios hay, horarios, quién atendió.',impTitulo:'Registro de calles y negocios'});
-LUGARES.push(EDIF,CALL);
-const MODO_LUG={edif:EDIF,calles:CALL};
+const PUBL=mkLugares({key:'publica',ico:carIco(20,'#1565c0'),mk:pubIcono,titulo:carIco(22,'#1565c0')+' Predicación pública',uno:'lugar',unos:'lugares',Unos:'Lugares',Uno:'Lugar',lbl:'Lugar o dirección',ej:'Ej. Plaza San Martín, frente a la Catedral',tipo:'punto',coment:'Ej.: días y horarios, permisos, quiénes suelen ir.',impTitulo:'Registro de predicación pública'});
+LUGARES.push(EDIF,CALL,PUBL);
+const MODO_LUG={edif:EDIF,calles:CALL,publica:PUBL};
+// ---- Celular: encabezado de una línea con menú, título corto y botón para volver al mapa ----
+setTimeout(function(){
+  const hdr=document.querySelector('header'),h1=hdr&&hdr.querySelector('h1');
+  if(h1)for(const n of [...h1.childNodes])if(n.nodeType===3&&n.textContent.trim()){const sp=document.createElement('span');sp.innerHTML='<span class="tLargo">'+esc(n.textContent.trim())+'</span><span class="tCorto">Territorios</span>';h1.replaceChild(sp,n);break}
+  const mas=document.createElement('button');mas.id='hdrMas';mas.type='button';mas.innerHTML='☰ Más';
+  const nube=document.getElementById('nubeEstado');hdr.insertBefore(mas,nube?nube.nextSibling:null);const br=document.createElement('div');br.id='hdrBr';hdr.appendChild(br);
+  mas.onclick=()=>{hdr.classList.toggle('abierto');mas.innerHTML=hdr.classList.contains('abierto')?'✕ Cerrar':'☰ Más';marcarPend()};
+  const marcarPend=()=>{const pb=document.getElementById('pendBtn');if(hdr.classList.contains('abierto'))return;const n=pb&&pb.style.display!=='none'?parseInt(pb.textContent.replace(/\D/g,''))||0:0;mas.innerHTML='☰ Más'+(n?'<span class="badge">'+n+'</span>':'')};
+  setInterval(marcarPend,3000);
+  document.addEventListener('click',e=>{if(hdr.classList.contains('abierto')&&!hdr.contains(e.target)&&!(e.target.closest&&e.target.closest('#capasPanel'))){hdr.classList.remove('abierto');marcarPend()}});
+  document.querySelectorAll('.icPub').forEach(e=>e.innerHTML=carIco(20,'currentColor'));
+  const up=document.createElement('button');up.id='irArriba';up.type='button';up.innerHTML='🗺️ Mapa ↑';document.body.appendChild(up);
+  up.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+  addEventListener('scroll',()=>{const m=document.getElementById('map');up.classList.toggle('on',!!m&&m.getBoundingClientRect().bottom<0)},{passive:true});
+},0);
+
 
 /* --- lista de territorios --- */
 function vTerr(){
@@ -1971,7 +2019,7 @@ function datosS13L(M){
 }
 function hojasS13(filas){
   const POR=20,hojas=[];for(let i=0;i<Math.max(filas.length,1);i+=POR)hojas.push(filas.slice(i,i+POR));
-  const ML=MODO_LUG[s13cfg.grupo],titulo=s13cfg.grupo==='todos'?'':' · '+(ML?(ML===CALL?'Calles y negocios':ML.K.Unos):grupo(s13cfg.grupo).nombre);
+  const ML=MODO_LUG[s13cfg.grupo],titulo=s13cfg.grupo==='todos'?'':' · '+(ML?(ML===CALL?'Calles y negocios':ML===PUBL?'Predicación pública':ML.K.Unos):grupo(s13cfg.grupo).nombre);
   const fila=f=>{const c=[0,1,2,3].map(i=>f.a[i]||{a:'',f1:'',f2:''});
     return `<tr><td class="n" rowspan="2">${esc(f.n)}</td><td rowspan="2">${f13(f.u)}</td>${c.map(x=>`<td colspan="2" class="gr asig">${esc(x.a)}</td>`).join('')}</tr><tr>${c.map(x=>`<td class="gr">${f13(x.f1)}</td><td>${f13(x.f2)}</td>`).join('')}</tr>`};
   return hojas.map((h,k)=>{const rel=h.concat(Array(POR-h.length).fill({n:'',u:'',a:[]}));
@@ -1991,7 +2039,7 @@ function vS13(){
   <div class="row" style="gap:16px"><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="radio" name="s13m" value="anio" ${s13cfg.modo==='anio'?'checked':''}> Año de servicio</label><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="radio" name="s13m" value="rango" ${s13cfg.modo==='rango'?'checked':''}> Entre fechas</label></div>
   <div id="s13rango" class="row" style="${s13cfg.modo==='rango'?'':'display:none'}"><div style="flex:1"><label>Desde (mes y año)</label><input type="month" id="s13d" value="${s13cfg.desde}"></div><div style="flex:1"><label>Hasta (mes y año)</label><input type="month" id="s13h" value="${s13cfg.hasta}"></div></div>
   <div id="s13anio" style="${s13cfg.modo==='anio'?'':'display:none'}"><label>Año de servicio</label><select id="s13a">${anios.map(a=>`<option value="${a}" ${a===s13cfg.anio?'selected':''}>${a} (sep ${a-1} – ago ${a})</option>`).join('')}</select></div>
-  <label style="margin-top:6px">Territorios</label><select id="s13g"><option value="todos">Todos</option>${D.grupos.map(g=>`<option value="${esc(g.id)}" ${g.id===s13cfg.grupo?'selected':''}>${esc(g.nombre)}</option>`).join('')}<option value="edif" ${s13cfg.grupo==='edif'?'selected':''}>🏢 Edificios</option><option value="calles" ${s13cfg.grupo==='calles'?'selected':''}>🛣 Calles y negocios</option></select>
+  <label style="margin-top:6px">Territorios</label><select id="s13g"><option value="todos">Todos</option>${D.grupos.map(g=>`<option value="${esc(g.id)}" ${g.id===s13cfg.grupo?'selected':''}>${esc(g.nombre)}</option>`).join('')}<option value="edif" ${s13cfg.grupo==='edif'?'selected':''}>🏢 Edificios</option><option value="calles" ${s13cfg.grupo==='calles'?'selected':''}>🛣 Calles y negocios</option><option value="publica" ${s13cfg.grupo==='publica'?'selected':''}>🛒 Predicación pública</option></select>
   <label style="display:flex;gap:6px;align-items:center;color:var(--ink);margin-top:8px"><input type="checkbox" id="s13v" ${s13cfg.vacios?'checked':''}> Incluir territorios sin movimiento en el año</label>
   <p class="sub">${filas.length} renglones · ${Math.max(1,Math.ceil(filas.length/20))} hojas.</p>
   <div class="row"><button class="btn" id="s13ver" style="${esMovil()?'':'display:none'}">📄 Ver planilla</button><button class="btn p" id="s13p">🖨 Imprimir o guardar como PDF</button></div>
