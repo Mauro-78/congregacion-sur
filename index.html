@@ -343,11 +343,15 @@ function numWA(cel,tel){
     if(x===cel&&d.length===6)return '5492954'+d}
   return ''}
 const fmtWA=n=>n?'+'+n.slice(0,2)+' '+n.slice(2,3)+' '+n.slice(3,7)+' '+n.slice(7,9)+'-'+n.slice(9):'';
-function msgAcceso(nom,usr,clave){const pn=tcN(String(nom||'').split(' ')[0]);
-  return `Hola ${pn}! 👋\nYa tenés tu usuario para el portal de la Congregación Sur:\n\n🔗 ${PORTAL_URL}\n👤 Usuario: ${usr}\n🔑 Contraseña: ${clave}\n\nLa primera vez que entres te va a pedir que elijas una contraseña nueva (de 8 letras o números como mínimo). Si tenés alguna duda, avisame.`}
+function msgAcceso(nom,usr,clave,uid){const pn=tcN(String(nom||'').split(' ')[0]);
+  const datos=`🔗 ${PORTAL_URL}\n👤 Usuario: ${usr}\n🔑 Contraseña: ${clave}`;
+  if(uid&&YA_ENTRO.has(uid))return `Hola ${pn}, estos son tus nuevos datos para entrar al portal de la Congregación Sur:\n\n${datos}\n\nAl entrar te va a pedir que elijas una contraseña nueva. Saludos.`;
+  return `Hola ${pn}, ¿cómo estás? Te voy a enviar un enlace a una aplicación para que puedas ver varias novedades de la congregación: anuncios, asignaciones, salidas y territorios, y algo más.\n\nAbajo del todo vas a ver un botón que dice «Mis datos»: son los datos que el secretario tiene de vos. Por favor, revisalos y, si hay algo mal, lo podés corregir y avisar con el botón que está al final.\n\nEste es el enlace y tu usuario para el portal de la Congregación Sur:\n\n${datos}\n\nLa primera vez que entres te va a pedir que elijas una contraseña nueva (de 8 letras o números como mínimo). Si tenés alguna duda, avisame. Un abrazo.`}
+let YA_ENTRO=new Set();
 let lista=[],CLAVES={},CONT={},filtroU='',ordenPub=(()=>{try{return localStorage.getItem('ordenPubU')||'az'}catch(e){return 'az'}})();
 async function cargarUsuarios(){
-  const [r1,r2,r3,r4]=await Promise.all([sb.from('perfiles').select('*').order('nombre'),sb.from('permisos').select('*'),sb.from('claves_provisorias').select('*'),sb.rpc('admin_contactos_usuarios')]);
+  const [r1,r2,r3,r4,r5]=await Promise.all([sb.from('perfiles').select('*').order('nombre'),sb.from('permisos').select('*'),sb.from('claves_provisorias').select('*'),sb.rpc('admin_contactos_usuarios'),sb.rpc('admin_ya_entraron')]);
+  YA_ENTRO=new Set(((r5&&r5.data)||[]).map(x=>typeof x==='string'?x:(x.admin_ya_entraron||Object.values(x)[0])));
   if(r1.error||r2.error)throw (r1.error||r2.error);
   CLAVES={};(r3.data||[]).forEach(c=>CLAVES[c.user_id]=c);CONT={};(r4.data||[]).forEach(c=>CONT[c.user_id]=c);
   lista=r1.data.map(p=>({...p,perm:r2.data.filter(x=>x.user_id===p.id)}));
@@ -423,7 +427,7 @@ async function vAccesos(){
   const fila=u=>{const c=CLAVES[u.id],k=CONT[u.id]||{},n=numWA(k.celular,k.telefono);
     return `<div class="acc ${c.enviada?'env':''}"><div style="flex:1;min-width:200px"><b>${esc(tcN(u.nombre))}</b> ${c.enviada?'<span class="chip">✓ enviado</span>':''}
       <div class="sub">Usuario <b>${esc(u.usuario)}</b> · Contraseña <b class="mono">${esc(c.clave)}</b>${n?' · 📱 '+esc(fmtWA(n)):' · <span style="color:#e0a400">sin celular en Gestión</span>'}</div></div>
-      <a class="btn p s" target="_blank" rel="noopener" data-wa="${u.id}" href="https://wa.me/${n}?text=${encodeURIComponent(msgAcceso(u.nombre,u.usuario,c.clave))}">📲 WhatsApp</a>
+      <a class="btn p s" target="_blank" rel="noopener" data-wa="${u.id}" href="https://wa.me/${n}?text=${encodeURIComponent(msgAcceso(u.nombre,u.usuario,c.clave,u.id))}">📲 WhatsApp</a>
       <button class="btn s" data-cp="${u.id}">📋 Copiar</button>${u.debe_cambiar_clave?`<button class="btn s" data-qu="${u.id}" title="Quitarle el usuario (sigue en Gestión)">🗑 Quitar usuario</button>`:''}</div>`};
   $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:10px"><button class="btn" id="aVolver">← Usuarios</button><h2 style="flex:1;margin:0">Mandar accesos (${xs.length})</h2></div>
    <div class="aviso" style="margin:0 0 12px">Tocá <b>📲 WhatsApp</b> para abrir el chat con el mensaje ya escrito (usuario, contraseña y el enlace al portal) y solo tocás enviar. Si no tiene celular cargado, se abre WhatsApp para que elijas el contacto. Los que ya mandaste quedan abajo marcados. Cuando la persona entra y elige su contraseña, desaparece de esta lista. Si todavía no entró y decidís no darle acceso (por ejemplo, un menor sin autorización de los padres), tocá <b>🗑 Quitar usuario</b>.</div>
@@ -432,7 +436,7 @@ async function vAccesos(){
   document.querySelectorAll('[data-qu]').forEach(b=>b.onclick=()=>{const u=lista.find(x=>x.id===b.dataset.qu);pedirMotivo(`Quitarle el usuario a ${tcN(u.nombre)}`,`Se borra el usuario <b>${esc(u.usuario)}</b> y su contraseña inicial: si ya le mandaste el mensaje, no le va a funcionar. En Gestión no cambia nada. Pasa a la lista <b>Sin usuario</b>, desde donde se lo podés volver a crear.`,'🗑 Quitar usuario',async m=>{const {error}=await sb.rpc('admin_quitar_sin_entrar',{p_user:u.id,p_motivo:m});if(error)return errEs(error.message);toast('Se quitó el usuario de '+tcN(u.nombre));vAccesos()},true)});
   const marcar=async id=>{if(CLAVES[id].enviada)return;const t=new Date().toISOString();CLAVES[id].enviada=t;await sb.from('claves_provisorias').update({enviada:t}).eq('user_id',id)};
   document.querySelectorAll('[data-wa]').forEach(a=>a.addEventListener('click',()=>{marcar(a.dataset.wa);setTimeout(vAccesos,800)}));
-  document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const u=lista.find(x=>x.id===b.dataset.cp);navigator.clipboard.writeText(msgAcceso(u.nombre,u.usuario,CLAVES[u.id].clave)).then(()=>{toast('Mensaje copiado');marcar(u.id);setTimeout(vAccesos,600)},()=>toast('No se pudo copiar'))});
+  document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const u=lista.find(x=>x.id===b.dataset.cp);navigator.clipboard.writeText(msgAcceso(u.nombre,u.usuario,CLAVES[u.id].clave,u.id)).then(()=>{toast('Mensaje copiado');marcar(u.id);setTimeout(vAccesos,600)},()=>toast('No se pudo copiar'))});
 }
 // ---- motivo (no crear / quitar) ----
 const MOTIVOS=['Menor: falta autorización de los padres','Persona mayor: depende de otros','No usa celular'];
@@ -515,7 +519,7 @@ function editarUsuario(u){
 // confirmación propia (sin cuadros del navegador): segundo clic confirma
 let _conf=null;function confirmar(txt){if(_conf===txt){_conf=null;return true}_conf=txt;$('#eErr').innerHTML='<span style="color:#ffe3a3">'+esc(txt)+' Tocá el botón de nuevo para confirmar.</span>';setTimeout(()=>{if(_conf===txt)_conf=null},8000);return false}
 function mostrarProvisoria(u,clave,titulo){
-  const k=CONT[u.id]||{},n=numWA(k.celular,k.telefono),msg=msgAcceso(u.nombre,u.usuario,clave);
+  const k=CONT[u.id]||{},n=numWA(k.celular,k.telefono),msg=msgAcceso(u.nombre,u.usuario,clave,u.id);
   modal(`<h2>${esc(titulo)}</h2><p class="sub">Pasale estos datos a <b>${esc(tcN(u.nombre))}</b>. Al entrar, el sistema le va a pedir que elija su propia contraseña.</p>
    <label>Usuario</label><div class="provisoria" style="font-size:18px">${esc(u.usuario)}</div>
    <label>Contraseña inicial</label><div class="provisoria" id="pv">${esc(clave)}</div>
