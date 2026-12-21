@@ -244,19 +244,48 @@ details.acc{border:1px solid var(--line);border-radius:12px;margin:8px 0;backgro
 <script>
 window.NUBE=(function(){
   const sb=supabase.createClient('https://bdqctkzdysvkpqpfzbmx.supabase.co','sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4',{auth:{persistSession:true,storageKey:'congsur-sesion'}});window.sb=sb;
-  let version=null,puede=false,pendiente=null,tm=null,enVuelo=false,yo=null,avisoEstado=()=>{};
+  let version=null,puede=false,pendiente=null,tm=null,enVuelo=false,yo=null,avisoEstado=()=>{},base=null,fusiones=0;
+  // ---- combinar cambios de dos personas (base = lo último que vino del servidor) ----
+  const igual=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+  const esObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  const conId=a=>Array.isArray(a)&&a.length>0&&a.every(x=>esObj(x)&&x.id!=null)&&new Set(a.map(x=>String(x.id))).size===a.length;
+  function combinar(b,l,r,ch){
+    if(igual(l,b))return r;if(igual(r,b))return l;if(igual(l,r))return l;
+    if(esObj(l)&&esObj(r)){const o={},bb=esObj(b)?b:{};
+      for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=combinar(bb[k],l[k],r[k],ch);if(v!==undefined)o[k]=v}return o}
+    if(Array.isArray(l)&&Array.isArray(r)&&(conId(l)||conId(r))&&(!l.length||conId(l))&&(!r.length||conId(r))&&(!Array.isArray(b)||!b.length||conId(b))){
+      const M=a=>new Map((a||[]).map(x=>[String(x.id),x])),B=M(Array.isArray(b)?b:[]),L=M(l),R=M(r),out=[];
+      const uno=(id)=>{const bv=B.get(id),lv=L.get(id),rv=R.get(id);
+        if(lv===undefined&&rv===undefined)return;
+        if(lv===undefined){if(bv===undefined||!igual(rv,bv)){if(bv!==undefined)ch.n++;return rv}return}   // lo borré yo: si el otro no lo tocó, queda borrado
+        if(rv===undefined){if(bv===undefined)return lv;if(!igual(lv,bv)){ch.n++}return}                 // lo borró el otro
+        return combinar(bv,lv,rv,ch)};
+      for(const x of r){const v=uno(String(x.id));if(v!==undefined)out.push(v)}
+      for(const x of l){const id=String(x.id);if(R.has(id))continue;const v=uno(id);if(v!==undefined)out.push(v)}
+      return out}
+    ch.n++;return r;   // los dos cambiaron lo mismo: queda lo del otro
+  }
+  async function traerRemoto(){const {data,error}=await sb.from('territorios_estado').select('datos,version').eq('id',1).maybeSingle();if(error||!data)throw error||new Error('sin datos');return data}
+  async function fusionar(json){
+    try{const rem=await traerRemoto();const loc=pendiente||json;pendiente=null;const ch={n:0};
+      const comb=combinar(base?JSON.parse(base):{},JSON.parse(loc),rem.datos,ch);
+      version=rem.version;base=JSON.stringify(rem.datos);
+      if(typeof window.__aplicarFusion!=='function')return conflicto();
+      window.__aplicarFusion(comb,ch.n);   // deja D combinado y vuelve a programar el guardado
+    }catch(e){conflicto()}
+  }
   const est=t=>{const e=document.getElementById('nubeEstado');if(e)e.textContent=t};
   async function subir(){
     if(!pendiente||enVuelo)return;enVuelo=true;const json=pendiente;pendiente=null;est('Guardando…');
     const {data,error}=await sb.rpc('guardar_territorios',{p_datos:JSON.parse(json),p_version:version});
     enVuelo=false;
     if(error){
-      if(/conflicto/.test(error.message)){est('');conflicto();return}
+      if(/conflicto/.test(error.message)){if(++fusiones>4){est('');conflicto();return}est('Combinando con lo de otra persona…');await fusionar(json);return}
       if(/JWT|expired|session/i.test(error.message)){alertaSesion();return}
       pendiente=pendiente||json;est('⚠ Sin guardar');setTimeout(subir,8000);
       try{window.__toast&&__toast('No se pudo guardar en el servidor: '+error.message.replace(/^.*?:\s*/,''))}catch(e){}
       return}
-    version=data;est('✓ Guardado');if(pendiente)subir();
+    version=data;base=json;fusiones=0;est('✓ Guardado');if(pendiente)subir();
   }
   function conflicto(){
     const d=document.getElementById('cargaPortal')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'cargaPortal'}));
@@ -276,12 +305,12 @@ window.NUBE=(function(){
       yo=ses;puede=ses.es_super||['admin','aux'].includes(perm.rol);
       const {data,error}=await sb.from('territorios_estado').select('datos,version').eq('id',1).maybeSingle();
       if(error){document.getElementById('cargaPortal').innerHTML='<b>No se pudieron leer los datos.</b><div>'+error.message+'</div><a href="">Reintentar</a>';return null}
-      version=data?data.version:null;
+      version=data?data.version:null;base=data?JSON.stringify(data.datos):null;
       return {datos:data?data.datos:null,yo:ses,puede,perm};
     },
     programar(json){if(!puede)return;pendiente=json;est('Cambios sin guardar…');clearTimeout(tm);tm=setTimeout(subir,1500)},
     puede:()=>puede,yo:()=>yo,
-    async revisar(){if(pendiente||enVuelo||version==null)return;const {data}=await sb.rpc('territorios_version');if(data&&data!==version){const d=document.getElementById('cargaPortal');d.style.display='flex';d.innerHTML='<b>Hay cambios nuevos de otra persona.</b><button onclick="location.reload()" style="padding:10px 18px;border-radius:8px;border:0;font-weight:700;cursor:pointer">Ver lo último</button>'}},
+    async revisar(){if(pendiente||enVuelo||version==null)return;const {data}=await sb.rpc('territorios_version');if(data&&data!==version&&typeof window.__aplicarFusion==='function'){try{const rem=await traerRemoto();if(pendiente||enVuelo)return;version=rem.version;base=JSON.stringify(rem.datos);window.__aplicarFusion(rem.datos,0,true);return}catch(e){}}if(data&&data!==version){const d=document.getElementById('cargaPortal');d.style.display='flex';d.innerHTML='<b>Hay cambios nuevos de otra persona.</b><button onclick="location.reload()" style="padding:10px 18px;border-radius:8px;border:0;font-weight:700;cursor:pointer">Ver lo último</button>'}},
     hayPendiente:()=>!!pendiente||enVuelo
   };
 })();
@@ -490,6 +519,13 @@ function save(){
   try{actualizarPend()}catch(e){}
 }
 save();pila.length=0;window.__arrancado=true;
+window.__aplicarFusion=(datos,choques,silencioso)=>{
+  D=datos;foto=JSON.stringify(D);try{localStorage.setItem(KEY,foto)}catch(e){}
+  pila.length=0;{const b=document.getElementById('deshacer');if(b)b.disabled=true}
+  if(!silencioso)NUBE.programar(foto);
+  try{vistaSel();dibujar();if(sel&&!D.territorios.some(t=>t.id===sel))sel=null;const m=document.getElementById('modal');let fs=null;try{fs=formS}catch(e){}if(!(m&&m.style.display==='block')&&!fs)render();actualizarPend()}catch(e){console.error(e)}
+  try{if(!silencioso)toast(choques?'Otra persona guardó al mismo tiempo. Se combinó todo; en '+choques+' cosa'+(choques>1?'s':'')+' que tocaron los dos quedó lo del otro.':'Otra persona guardó al mismo tiempo: se combinaron los cambios de los dos.')}catch(e){}
+};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
 const hoy=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
