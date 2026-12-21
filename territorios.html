@@ -261,6 +261,8 @@ details.acc{border:1px solid var(--line);border-radius:12px;margin:8px 0;backgro
 .tbadge{background:#e53935;color:#fff;border-radius:10px;font-size:11px;font-weight:800;padding:0 6px;margin-left:4px;display:none}#tabs button.on .tbadge{background:#fff;color:#e53935}
 .pendBs{display:flex;flex-direction:column;gap:4px}.pendBs .btn{white-space:nowrap}.chipPas{background:#fff3e0;color:#8a4b00;border:1px solid #f0c27a}
 @media(max-width:800px){#tabs button .tbadge{position:absolute;top:3px;right:6px;margin:0}#tabs button{position:relative}}
+.calT{font-weight:800;margin:8px 0 4px}.calI{display:flex!important;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:5px 0;cursor:pointer;color:var(--ink)!important;font-size:15px}.calI.on{border:2px solid #1e6be6;background:#e8f0fd}.calI input{width:22px;height:22px;margin-top:2px;flex:none}[data-tema=oscuro] .calI.on{background:#1a2638}
+.chipsT{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chipT{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:16px;padding:6px 12px;cursor:pointer}[data-tema=oscuro] .chipT{background:#1d2120}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1700,7 +1702,8 @@ function diaTxt(s){if(!s.fecha)return {d:s.diaTexto||'Toda la semana',f:''};cons
 function lineas(s,conHora){
   const h=conHora&&s.hora?' · '+s.hora+' hs':'';
   if(s.tipo==='otra')return {t:s.titulo||'Actividad',d:[s.detalle,s.conductor?'Conductor '+s.conductor:''].filter(Boolean).join(' · ')+h};
-  return {t:s.lugar||'Lugar a confirmar',d:'Terr '+terrTxt(s)+' · Conductor '+(s.conductor||'a confirmar')+h};
+  const cs=(s.calles||[]).map(id=>{const c=(D.callesPred||[]).find(x=>x.id===id);return c?c.dir:''}).filter(Boolean),tt=(s.terr||[]).length?'Terr '+terrTxt(s):'';
+  return {t:s.lugar||'Lugar a confirmar',d:[tt,cs.length?'Calles y negocios: '+cs.join('; '):''].filter(Boolean).join(' · ')+' · Conductor '+(s.conductor||'a confirmar')+h};
 }
 function cercanos(t,n=3){
   const c=turf.centroid(turfPoly(t.poly));
@@ -1733,9 +1736,9 @@ function vSalida(){
   <div class="salTop">${gruposS.length>1?`<select id="sg" class="salG">${gruposS.map(x=>`<option value="${esc(x.id)}" ${x.id===gsel?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>`:`<div class="salG1"><span class="dot" style="background:${esc(g.color||'#999')}"></span>${esc(g.nombre)}</div>`}
   <div class="semnav"><button class="btn s semFl" id="semAnt" aria-label="Semana anterior">◀</button><button class="semBtn ${elegirSem?'on':''}" id="semElegir">📅 ${rangoTxt(semana)} <span>▾</span></button><button class="btn s semFl" id="semSig" aria-label="Semana siguiente">▶</button></div></div>
   ${elegirSem?listaSemanas(gsel):`<div class="salAdd"><button class="btn p" id="nuevaT">＋ Salida a territorio</button><button class="btn" id="nuevaO">＋ Otra actividad</button></div>
-  ${items.map((s,i)=>{const dt=diaTxt(s),ln=lineas(s,false),ab=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];
+  ${items.map((s,i)=>{const dt=diaTxt(s),ln=lineas(s,false),ab=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[],abC=s.tipo==='terr'?calRegsSalida(s).filter(x=>!x.r.fin):[];
     return `<div class="tk"><div class="st1" style="background:${colores[i%2]}">${esc(dt.d)}<br>${esc(dt.f)}${s.hora?`<div class="tkH">${esc(s.hora)}</div>`:''}</div><div class="mn" style="background:${colores[i%2]}55"><b>${esc(ln.t)}${s.fija?' <span class="chipFija" title="Se repite todas las semanas">🔁 fija</span>':''}</b>${esc(ln.d)}
-    <div class="acc">${ab.length?`<button class="btn p s" data-cs="${esc(s.id)}">✓ Marcar hecho</button><button class="btn s" data-pss="${esc(s.id)}" title="Si no se hizo o no se completó, se pasa a la salida de la semana que viene">↪ Pasar</button>`:s.tipo==='terr'?(()=>{const mv=D.registros.filter(r=>(r.salidasPrev||[]).includes(s.id)).map(r=>r.t),hc=regsSalida(s).length;return (hc?'<span class="chip">Hecha</span>':'')+(mv.length?`<span class="chip chipPas">↪ ${esc([...new Set(mv)].join(', '))} pasó a otra semana</span>`:'')||'<span class="chip">Hecha</span>'})():''}${s.tipo==='terr'?`<button class="btn s" data-mapa="${esc(s.id)}">🗺 Mapa</button>`:''}<button class="btn s" data-es="${esc(s.id)}">✎ Editar</button><button class="btn d s" data-bs="${esc(s.id)}" aria-label="Borrar">🗑 Borrar</button></div></div></div>`}).join('')||'<p class="sub salVacia">Todavía no hay salidas cargadas para esta semana.</p>'}
+    <div class="acc">${ab.length||abC.length?`<button class="btn p s" data-cs="${esc(s.id)}">✓ Marcar hecho</button>${ab.length?`<button class="btn s" data-pss="${esc(s.id)}" title="Si no se hizo o no se completó, se pasa a la salida de la semana que viene">↪ Pasar</button>`:''}`:s.tipo==='terr'?(()=>{const mv=D.registros.filter(r=>(r.salidasPrev||[]).includes(s.id)).map(r=>r.t),hc=regsSalida(s).length;return (hc?'<span class="chip">Hecha</span>':'')+(mv.length?`<span class="chip chipPas">↪ ${esc([...new Set(mv)].join(', '))} pasó a otra semana</span>`:'')||'<span class="chip">Hecha</span>'})():''}${s.tipo==='terr'&&(s.terr||[]).length?`<button class="btn s" data-mapa="${esc(s.id)}">🗺 Mapa</button>`:''}<button class="btn s" data-es="${esc(s.id)}">✎ Editar</button><button class="btn d s" data-bs="${esc(s.id)}" aria-label="Borrar">🗑 Borrar</button></div></div></div>`}).join('')||'<p class="sub salVacia">Todavía no hay salidas cargadas para esta semana.</p>'}
   ${noVisLineas(items).length?`<div class="sub" style="margin:4px 0 10px;color:var(--ink);font-weight:600">${noVisLineas(items).map(esc).join('<br>')}</div>`:''}`}
   ${items.length&&!elegirSem?`<details class="acc salWa"><summary><span>📤 Compartir por WhatsApp</span></summary><div class="accB"><div class="salWaB"><button class="btn" data-img="salidas">🖼 Imagen de las salidas</button><button class="btn" data-img="mapas">🗺 Imagen de los mapas</button><button class="btn" data-img="ambas">🧩 Salidas y mapas</button><button class="btn" id="copTxt">📋 Copiar texto</button></div></div></details>`:''}
   </div><div id="sform"></div><div id="sres"></div>`;
@@ -1747,14 +1750,14 @@ function vSalida(){
   $('#semSig').onclick=()=>{elegirSem=false;semana=masDias(semana,7);vSalida()};
   $('#nuevaT').onclick=()=>formTerr(gsel);
   $('#nuevaO').onclick=()=>formOtra(gsel);
-  document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.cs);cerrarRegistros(regsSalida(s).filter(r=>!r.fin),s.fecha,vSalida,s)});
+  document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.cs),rt=regsSalida(s).filter(r=>!r.fin),sigue=()=>cerrarCalles(s,s.fecha,vSalida);if(rt.length)cerrarRegistros(rt,s.fecha,()=>setTimeout(sigue,250),s);else sigue()});
   document.querySelectorAll('[data-pss]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.pss);pasarSemana(regsSalida(s).filter(r=>!r.fin),s)});
   document.querySelectorAll('[data-mapa]').forEach(b=>b.onclick=()=>mapaSalida(D.salidas.find(x=>x.id===b.dataset.mapa)));
   document.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.es);s.tipo==='otra'?formOtra(gsel,s):editarSalida(s)});
   document.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.bs);const fj=s.fija&&fijaDe(s);
     modal(`<h2>¿Borrar esta salida?</h2><p>${s.tipo==='terr'?`Se borran también los registros que todavía no se marcaron como hechos (${esc(terrTxt(s))}).`:esc(s.titulo||'')}</p>${fj?`<p class="sub">Es una salida fija: se borra solo de esta semana.</p><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" id="bsFin"> Dejar de repetirla también en las próximas semanas</label>`:''}`,()=>{
       if(fj){if($('#bsFin')&&$('#bsFin').checked)quitarFija(fj,semanaDe(s));else{D.config.fijasOmit={...(D.config.fijasOmit||{}),[fj.id+'|'+semanaDe(s)]:1}}}
-      let rs=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];rs=rs.filter(r=>{if(r.salidasPrev&&r.salidasPrev.length){r.salida=r.salidasPrev.pop();if(!r.salidasPrev.length)delete r.salidasPrev;if(r.iniAnt){r.ini=r.iniAnt;delete r.iniAnt}return false}return true});D.salidas=D.salidas.filter(x=>x!==s);D.registros=D.registros.filter(r=>!rs.includes(r));save();dibujar();vSalida();toast('Salida borrada')},'Borrar')});
+      let rs=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];rs=rs.filter(r=>{if(r.salidasPrev&&r.salidasPrev.length){r.salida=r.salidasPrev.pop();if(!r.salidasPrev.length)delete r.salidasPrev;if(r.iniAnt){r.ini=r.iniAnt;delete r.iniAnt}return false}return true});calRegsSalida(s).forEach(x=>{if(!x.r.fin)x.c.regs=x.c.regs.filter(r=>r!==x.r)});D.salidas=D.salidas.filter(x=>x!==s);D.registros=D.registros.filter(r=>!rs.includes(r));save();dibujar();vSalida();toast('Salida borrada')},'Borrar')});
   if(items.length){document.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>imagenCombinada(gsel,items,b.dataset.img));
     $('#copTxt').onclick=()=>{const t=textoSemana(gsel,items);navigator.clipboard.writeText(t).then(()=>toast('Texto copiado')).catch(()=>{$('#sres').innerHTML='<pre class="wa"></pre>';$('#sres pre').textContent=t;toast('Copialo desde abajo')})}}
 }
@@ -1810,32 +1813,83 @@ function corregirNombres(txt){
   return out;
 }
 function formOtra(gsel,s){
-  const g=grupo(gsel);
-  const u=s||{titulo:'Predicación telefónica',detalle:'',diaTexto:'',...((D.config.ultOtra||{})[gsel]||{}),hora:horaDef(gsel),fecha:'',conductor:''};const fj=s&&s.fija?fijaDe(s):null;
-  modal(`<h2>${s?'Editar actividad':'Otra actividad'}</h2><p class="sub">Para lo que no es un territorio: predicación telefónica, pública, Salón del Reino, etc.</p>
-  <label>Qué es</label><input id="ot" value="${esc(u.titulo||'')}" placeholder="Ej. Predicación telefónica">
-  <label>Detalle</label><input id="od" value="${esc(u.detalle||'')}" placeholder="Ej. ID 844 0225 6636 · Contraseña 479104"><div class="sub" id="odHint" style="color:#1565c0"></div>
-  <div class="row"><div style="flex:1"><label>Fecha</label><input type="date" id="of" value="${esc(u.fecha||'')}"></div><div style="flex:1"><label>Hora</label>${horaSel('oh',u.hora||'')}</div></div>
-  <label>Si no es un día solo, escribilo acá</label><input id="odt" value="${esc(u.diaTexto||'')}" placeholder="Ej. Lunes a sábado"><span class="sub">Si elegís una fecha, esto se ignora.</span>
-  <label>Conductor (opcional)</label><input id="oc" class="mayus" list="dlc" value="${esc(u.conductor||'')}"><datalist id="dlc">${conductores().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  const u=s||{titulo:'',detalle:'',diaTexto:'',hora:horaDef(gsel),fecha:'',conductor:''};const fj=s&&s.fija?fijaDe(s):null;
+  formS=null;salGrupo=gsel;$('#sres').innerHTML='';
+  const wk=u.fecha?lunesDe(u.fecha):(s?semanaDe(s):semana),DC=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const varios=!u.fecha&&!!u.diaTexto;
+  const diasH=DC.map((d,k)=>{const f=masDias(wk,k),n=+f.slice(8,10);return `<button type="button" class="dia ${f===u.fecha?'on':''} ${f===hoy()?'hoy':''} ${f<hoy()?'pas':''}" data-dia="${f}"><b>${d}</b><small>${n}</small></button>`}).join('');
+  const ult=[...new Set([...(D.salidas||[]).filter(x=>x.tipo==='otra').map(x=>x.titulo).filter(Boolean).slice(-40).reverse(),'Telefónica','Broadcasting','Reunión social','Predicación pública'])].slice(0,8);
+  $('#content').classList.add('conForm');
+  $('#sform').innerHTML=`<div class="sfC">
+  <h3>${s?'✎ Editar actividad':'＋ Otra actividad'}</h3><div class="sub">${esc(grupo(gsel).nombre)} · semana del ${rangoTxt(wk)}</div>
+  <div class="paso" data-p="dia"><div class="pT"><span class="pn"><span>1</span></span> ¿Qué día?</div>
+   <div class="dias">${diasH}</div>
+   <button type="button" class="otraF" id="oVarios">${varios?'':'Son varios días (ej. lunes a sábado)…'}</button>
+   <input id="odt" value="${esc(u.diaTexto||'')}" placeholder="Ej. Lunes a sábado" style="display:${varios?'block':'none'};margin-top:8px">
+   <input type="date" id="of" value="${esc(u.fecha||'')}" style="display:none"></div>
+  <div class="paso" data-p="hora"><div class="pT"><span class="pn"><span>2</span></span> ¿A qué hora?</div>${horaSel('oh',u.hora||'')}</div>
+  <div class="paso" data-p="lugar"><div class="pT"><span class="pn"><span>3</span></span> ¿Dónde se encuentran?</div><input id="od" value="${esc(u.detalle||'')}" placeholder="Ej. Casa de Flia. Pérez, o el ID y la contraseña de Zoom"><div class="sub" id="odHint" style="color:#1565c0"></div></div>
+  <div class="paso" data-p="cond"><div class="pT"><span class="pn"><span>4</span></span> ¿Quién la conduce? <span class="sub" style="font-weight:400">(si hay)</span></div><input id="oc" class="mayus" list="dlc" value="${esc(u.conductor||'')}" placeholder="Escribí el nombre" autocomplete="off"><datalist id="dlc">${conductores().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+  <div class="paso" data-p="tit"><div class="pT"><span class="pn"><span>5</span></span> ¿Qué actividad?</div><div class="sub" style="margin:-4px 0 6px">Telefónica, Broadcasting, Reunión social, etc.</div>
+   <input id="ot" value="${esc(u.titulo||'')}" placeholder="Escribí qué actividad es"><div class="chipsT">${ult.map(t=>`<button type="button" class="chipT" data-tt="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
   <label class="repL"><input type="checkbox" id="orep" ${fj?'checked':''}> 🔁 Se repite todas las semanas</label><div class="sub" style="margin-top:-2px">Aparece sola en las semanas siguientes; si algo cambia, la editás.</div>
-  ${fj?`<div id="oapW"><label>Este cambio va para</label><select id="oap"><option value="prox">Esta semana y las próximas</option><option value="sola">Solo esta semana</option></select></div>`:''}`,()=>{
+  ${fj?`<div id="oapW"><label>Este cambio va para</label><select id="oap"><option value="prox">Esta semana y las próximas</option><option value="sola">Solo esta semana</option></select></div>`:''}
+  <div class="fbar"><div class="fFalta" id="sFalta"></div><div class="fbarIn"><button class="btn p" id="crearS">${s?'Guardar cambios':'Guardar actividad'}</button><button class="btn" id="cancS">Cancelar</button></div></div></div>`;
+  window.scrollTo(0,0);if(esMovil())$('#sform').scrollIntoView({block:'start'});
+  let intento=false;
+  const val=()=>{const v={dia:!!($('#of').value||$('#odt').value.trim()),hora:!!$('#oh').value,lugar:!!$('#od').value.trim(),tit:!!$('#ot').value.trim()};
+    const nom={dia:'el día',hora:'la hora',lugar:'dónde se encuentran',tit:'qué actividad es'},fl=Object.keys(v).filter(k=>!v[k]);
+    document.querySelectorAll('.paso[data-p]').forEach(p=>{const k=p.dataset.p;if(k==='cond'){p.classList.toggle('ok',!!$('#oc').value.trim());return}p.classList.toggle('ok',v[k]);p.classList.toggle('falta',!v[k]&&intento)});
+    $('#crearS').classList.toggle('inc',fl.length>0);const sF=$('#sFalta');sF.className='fFalta'+(fl.length?'':' ok');sF.textContent=fl.length?'Falta: '+fl.map(k=>nom[k]).join(', '):'✓ Todo completo: ya podés guardar';return fl.map(k=>nom[k])};
+  const marcarDia=f=>{$('#of').value=f;$('#odt').value='';$('#odt').style.display='none';$('#oVarios').textContent='Son varios días (ej. lunes a sábado)…';document.querySelectorAll('.dia').forEach(b=>b.classList.toggle('on',b.dataset.dia===f));val()};
+  document.querySelectorAll('.dia').forEach(b=>b.onclick=()=>marcarDia(b.dataset.dia));
+  $('#oVarios').onclick=()=>{$('#of').value='';document.querySelectorAll('.dia').forEach(b=>b.classList.remove('on'));$('#odt').style.display='block';$('#oVarios').textContent='';$('#odt').focus();val()};
+  ['oh','od','oc','ot','odt'].forEach(id=>{const e=$('#'+id);e.addEventListener('input',val);e.addEventListener('change',val)});
+  document.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{$('#ot').value=b.dataset.tt;val()});
+  $('#cancS').onclick=()=>{$('#sform').innerHTML='';$('#content').classList.remove('conForm');vSalida()};
+  const pista=()=>{const c=corregirNombres($('#od').value.trim()),el=$('#odHint');if(el)el.textContent=c.cambios.length?'Se va a guardar como en Vida y Ministerio: '+c.cambios.map(x=>x[0]+' → '+x[1]).join(', '):''};
+  cargarNomsVMC().then(()=>{if($('#od')){$('#od').addEventListener('input',pista);pista()}});
+  val();
+  const guardar=()=>{
     const cn=corregirNombres($('#od').value.trim());if(cn.cambios.length)toast('Nombre corregido como en Vida y Ministerio: '+cn.cambios.map(c=>c[1]).join(', '));
     const v={titulo:$('#ot').value.trim(),detalle:cn.txt,fecha:$('#of').value,hora:$('#oh').value,diaTexto:$('#odt').value.trim(),conductor:nombreV($('#oc').value)};recordarHora(gsel,v.hora);
     if(v.fecha)v.diaTexto='';
-    D.config.ultOtra={...(D.config.ultOtra||{}),[gsel]:{titulo:v.titulo,detalle:v.detalle,diaTexto:$('#odt').value.trim()}};
-    if(!v.titulo){toast('Escribí qué actividad es');return false}
+    D.config.ultOtra={...(D.config.ultOtra||{}),[gsel]:{titulo:v.titulo,detalle:v.detalle,diaTexto:v.diaTexto}};
     if(v.fecha&&(v.fecha<semana||v.fecha>masDias(semana,6)))semana=lunesDe(v.fecha);
-    let obj=s;if(s)Object.assign(s,v);else{obj={id:uid(),grupo:gsel,tipo:'otra',semana,...v};(D.salidas=D.salidas||[]).push(obj)}
-    if(s&&!v.fecha)s.semana=s.semana||semana;
+    let obj=s;if(s)Object.assign(s,v);else{obj={id:uid(),grupo:gsel,tipo:'otra',semana:wk,...v};(D.salidas=D.salidas||[]).push(obj)}
+    if(s&&!v.fecha)s.semana=s.semana||wk;
     const sem=semanaDe(obj),rep=$('#orep').checked,tpl={titulo:v.titulo,detalle:v.detalle,diaTexto:v.diaTexto,hora:v.hora,conductor:v.conductor,dow:v.fecha?Math.round((fechaD(v.fecha)-fechaD(sem))/864e5):null};
     if(rep&&!fj){const f={id:uid(),grupo:gsel,desde:sem,...tpl};D.config.fijas=fijas().concat(f);obj.fija=f.id;toast('Listo: se va a repetir todas las semanas')}
     else if(rep&&fj){if(!$('#oap')||$('#oap').value==='prox'){Object.assign(fj,tpl);(D.salidas||[]).forEach(x=>{if(x!==obj&&x.fija===fj.id&&semanaDe(x)>sem)Object.assign(x,copiaFija(fj,semanaDe(x)),{id:x.id})})}}
     else if(!rep&&fj){quitarFija(fj,sem);toast('Ya no se repite')}
-    save();vSalida();
+    $('#sform').innerHTML='';$('#content').classList.remove('conForm');save();vSalida();toast(s?'Actividad actualizada':'Actividad guardada');
+  };
+  $('#crearS').onclick=()=>{intento=true;const fl=val();
+    if(fl.length){const p=document.querySelector('.paso.falta');if(p)p.scrollIntoView({behavior:'smooth',block:'center'});return toast('Falta completar: '+fl.join(', '),3500)}
+    if(!$('#oc').value.trim())return modal('<h2>¿Guardar sin conductor?</h2><p>No pusiste quién la conduce. Si esta actividad no tiene conductor, está bien así.</p>',()=>{setTimeout(guardar,0)},'Guardar sin conductor');
+    guardar()};
+}
+/* --- Calles y negocios dentro de una salida --- */
+const callesL=()=>D.callesPred||[];
+const calleDe=id=>callesL().find(c=>c.id===id);
+const calRegsSalida=s=>{const o=[];for(const c of callesL())for(const r of c.regs||[])if(r.salida===s.id)o.push({c,r});return o};
+const capaCalF=L.layerGroup();
+function dibujarCallesForm(){
+  capaCalF.clearLayers();const F=formS;if(!F||!(F.verCal||F.cal.size)){if(map.hasLayer(capaCalF))map.removeLayer(capaCalF);return}
+  if(!map.hasLayer(capaCalF))capaCalF.addTo(map);
+  for(const c of callesL()){if(!(c.linea&&c.linea.length>1))continue;const on=F.cal.has(c.id);
+    L.polyline(c.linea,{color:on?'#ffd600':'#fff',weight:on?16:11,opacity:1,interactive:false}).addTo(capaCalF);
+    L.polyline(c.linea,{color:on?'#1e6be6':'#5f6b66',weight:on?8:6,opacity:1}).bindTooltip(esc(c.dir),{sticky:true}).on('click',()=>{F.cal.has(c.id)?F.cal.delete(c.id):F.cal.add(c.id);listaCand()}).addTo(capaCalF)}
+}
+function cerrarCalles(s,fechaDef,luego){
+  const ab=calRegsSalida(s).filter(x=>!x.r.fin);if(!ab.length){luego&&luego();return}
+  modal(`<h2>Calles y negocios</h2><label>Fecha en que se hizo</label><input type="date" id="ccF" value="${esc(fechaDef||hoy())}">
+    ${ab.map(x=>`<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin:8px 0"><input type="checkbox" data-cc="${esc(x.r.id)}" checked> 🛣️ ${esc(x.c.dir)}</label>`).join('')}
+    <p class="sub">Destildá las que no se terminaron: quedan en curso.</p>`,()=>{
+    const f=$('#ccF').value;if(!f){toast('Falta la fecha');return false}
+    ab.forEach(x=>{const ch=document.querySelector(`[data-cc="${CSS.escape(x.r.id)}"]`);if(ch&&ch.checked)x.r.fin=f});
+    save();toast('Listo, quedó registrado');luego&&luego();
   },'Guardar');
-  const pista=()=>{const c=corregirNombres($('#od').value.trim()),el=$('#odHint');if(el)el.textContent=c.cambios.length?'Se va a guardar como en Vida y Ministerio: '+c.cambios.map(x=>x[0]+' → '+x[1]).join(', '):''};
-  cargarNomsVMC().then(()=>{if($('#od')){$('#od').addEventListener('input',pista);pista()}});
 }
 function candidatos(F){
   const base=D.territorios.filter(t=>F.gsel==='cong'||t.grupo===F.gsel||F.extra.has(t.id)).map(t=>({t,e:estado(t)}));
@@ -1844,6 +1898,12 @@ function candidatos(F){
 }
 function listaCand(){
   const F=formS;if(!F)return;
+  {const q=sinAc(String(F.filtro||'').toLowerCase().trim()),conLetras=/[a-z]{2,}/.test(q);const prev=F.verCal;F.verCal=conLetras||F.cal.size>0||F.verTodasCal;
+   const prin=c=>{const d=sinAc(c.dir.toLowerCase()).replace(/^(av\.?|avenida)\s+/,'').split(' entre ')[0];return d.includes(q)?0:1};const cs=callesL().filter(c=>F.cal.has(c.id)||F.verTodasCal||(conLetras&&sinAc(c.dir.toLowerCase()).includes(q))).sort((a,b)=>(F.cal.has(b.id)-F.cal.has(a.id))||(conLetras?prin(a)-prin(b):0));
+   const box=$('#calBox');if(box){box.innerHTML=(cs.length?`<div class="calT">🛣️ Calles y negocios</div>`+cs.map(c=>{const on=F.cal.has(c.id),u=(c.regs||[]).slice().sort((a,b)=>(a.ini||'')<(b.ini||'')?-1:1).pop(),st=!u?'sin predicar':!u.fin?'en curso':'terminada '+mesTxtE(u.fin);return `<label class="calI ${on?'on':''}"><input type="checkbox" data-cal="${esc(c.id)}" ${on?'checked':''}><span><b>${esc(c.dir)}</b><br><span class="sub">${esc(st)}</span></span></label>`}).join(''):(conLetras?'<p class="sub">No encuentro ninguna calle con ese nombre.</p>':''))+(F.verTodasCal||conLetras?'':`<button type="button" class="otraF" id="calTodas">🛣️ Es de Calles y negocios: ver las calles</button>`);
+     box.querySelectorAll('[data-cal]').forEach(i=>i.onchange=()=>{i.checked?F.cal.add(i.dataset.cal):F.cal.delete(i.dataset.cal);listaCand();if(i.checked){const c=calleDe(i.dataset.cal);if(c&&c.linea&&c.linea.length>1)map.fitBounds(c.linea,{padding:[40,40],maxZoom:17});toast('✓ '+c.dir+' agregada')}});
+     if($('#calTodas'))$('#calTodas').onclick=()=>{F.verTodasCal=true;listaCand();const pts=callesL().filter(c=>c.linea&&c.linea.length>1).flatMap(c=>c.linea);if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:16});if(esMovil())window.scrollTo({top:0,behavior:'smooth'})}}
+   dibujarCallesForm();if(F.verCal&&!prev){const pts=callesL().filter(c=>c.linea&&c.linea.length>1&&(conLetras?sinAc(c.dir.toLowerCase()).includes(q):true)).flatMap(c=>c.linea);if(pts.length)try{map.fitBounds(pts,{padding:[30,30],maxZoom:17})}catch(e){}}}
   const q=F.filtro.trim().toUpperCase();
   const ts=candidatos(F).filter(({t})=>!q||t.id.toUpperCase().startsWith(q));
   $('#candList').innerHTML=ts.map(({t,e})=>`<li data-ct="${esc(t.id)}" class="${F.sel.has(t.id)?'sel':''}" style="align-items:flex-start"><input type="checkbox" class="st" value="${esc(t.id)}" ${F.sel.has(t.id)?'checked':''} style="margin-top:4px"><span class="dot" style="background:${COL[e.k]};margin-top:4px"></span><span class="num">${esc(t.id)}</span><span style="flex:1"><span class="sub">${F.gsel==='cong'||t.grupo!==F.gsel?esc(grupo(t.grupo).nombre)+' · ':''}${e.parcial?'Faltan manzanas '+e.pend.join(', '):e.k==='curso'?'En curso':e.k==='nunca'?'Sin registros':e.d+' días'}</span>${(()=>{const cs=cercanos(t);if(!cs.length)return '';const ab=F.abiertos.has(t.id);return `<button class="verCerca" data-vc="${esc(t.id)}">🏠 ${ab?'Ocultar':'Ver'} hogares cercanos (${cs.length})</button><span class="cerca ${ab?'':'oculta'}">${cs.map(x=>`<button data-casa="${esc(x.p.nombre)}">🏠 ${esc(x.p.nombre)} · ${x.m} m</button>`).join('')}</span>`})()}</span>${e.L.length?`<input class="smz" data-t="${esc(t.id)}" value="${esc(F.mz[t.id]??(e.parcial?e.pend:e.L).join(','))}" title="Manzanas para esta salida" style="width:84px;padding:4px 6px">`:''}</li>`).join('')||'<li>No hay territorios con ese número</li>';
@@ -1865,7 +1925,7 @@ function elegirCand(id,v){
 }
 function formTerr(gsel,ed){
   const fDef=ed?ed.fecha:'';
-  formS={gsel,sel:new Set(ed?ed.terr||[]:[]),extra:new Set(ed?ed.terr||[]:[]),mz:{},filtro:'',ed,abiertos:new Set()};salGrupo=gsel;
+  formS={gsel,sel:new Set(ed?ed.terr||[]:[]),extra:new Set(ed?ed.terr||[]:[]),mz:{},filtro:'',ed,abiertos:new Set(),cal:new Set(ed?ed.calles||[]:[]),verCal:!!(ed&&(ed.calles||[]).length)};salGrupo=gsel;
   if(ed)(ed.terr||[]).forEach(id=>{const t=D.territorios.find(x=>x.id===id);if(t)formS.mz[id]=(ed.mz&&ed.mz[id]?ed.mz[id]:letrasDe(t)).join(',')});
   $('#sres').innerHTML='';
   const wk=fDef?lunesDe(fDef):semana,DC=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
@@ -1879,9 +1939,10 @@ function formTerr(gsel,ed){
   <div class="paso" data-p="hora"><div class="pT"><span class="pn"><span>2</span></span> ¿A qué hora?</div>${horaSel('sh',ed?ed.hora:horaDef(gsel))}</div>
   <div class="paso" data-p="lugar"><div class="pT"><span class="pn"><span>3</span></span> ¿Dónde se encuentran?</div><input id="sl" placeholder="Ej. Casa de Flia. Pérez, o Plaza San Martín" value="${esc(ed?ed.lugar||'':grupo(gsel).lugar||'')}"></div>
   <div class="paso" data-p="cond"><div class="pT"><span class="pn"><span>4</span></span> ¿Quién la conduce?</div><input id="sc" class="mayus" list="dl2" placeholder="Escribí el nombre" value="${esc(ed?ed.conductor||'':'')}" autocomplete="off"><datalist id="dl2">${conductores().map(r=>`<option value="${esc(r)}">`).join('')}</datalist></div>
-  <div class="paso" data-p="terr"><div class="pT"><span class="pn"><span>5</span></span> ¿Qué territorio?</div>
+  <div class="paso" data-p="terr"><div class="pT"><span class="pn"><span>5</span></span> ¿Qué territorio o calle?</div>
    <div class="sub" id="selCnt" style="margin-bottom:6px"></div>
-   <input id="candQ" placeholder="Buscar por número (ej. 170)" inputmode="search">
+   <input id="candQ" placeholder="Número (ej. 170) o calle (ej. Luro)">
+   <div id="calBox"></div>
    <p class="sub">Tocá el territorio en la lista o en el mapa${gsel==='cong'?'':' (también sirve uno de otro grupo)'}. A la derecha podés dejar solo las manzanas que se van a hacer (ej. D,E).</p>
    <ul class="list" id="candList"></ul></div>
   <div class="fbar"><div class="fFalta" id="sFalta"></div><div class="fbarIn"><button class="btn p" id="crearS">${ed?'Guardar cambios':'Guardar salida'}</button><button class="btn" id="cancS">Cancelar</button></div></div></div>`;
@@ -1893,7 +1954,7 @@ function formTerr(gsel,ed){
   $('#sf').onchange=()=>marcarDia($('#sf').value);
   ['sh','sl','sc'].forEach(id=>{const e=$('#'+id);e.addEventListener('input',validarSalida);e.addEventListener('change',validarSalida)});
   $('#candQ').oninput=ev=>{formS.filtro=ev.target.value;listaCand();irA(ev.target.value)};
-  $('#cancS').onclick=()=>{formS=null;$('#sform').innerHTML='';$('#content').classList.remove('conForm');dibujar();vSalida()};
+  $('#cancS').onclick=()=>{capaCalF.clearLayers();formS=null;$('#sform').innerHTML='';$('#content').classList.remove('conForm');dibujar();vSalida()};
   validarSalida(true);
   $('#crearS').onclick=()=>{
     const F=formS,terr=[...F.sel];
@@ -1909,15 +1970,16 @@ function formTerr(gsel,ed){
       if(mz.length&&mz.length<L.length){reg.mz=mz;s.mz[id]=mz}
       D.registros.push(reg);
     });
-    (D.salidas=D.salidas||[]).push(s);recordarHora(gsel,s.hora);
+    if(F.cal.size){s.calles=[...F.cal];s.calles.forEach(id=>{const c=calleDe(id);if(c)(c.regs=c.regs||[]).push({id:uid(),resp:lindo(s.conductor),ini:f,fin:'',nota:'Salida '+fmt(f),salida:s.id})})}
+    (D.salidas=D.salidas||[]).push(s);recordarHora(gsel,s.hora);capaCalF.clearLayers();
     formS=null;$('#content').classList.remove('conForm');semana=lunesDe(f);save();dibujar();vSalida();toast('Salida guardada');
   };
 }
 // Revisa qué falta; pinta cada paso (✓ o en rojo si ya intentaron guardar) y el botón
 function validarSalida(inicial){
   if(!formS||!$('#crearS'))return [];
-  const v={dia:!!$('#sf').value,hora:!!$('#sh').value,lugar:!!$('#sl').value.trim(),cond:!!$('#sc').value.trim(),terr:formS.sel.size>0};
-  const nom={dia:'el día',hora:'la hora',lugar:'dónde se encuentran',cond:'quién la conduce',terr:'el territorio'};
+  const v={dia:!!$('#sf').value,hora:!!$('#sh').value,lugar:!!$('#sl').value.trim(),cond:!!$('#sc').value.trim(),terr:formS.sel.size>0||formS.cal.size>0};
+  const nom={dia:'el día',hora:'la hora',lugar:'dónde se encuentran',cond:'quién la conduce',terr:'el territorio o la calle'};
   const fl=Object.keys(v).filter(k=>!v[k]);
   document.querySelectorAll('.paso[data-p]').forEach(p=>{const k=p.dataset.p;p.classList.toggle('ok',v[k]);p.classList.toggle('falta',!v[k]&&formS.intento)});
   $('#crearS').classList.toggle('inc',fl.length>0);
@@ -1941,6 +2003,10 @@ function guardarEdicion(F,terr,f){
     if(!reg.fin){reg.ini=f;reg.resp=cn;reg.nota='Salida '+fmt(f);if(parcial)reg.mz=mz;else delete reg.mz}
     if(parcial)s.mz[id]=mz;
   });
+  {const nuevas=[...F.cal],ant=calRegsSalida(s);
+   for(const x of ant)if(!nuevas.includes(x.c.id)&&!x.r.fin)x.c.regs=x.c.regs.filter(r=>r!==x.r);
+   for(const id of nuevas){const c=calleDe(id);if(!c)continue;const ya=ant.find(x=>x.c.id===id);if(ya){if(!ya.r.fin){ya.r.ini=f;ya.r.resp=lindo(cn);ya.r.nota='Salida '+fmt(f)}}else (c.regs=c.regs||[]).push({id:uid(),resp:lindo(cn),ini:f,fin:'',nota:'Salida '+fmt(f),salida:s.id})}
+   if(nuevas.length)s.calles=nuevas;else delete s.calles;capaCalF.clearLayers()}
   Object.assign(s,{fecha:f,hora:$('#sh').value,lugar:lindo($('#sl').value),conductor:cn,terr});recordarHora(gsel,s.hora);
   formS=null;$('#content').classList.remove('conForm');semana=lunesDe(f);save();dibujar();vSalida();toast('Salida actualizada');
 }
