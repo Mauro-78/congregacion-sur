@@ -232,6 +232,32 @@ body.modoEdif #colorpor,body.modoEdif #pendBtn,body.modoEdif #capasBtn,body.modo
 }
 .pendG{margin:12px 0 4px;padding:6px 10px;border-left:6px solid #888;background:var(--panel);border-radius:6px;font-size:15px}
 details.acc{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--panel)}details.acc>summary{cursor:pointer;padding:12px 14px;font-weight:800;font-size:16px;list-style:none;display:flex;align-items:center;gap:8px}details.acc>summary::-webkit-details-marker{display:none}details.acc>summary::after{content:'▸';margin-left:auto;transition:transform .2s;font-size:18px}details.acc[open]>summary::after{transform:rotate(90deg)}details.acc .accB{padding:0 12px 12px}
+.salH{margin:4px 0 8px}.salTop{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--panel);margin-bottom:10px}
+.salG{width:100%;font-size:16px;font-weight:700;margin-bottom:6px}.salG1{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px;padding:2px 4px 8px}
+.salTop .semnav{margin:0}.semFl{min-width:44px;min-height:42px;font-size:16px}
+.salAdd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.salAdd .btn{font-size:15px;font-weight:700;padding:12px 8px;min-height:48px}
+.tkH{font-size:15px;margin-top:4px;text-transform:none}@media(max-width:800px){.tk .st1{width:70px!important;font-size:11px;word-break:break-word;padding:8px 4px}}.chipFija{font-size:11.5px;font-weight:700;background:#ffffffaa;border:1px solid #0002;border-radius:10px;padding:1px 7px;vertical-align:2px;white-space:nowrap}
+.salWaB{display:grid;grid-template-columns:1fr 1fr;gap:8px}.salWaB .btn{min-height:44px}
+.repL{display:flex!important;gap:8px;align-items:center;color:var(--ink)!important;font-size:15px;font-weight:700;margin-top:12px}.repL input{width:22px;height:22px}
+#content.conForm .salVista{display:none}
+.sfC{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px;background:var(--panel)}
+.sfC h3{margin:0 0 4px}.paso{border-top:1px solid var(--line);padding:12px 0 10px}
+.pT{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin-bottom:8px}
+.pn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--azul);color:#fff;font-size:15px;flex:none}
+.paso.ok .pn{background:var(--verde)}.paso.ok .pn::after{content:'✓';font-size:15px}.paso.ok .pn span{display:none}
+.paso.falta{background:#fff1f0;border-radius:10px;padding-left:8px;padding-right:8px;box-shadow:0 0 0 2px #e53935 inset}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dia{font:inherit;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.15;min-height:54px}
+.dia b{font-size:14px}.dia small{font-size:12px;opacity:.75}.dia.on{background:var(--azul);border-color:var(--azul);color:#fff}.dia.hoy:not(.on){border-color:var(--verde)}.dia.pas{opacity:.55}
+.otraF{font:inherit;font-size:13px;background:none;border:0;color:var(--azul);text-decoration:underline;cursor:pointer;padding:6px 0 0}
+.paso select,.paso input:not([type=checkbox]){width:100%;font-size:16px;padding:10px;box-sizing:border-box}
+.verCerca{font:inherit;font-size:13px;border:1px dashed #999;background:none;border-radius:10px;padding:4px 9px;margin-top:4px;cursor:pointer;color:var(--ink)}
+.cerca.oculta{display:none}
+@media(min-width:801px){#sform .fbar{position:sticky;bottom:0;top:auto;border-top:1px solid var(--line);border-bottom:0;margin:10px -12px -12px;padding:10px 12px;box-shadow:0 -4px 12px rgba(0,0,0,.12);border-radius:0 0 12px 12px;background:var(--panel)}}
+.fbarIn{display:flex;gap:8px;align-items:center}.fbarIn .btn{min-height:46px;font-size:16px;font-weight:700}.fbarIn #crearS{flex:1}
+#crearS.inc{background:#9aa3a0;border-color:#9aa3a0}
+.fFalta{font-size:13px;color:#c62828;font-weight:600;margin-bottom:6px}.fFalta.ok{color:var(--verde)}
+[data-tema=oscuro] .dia{background:#1d2120}[data-tema=oscuro] .paso.falta{background:#3a1d1d}[data-tema=oscuro] .chipFija{background:#0004;color:#fff}
+@media(max-width:800px){.dias{gap:4px}.dia{padding:7px 0}.dia b{font-size:13px}.salWaB{grid-template-columns:1fr}}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1617,23 +1643,26 @@ function gruposSalidaPermitidos(){ // null = todos
   const id=yoId();return ENC.filter(e=>e.app==='salidas'&&e.user_id===id).map(e=>e.grupo);
 }
 function vSalida(){
-  formS=null;
+  formS=null;$('#content').classList.remove('conForm');
   const perm=gruposSalidaPermitidos(),gruposS=perm?D.grupos.filter(x=>perm.includes(x.id)):D.grupos;
   if(perm&&!gruposS.length){$('#content').innerHTML=`<h2>Salidas de la semana</h2><div class="sub" style="padding:12px;border:1px solid var(--line);border-radius:10px">Todavía no tenés asignado ningún grupo para armar salidas. Si te corresponde, pedile a Mauro que te agregue en Ajustes.</div>`;return}
   let gsel=salGrupo&&gruposS.some(x=>x.id===salGrupo)?salGrupo:(vista!=='todos'&&gruposS.some(x=>x.id===vista))?vista:(gruposS[0]||{}).id;salGrupo=gsel;try{localStorage.setItem('terrSalGrupo',gsel)}catch(e){}
-  const g=grupo(gsel),items=salidasSemana(gsel,semana);
+  const g=grupo(gsel);
   const colores=['#d6de56','#a3d5f2'];
-  $('#content').innerHTML=`<h2>Salidas de la semana</h2>
-  <label>Grupo</label><select id="sg" ${gruposS.length<2?'disabled':''}>${gruposS.map(x=>`<option value="${esc(x.id)}" ${x.id===gsel?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>
-  <div class="semnav"><button class="btn s" id="semAnt">◀</button><button class="semBtn ${elegirSem?'on':''}" id="semElegir">📅 ${rangoTxt(semana)} <span>▾</span></button><button class="btn s" id="semSig">▶</button></div>
-  ${elegirSem?listaSemanas(gsel):`${items.map((s,i)=>{const dt=diaTxt(s),ln=lineas(s,true),ab=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];
-    return `<div class="tk"><div class="st1" style="background:${colores[i%2]}">${esc(dt.d)}<br>${esc(dt.f)}</div><div class="mn" style="background:${colores[i%2]}55"><b>${esc(ln.t)}</b>${esc(ln.d)}
-    <div class="acc">${ab.length?`<button class="btn p s" data-cs="${esc(s.id)}">✓ Marcar hecho</button>`:s.tipo==='terr'?'<span class="chip">Hecha</span>':''}${s.tipo==='terr'?`<button class="btn s" data-mapa="${esc(s.id)}">🗺 Mapa</button>`:''}<button class="btn s" data-es="${esc(s.id)}">✎ Editar</button><button class="btn d s" data-bs="${esc(s.id)}">Borrar</button></div></div></div>`}).join('')||'<p class="sub">Todavía no hay salidas cargadas para esta semana.</p>'}
-  ${noVisLineas(items).length?`<div class="sub" style="margin:4px 0 10px;color:var(--ink);font-weight:600">${noVisLineas(items).map(esc).join('<br>')}</div>`:''}
-  <div class="row"><button class="btn p" id="nuevaT">＋ Salida a territorio</button><button class="btn" id="nuevaO">＋ Otra actividad</button></div>`}
-  ${items.length?`<h3>Imagen para WhatsApp</h3><div class="row"><button class="btn" data-img="salidas">🖼 Solo salidas</button><button class="btn" data-img="mapas">🗺 Solo mapas</button><button class="btn" data-img="ambas">🧩 Salidas y mapas</button><button class="btn" id="copTxt">Copiar texto</button></div>`:''}
-  <div id="sform"></div><div id="sres"></div>`;
-  $('#sg').onchange=ev=>{vista=ev.target.value;salGrupo=vista;vistaSel();dibujar();encuadrar();vSalida()};
+  const nuevas=asegurarFijas(gsel,semana);
+  const items=salidasSemana(gsel,semana);if(nuevas)toast('Se agregaron las salidas fijas de esta semana ('+nuevas+'). Si cambia algo, tocá ✎ Editar.',4500);
+  $('#content').innerHTML=`<div class="salVista"><h2 class="salH">📅 Salidas de la semana</h2>
+  <div class="salTop">${gruposS.length>1?`<select id="sg" class="salG">${gruposS.map(x=>`<option value="${esc(x.id)}" ${x.id===gsel?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>`:`<div class="salG1"><span class="dot" style="background:${esc(g.color||'#999')}"></span>${esc(g.nombre)}</div>`}
+  <div class="semnav"><button class="btn s semFl" id="semAnt" aria-label="Semana anterior">◀</button><button class="semBtn ${elegirSem?'on':''}" id="semElegir">📅 ${rangoTxt(semana)} <span>▾</span></button><button class="btn s semFl" id="semSig" aria-label="Semana siguiente">▶</button></div></div>
+  ${elegirSem?listaSemanas(gsel):`<div class="salAdd"><button class="btn p" id="nuevaT">＋ Salida a territorio</button><button class="btn" id="nuevaO">＋ Otra actividad</button></div>
+  ${items.map((s,i)=>{const dt=diaTxt(s),ln=lineas(s,false),ab=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];
+    return `<div class="tk"><div class="st1" style="background:${colores[i%2]}">${esc(dt.d)}<br>${esc(dt.f)}${s.hora?`<div class="tkH">${esc(s.hora)}</div>`:''}</div><div class="mn" style="background:${colores[i%2]}55"><b>${esc(ln.t)}${s.fija?' <span class="chipFija" title="Se repite todas las semanas">🔁 fija</span>':''}</b>${esc(ln.d)}
+    <div class="acc">${ab.length?`<button class="btn p s" data-cs="${esc(s.id)}">✓ Marcar hecho</button>`:s.tipo==='terr'?'<span class="chip">Hecha</span>':''}${s.tipo==='terr'?`<button class="btn s" data-mapa="${esc(s.id)}">🗺 Mapa</button>`:''}<button class="btn s" data-es="${esc(s.id)}">✎ Editar</button><button class="btn d s" data-bs="${esc(s.id)}" aria-label="Borrar">🗑 Borrar</button></div></div></div>`}).join('')||'<p class="sub salVacia">Todavía no hay salidas cargadas para esta semana.</p>'}
+  ${noVisLineas(items).length?`<div class="sub" style="margin:4px 0 10px;color:var(--ink);font-weight:600">${noVisLineas(items).map(esc).join('<br>')}</div>`:''}`}
+  ${items.length&&!elegirSem?`<details class="acc salWa"><summary><span>📤 Compartir por WhatsApp</span></summary><div class="accB"><div class="salWaB"><button class="btn" data-img="salidas">🖼 Imagen de las salidas</button><button class="btn" data-img="mapas">🗺 Imagen de los mapas</button><button class="btn" data-img="ambas">🧩 Salidas y mapas</button><button class="btn" id="copTxt">📋 Copiar texto</button></div></div></details>`:''}
+  </div><div id="sform"></div><div id="sres"></div>`;
+
+  if($('#sg'))$('#sg').onchange=ev=>{vista=ev.target.value;salGrupo=vista;vistaSel();dibujar();encuadrar();vSalida()};
   $('#semAnt').onclick=()=>{elegirSem=false;semana=masDias(semana,-7);vSalida()};
   $('#semElegir').onclick=()=>{elegirSem=!elegirSem;vSalida();if(elegirSem){const a=document.querySelector('.semIt.act')||document.querySelector('.semIt.hoy'),L=document.querySelector('.semLista');if(a&&L)L.scrollTop=Math.max(0,a.offsetTop-L.offsetTop-70);if(esMovil()){const sn=document.querySelector('.semnav'),mb=Math.max(0,document.getElementById('map').getBoundingClientRect().bottom);window.scrollBy(0,sn.getBoundingClientRect().top-mb-8)}}};
   if(elegirSem){document.querySelectorAll('[data-sem]').forEach(b=>b.onclick=()=>{semana=b.dataset.sem;elegirSem=false;vSalida();window.scrollTo(0,0)});return}
@@ -1643,13 +1672,33 @@ function vSalida(){
   document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.cs);cerrarRegistros(regsSalida(s).filter(r=>!r.fin),s.fecha,vSalida)});
   document.querySelectorAll('[data-mapa]').forEach(b=>b.onclick=()=>mapaSalida(D.salidas.find(x=>x.id===b.dataset.mapa)));
   document.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.es);s.tipo==='otra'?formOtra(gsel,s):editarSalida(s)});
-  document.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.bs);
-    modal(`<h2>¿Borrar esta salida?</h2><p>${s.tipo==='terr'?`Se borran también los registros que todavía no se marcaron como hechos (${esc(terrTxt(s))}).`:esc(s.titulo||'')}</p>`,()=>{
+  document.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.bs);const fj=s.fija&&fijaDe(s);
+    modal(`<h2>¿Borrar esta salida?</h2><p>${s.tipo==='terr'?`Se borran también los registros que todavía no se marcaron como hechos (${esc(terrTxt(s))}).`:esc(s.titulo||'')}</p>${fj?`<p class="sub">Es una salida fija: se borra solo de esta semana.</p><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" id="bsFin"> Dejar de repetirla también en las próximas semanas</label>`:''}`,()=>{
+      if(fj){if($('#bsFin')&&$('#bsFin').checked)quitarFija(fj,semanaDe(s));else{D.config.fijasOmit={...(D.config.fijasOmit||{}),[fj.id+'|'+semanaDe(s)]:1}}}
       const rs=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];D.salidas=D.salidas.filter(x=>x!==s);D.registros=D.registros.filter(r=>!rs.includes(r));save();dibujar();vSalida();toast('Salida borrada')},'Borrar')});
   if(items.length){document.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>imagenCombinada(gsel,items,b.dataset.img));
     $('#copTxt').onclick=()=>{const t=textoSemana(gsel,items);navigator.clipboard.writeText(t).then(()=>toast('Texto copiado')).catch(()=>{$('#sres').innerHTML='<pre class="wa"></pre>';$('#sres pre').textContent=t;toast('Copialo desde abajo')})}}
 }
 function editarSalida(s){formTerr(s.grupo,s)}
+/* --- Salidas fijas: se repiten todas las semanas (ej. Telefónica de la congregación) --- */
+const semanaDe=s=>s.semana||lunesDe(s.fecha);
+const fijas=()=>D.config.fijas||[];
+const fijaDe=s=>fijas().find(f=>f.id===s.fija);
+const nT=t=>sinAc(String(t||'')).toLowerCase().replace(/[^a-z0-9]/g,'');
+function esCopiaDe(s,f){return s.fija===f.id||(!s.fija&&s.tipo==='otra'&&(s.hora||'')===(f.hora||'')&&(nT(s.titulo)===nT(f.titulo)||(nT(s.titulo).includes('telef')&&nT(f.titulo).includes('telef'))))}
+function copiaFija(f,sem){return {id:uid(),grupo:f.grupo,tipo:'otra',semana:sem,fija:f.id,titulo:f.titulo,detalle:f.detalle||'',diaTexto:f.dow!=null?'':(f.diaTexto||''),fecha:f.dow!=null?masDias(sem,f.dow):'',hora:f.hora||'',conductor:f.conductor||''}}
+// Crea las copias de la semana (solo semana actual o futuras, y solo si puede armar salidas de ese grupo)
+function asegurarFijas(gsel,sem){
+  try{if(!CTX.puede||sem<lunesDe(hoy()))return 0;const perm=gruposSalidaPermitidos();if(perm&&!perm.includes(gsel))return 0;
+    const om=D.config.fijasOmit||{},ya=salidasSemana(gsel,sem);let n=0,cambio=false;
+    for(const f of fijas().filter(f=>f.grupo===gsel&&(!f.desde||sem>=f.desde))){if(om[f.id+'|'+sem])continue;
+      const c=ya.find(s=>esCopiaDe(s,f));if(c){if(!c.fija){c.fija=f.id;cambio=true}continue}
+      (D.salidas=D.salidas||[]).push(copiaFija(f,sem));n++}
+    if(n||cambio)save();return n}catch(e){console.error(e);return 0}
+}
+function quitarFija(f,desdeSem){D.config.fijas=fijas().filter(x=>x!==f);
+  D.salidas=(D.salidas||[]).filter(s=>!(s.fija===f.id&&semanaDe(s)>desdeSem));(D.salidas||[]).forEach(s=>{if(s.fija===f.id)delete s.fija})}
+
 /* --- nombres como figuran en Vida y Ministerio (para corregir lo que escriben en el detalle) --- */
 let NOMS_VMC=null;
 async function cargarNomsVMC(){
@@ -1683,21 +1732,27 @@ function corregirNombres(txt){
 }
 function formOtra(gsel,s){
   const g=grupo(gsel);
-  const u=s||{titulo:'Predicación telefónica',detalle:'ID 844 0225 6636 · Contraseña 479104',diaTexto:'Lunes a sábado',...((D.config.ultOtra||{})[gsel]||{}),hora:horaDef(gsel),fecha:'',conductor:''};
+  const u=s||{titulo:'Predicación telefónica',detalle:'',diaTexto:'',...((D.config.ultOtra||{})[gsel]||{}),hora:horaDef(gsel),fecha:'',conductor:''};const fj=s&&s.fija?fijaDe(s):null;
   modal(`<h2>${s?'Editar actividad':'Otra actividad'}</h2><p class="sub">Para lo que no es un territorio: predicación telefónica, pública, Salón del Reino, etc.</p>
   <label>Qué es</label><input id="ot" value="${esc(u.titulo||'')}" placeholder="Ej. Predicación telefónica">
   <label>Detalle</label><input id="od" value="${esc(u.detalle||'')}" placeholder="Ej. ID 844 0225 6636 · Contraseña 479104"><div class="sub" id="odHint" style="color:#1565c0"></div>
   <div class="row"><div style="flex:1"><label>Fecha</label><input type="date" id="of" value="${esc(u.fecha||'')}"></div><div style="flex:1"><label>Hora</label>${horaSel('oh',u.hora||'')}</div></div>
   <label>Si no es un día solo, escribilo acá</label><input id="odt" value="${esc(u.diaTexto||'')}" placeholder="Ej. Lunes a sábado"><span class="sub">Si elegís una fecha, esto se ignora.</span>
-  <label>Conductor (opcional)</label><input id="oc" class="mayus" list="dlc" value="${esc(u.conductor||'')}"><datalist id="dlc">${conductores().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`,()=>{
+  <label>Conductor (opcional)</label><input id="oc" class="mayus" list="dlc" value="${esc(u.conductor||'')}"><datalist id="dlc">${conductores().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <label class="repL"><input type="checkbox" id="orep" ${fj?'checked':''}> 🔁 Se repite todas las semanas</label><div class="sub" style="margin-top:-2px">Aparece sola en las semanas siguientes; si algo cambia, la editás.</div>
+  ${fj?`<div id="oapW"><label>Este cambio va para</label><select id="oap"><option value="prox">Esta semana y las próximas</option><option value="sola">Solo esta semana</option></select></div>`:''}`,()=>{
     const cn=corregirNombres($('#od').value.trim());if(cn.cambios.length)toast('Nombre corregido como en Vida y Ministerio: '+cn.cambios.map(c=>c[1]).join(', '));
     const v={titulo:$('#ot').value.trim(),detalle:cn.txt,fecha:$('#of').value,hora:$('#oh').value,diaTexto:$('#odt').value.trim(),conductor:nombreV($('#oc').value)};recordarHora(gsel,v.hora);
     if(v.fecha)v.diaTexto='';
     D.config.ultOtra={...(D.config.ultOtra||{}),[gsel]:{titulo:v.titulo,detalle:v.detalle,diaTexto:$('#odt').value.trim()}};
     if(!v.titulo){toast('Escribí qué actividad es');return false}
     if(v.fecha&&(v.fecha<semana||v.fecha>masDias(semana,6)))semana=lunesDe(v.fecha);
-    if(s)Object.assign(s,v);else (D.salidas=D.salidas||[]).push({id:uid(),grupo:gsel,tipo:'otra',semana,...v});
+    let obj=s;if(s)Object.assign(s,v);else{obj={id:uid(),grupo:gsel,tipo:'otra',semana,...v};(D.salidas=D.salidas||[]).push(obj)}
     if(s&&!v.fecha)s.semana=s.semana||semana;
+    const sem=semanaDe(obj),rep=$('#orep').checked,tpl={titulo:v.titulo,detalle:v.detalle,diaTexto:v.diaTexto,hora:v.hora,conductor:v.conductor,dow:v.fecha?Math.round((fechaD(v.fecha)-fechaD(sem))/864e5):null};
+    if(rep&&!fj){const f={id:uid(),grupo:gsel,desde:sem,...tpl};D.config.fijas=fijas().concat(f);obj.fija=f.id;toast('Listo: se va a repetir todas las semanas')}
+    else if(rep&&fj){if(!$('#oap')||$('#oap').value==='prox'){Object.assign(fj,tpl);(D.salidas||[]).forEach(x=>{if(x!==obj&&x.fija===fj.id&&semanaDe(x)>sem)Object.assign(x,copiaFija(fj,semanaDe(x)),{id:x.id})})}}
+    else if(!rep&&fj){quitarFija(fj,sem);toast('Ya no se repite')}
     save();vSalida();
   },'Guardar');
   const pista=()=>{const c=corregirNombres($('#od').value.trim()),el=$('#odHint');if(el)el.textContent=c.cambios.length?'Se va a guardar como en Vida y Ministerio: '+c.cambios.map(x=>x[0]+' → '+x[1]).join(', '):''};
@@ -1712,12 +1767,14 @@ function listaCand(){
   const F=formS;if(!F)return;
   const q=F.filtro.trim().toUpperCase();
   const ts=candidatos(F).filter(({t})=>!q||t.id.toUpperCase().startsWith(q));
-  $('#candList').innerHTML=ts.map(({t,e})=>`<li data-ct="${esc(t.id)}" class="${F.sel.has(t.id)?'sel':''}" style="align-items:flex-start"><input type="checkbox" class="st" value="${esc(t.id)}" ${F.sel.has(t.id)?'checked':''} style="margin-top:4px"><span class="dot" style="background:${COL[e.k]};margin-top:4px"></span><span class="num">${esc(t.id)}</span><span style="flex:1"><span class="sub">${F.gsel==='cong'||t.grupo!==F.gsel?esc(grupo(t.grupo).nombre)+' · ':''}${e.parcial?'Faltan manzanas '+e.pend.join(', '):e.k==='curso'?'En curso':e.k==='nunca'?'Sin registros':e.d+' días'}</span><span class="cerca">${cercanos(t).map(x=>`<button data-casa="${esc(x.p.nombre)}">🏠 ${esc(x.p.nombre)} · ${x.m} m</button>`).join('')}</span></span>${e.L.length?`<input class="smz" data-t="${esc(t.id)}" value="${esc(F.mz[t.id]??(e.parcial?e.pend:e.L).join(','))}" title="Manzanas para esta salida" style="width:84px;padding:4px 6px">`:''}</li>`).join('')||'<li>No hay territorios con ese número</li>';
-  $('#selCnt').innerHTML=F.sel.size?`<span class="selT">Territorios (${F.sel.size}):</span> ${[...F.sel].map(id=>`<button class="chipSel" data-quitar="${esc(id)}" title="Quitar">${esc(id)} ✕</button>`).join('')} <span class="selMas">＋ tocá otro en el mapa o en la lista para sumarlo</span>`:'<span class="selMas">Elegí uno o más territorios: tocalos en el mapa o en la lista</span>';
+  $('#candList').innerHTML=ts.map(({t,e})=>`<li data-ct="${esc(t.id)}" class="${F.sel.has(t.id)?'sel':''}" style="align-items:flex-start"><input type="checkbox" class="st" value="${esc(t.id)}" ${F.sel.has(t.id)?'checked':''} style="margin-top:4px"><span class="dot" style="background:${COL[e.k]};margin-top:4px"></span><span class="num">${esc(t.id)}</span><span style="flex:1"><span class="sub">${F.gsel==='cong'||t.grupo!==F.gsel?esc(grupo(t.grupo).nombre)+' · ':''}${e.parcial?'Faltan manzanas '+e.pend.join(', '):e.k==='curso'?'En curso':e.k==='nunca'?'Sin registros':e.d+' días'}</span>${(()=>{const cs=cercanos(t);if(!cs.length)return '';const ab=F.abiertos.has(t.id);return `<button class="verCerca" data-vc="${esc(t.id)}">🏠 ${ab?'Ocultar':'Ver'} hogares cercanos (${cs.length})</button><span class="cerca ${ab?'':'oculta'}">${cs.map(x=>`<button data-casa="${esc(x.p.nombre)}">🏠 ${esc(x.p.nombre)} · ${x.m} m</button>`).join('')}</span>`})()}</span>${e.L.length?`<input class="smz" data-t="${esc(t.id)}" value="${esc(F.mz[t.id]??(e.parcial?e.pend:e.L).join(','))}" title="Manzanas para esta salida" style="width:84px;padding:4px 6px">`:''}</li>`).join('')||'<li>No hay territorios con ese número</li>';
+  $('#selCnt').innerHTML=F.sel.size?`<span class="selT">Territorios (${F.sel.size}):</span> ${[...F.sel].map(id=>`<button class="chipSel" data-quitar="${esc(id)}" title="Quitar">${esc(id)} ✕</button>`).join('')} <span class="selMas">Podés sumar más de uno.</span>`:'<span class="selMas">Todavía no elegiste ninguno.</span>';
   document.querySelectorAll('#selCnt [data-quitar]').forEach(b=>b.onclick=()=>elegirCand(b.dataset.quitar,false));
   document.querySelectorAll('#candList li[data-ct]').forEach(li=>li.onclick=ev=>{if(ev.target.tagName==='BUTTON'||ev.target.classList.contains('smz'))return;elegirCand(li.dataset.ct,ev.target.tagName==='INPUT'?ev.target.checked:undefined)});
   document.querySelectorAll('#candList .smz').forEach(i=>{i.onclick=ev=>ev.stopPropagation();i.oninput=()=>{F.mz[i.dataset.t]=i.value}});
-  document.querySelectorAll('#candList [data-casa]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();$('#sl').value='Casa de '+b.dataset.casa;toast('Punto de encuentro: casa de '+b.dataset.casa)});
+  document.querySelectorAll('#candList [data-casa]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();$('#sl').value='Casa de '+b.dataset.casa;toast('Punto de encuentro (paso 3): casa de '+b.dataset.casa);validarSalida()});
+  document.querySelectorAll('#candList [data-vc]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const id=b.dataset.vc;F.abiertos.has(id)?F.abiertos.delete(id):F.abiertos.add(id);listaCand()});
+  validarSalida();
 }
 function elegirCand(id,v){
   const F=formS;if(!F)return;
@@ -1728,28 +1785,41 @@ function elegirCand(id,v){
   const lay=capas[id];if(lay)lay.setStyle({weight:on?4:1});
 }
 function formTerr(gsel,ed){
-  const fDef=ed?ed.fecha:hoy()>=semana&&hoy()<=masDias(semana,6)?hoy():semana;
-  formS={gsel,sel:new Set(ed?ed.terr||[]:[]),extra:new Set(ed?ed.terr||[]:[]),mz:{},filtro:'',ed};salGrupo=gsel;
+  const fDef=ed?ed.fecha:'';
+  formS={gsel,sel:new Set(ed?ed.terr||[]:[]),extra:new Set(ed?ed.terr||[]:[]),mz:{},filtro:'',ed,abiertos:new Set()};salGrupo=gsel;
   if(ed)(ed.terr||[]).forEach(id=>{const t=D.territorios.find(x=>x.id===id);if(t)formS.mz[id]=(ed.mz&&ed.mz[id]?ed.mz[id]:letrasDe(t)).join(',')});
   $('#sres').innerHTML='';
-  $('#sform').innerHTML=`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px">
-  <h3 style="margin-top:0">${ed?'Editar salida':'Nueva salida a territorio'}${gsel==='cong'?' (congregación)':''}</h3>${ed?'<p class="sub">Podés cambiar los datos, sumar territorios o quitarlos con la ✕.</p>':''}
-  <div class="row"><div style="flex:1"><label>Fecha</label><input type="date" id="sf" value="${fDef}"></div><div style="flex:1"><label>Hora</label>${horaSel('sh',ed?ed.hora:horaDef(gsel))}</div></div>
-  <label>Punto de encuentro</label><input id="sl" value="${esc(ed?ed.lugar||'':grupo(gsel).lugar||'')}">
-  <label>Conductor</label><input id="sc" class="mayus" list="dl2" placeholder="NOMBRE Y APELLIDO" value="${esc(ed?ed.conductor||'':'')}"><datalist id="dl2">${conductores().map(r=>`<option value="${esc(r)}">`).join('')}</datalist>
-  <div class="fbar"><div class="row" style="margin:0"><button class="btn p" id="crearS">Guardar salida</button><button class="btn" id="cancS">Cancelar</button><span class="sub" id="selCnt" style="flex:1"></span></div></div>
-  <h3>Territorios ${gsel==='cong'?'de todos los grupos':'sugeridos'}</h3>
-  <input id="candQ" placeholder="Buscar por número (ej. 170)">
-  <p class="sub">También podés tocar un territorio en el mapa para elegirlo${gsel==='cong'?'':', aunque sea de otro grupo'}. 🏠 = hermanos que viven cerca: tocá uno para usar su casa como punto de encuentro. En el casillero de la derecha dejá solo las manzanas que se van a hacer (ej. D,E).</p>
-  <ul class="list" id="candList"></ul></div>`;
+  const wk=fDef?lunesDe(fDef):semana,DC=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const diasH=DC.map((d,k)=>{const f=masDias(wk,k),n=+f.slice(8,10);return `<button type="button" class="dia ${f===fDef?'on':''} ${f===hoy()?'hoy':''} ${f<hoy()?'pas':''}" data-dia="${f}"><b>${d}</b><small>${n}</small></button>`}).join('');
+  $('#content').classList.add('conForm');
+  $('#sform').innerHTML=`<div class="sfC">
+  <h3>${ed?'✎ Editar salida':'＋ Nueva salida a territorio'}</h3><div class="sub">${esc(grupo(gsel).nombre)} · semana del ${rangoTxt(wk)}</div>
+  <div class="paso" data-p="dia"><div class="pT"><span class="pn"><span>1</span></span> ¿Qué día?</div>
+   <div class="dias">${diasH}</div>
+   <input type="date" id="sf" value="${fDef}" style="display:none;margin-top:8px"><button type="button" class="otraF" id="sfOtra">Otra fecha…</button></div>
+  <div class="paso" data-p="hora"><div class="pT"><span class="pn"><span>2</span></span> ¿A qué hora?</div>${horaSel('sh',ed?ed.hora:horaDef(gsel))}</div>
+  <div class="paso" data-p="lugar"><div class="pT"><span class="pn"><span>3</span></span> ¿Dónde se encuentran?</div><input id="sl" placeholder="Ej. Casa de Flia. Pérez, o Plaza San Martín" value="${esc(ed?ed.lugar||'':grupo(gsel).lugar||'')}"></div>
+  <div class="paso" data-p="cond"><div class="pT"><span class="pn"><span>4</span></span> ¿Quién la conduce?</div><input id="sc" class="mayus" list="dl2" placeholder="Escribí el nombre" value="${esc(ed?ed.conductor||'':'')}" autocomplete="off"><datalist id="dl2">${conductores().map(r=>`<option value="${esc(r)}">`).join('')}</datalist></div>
+  <div class="paso" data-p="terr"><div class="pT"><span class="pn"><span>5</span></span> ¿Qué territorio?</div>
+   <div class="sub" id="selCnt" style="margin-bottom:6px"></div>
+   <input id="candQ" placeholder="Buscar por número (ej. 170)" inputmode="search">
+   <p class="sub">Tocá el territorio en la lista o en el mapa${gsel==='cong'?'':' (también sirve uno de otro grupo)'}. A la derecha podés dejar solo las manzanas que se van a hacer (ej. D,E).</p>
+   <ul class="list" id="candList"></ul></div>
+  <div class="fbar"><div class="fFalta" id="sFalta"></div><div class="fbarIn"><button class="btn p" id="crearS">${ed?'Guardar cambios':'Guardar salida'}</button><button class="btn" id="cancS">Cancelar</button></div></div></div>`;
   listaCand();dibujar();autoLugar($('#sl'));
-  $('#sform').scrollIntoView({behavior:'smooth'});
+  window.scrollTo(0,0);try{$('#content').scrollTop=0}catch(e){}if(esMovil())$('#sform').scrollIntoView({block:'start'});
+  const marcarDia=f=>{$('#sf').value=f;document.querySelectorAll('.dia').forEach(b=>b.classList.toggle('on',b.dataset.dia===f));validarSalida()};
+  document.querySelectorAll('.dia').forEach(b=>b.onclick=()=>marcarDia(b.dataset.dia));
+  $('#sfOtra').onclick=()=>{$('#sf').style.display='block';$('#sfOtra').style.display='none';$('#sf').focus()};
+  $('#sf').onchange=()=>marcarDia($('#sf').value);
+  ['sh','sl','sc'].forEach(id=>{const e=$('#'+id);e.addEventListener('input',validarSalida);e.addEventListener('change',validarSalida)});
   $('#candQ').oninput=ev=>{formS.filtro=ev.target.value;listaCand();irA(ev.target.value)};
-  $('#cancS').onclick=()=>{formS=null;$('#sform').innerHTML='';dibujar()};
+  $('#cancS').onclick=()=>{formS=null;$('#sform').innerHTML='';$('#content').classList.remove('conForm');dibujar();vSalida()};
+  validarSalida(true);
   $('#crearS').onclick=()=>{
     const F=formS,terr=[...F.sel];
-    if(!terr.length)return toast('Elegí al menos un territorio');
-    const f=$('#sf').value;if(!f)return toast('Falta la fecha');
+    formS.intento=true;const fl=validarSalida();if(fl.length){const p=document.querySelector('.paso.falta');if(p)p.scrollIntoView({behavior:'smooth',block:'center'});return toast('Falta completar: '+fl.join(', '),3500)}
+    const f=$('#sf').value;
     if(F.ed)return guardarEdicion(F,terr,f);
     const s={id:uid(),tipo:'terr',grupo:gsel,fecha:f,hora:$('#sh').value,lugar:lindo($('#sl').value),conductor:nombreV($('#sc').value),terr,mz:{}};
     terr.forEach(id=>{
@@ -1761,8 +1831,19 @@ function formTerr(gsel,ed){
       D.registros.push(reg);
     });
     (D.salidas=D.salidas||[]).push(s);recordarHora(gsel,s.hora);
-    formS=null;semana=lunesDe(f);save();dibujar();vSalida();toast('Salida guardada');
+    formS=null;$('#content').classList.remove('conForm');semana=lunesDe(f);save();dibujar();vSalida();toast('Salida guardada');
   };
+}
+// Revisa qué falta; pinta cada paso (✓ o en rojo si ya intentaron guardar) y el botón
+function validarSalida(inicial){
+  if(!formS||!$('#crearS'))return [];
+  const v={dia:!!$('#sf').value,hora:!!$('#sh').value,lugar:!!$('#sl').value.trim(),cond:!!$('#sc').value.trim(),terr:formS.sel.size>0};
+  const nom={dia:'el día',hora:'la hora',lugar:'dónde se encuentran',cond:'quién la conduce',terr:'el territorio'};
+  const fl=Object.keys(v).filter(k=>!v[k]);
+  document.querySelectorAll('.paso[data-p]').forEach(p=>{const k=p.dataset.p;p.classList.toggle('ok',v[k]);p.classList.toggle('falta',!v[k]&&formS.intento)});
+  $('#crearS').classList.toggle('inc',fl.length>0);
+  const sF=$('#sFalta');if(sF){sF.className='fFalta'+(fl.length?'':' ok');sF.textContent=fl.length?'Falta: '+fl.map(k=>nom[k]).join(', '):'✓ Todo completo: ya podés guardar'}
+  return fl.map(k=>nom[k]);
 }
 function guardarEdicion(F,terr,f){
   const s=F.ed,gsel=F.gsel,regs=regsSalida(s);
@@ -1782,7 +1863,7 @@ function guardarEdicion(F,terr,f){
     if(parcial)s.mz[id]=mz;
   });
   Object.assign(s,{fecha:f,hora:$('#sh').value,lugar:lindo($('#sl').value),conductor:cn,terr});recordarHora(gsel,s.hora);
-  formS=null;semana=lunesDe(f);save();dibujar();vSalida();toast('Salida actualizada');
+  formS=null;$('#content').classList.remove('conForm');semana=lunesDe(f);save();dibujar();vSalida();toast('Salida actualizada');
 }
 async function canvasMapa(s){
   const ts=(s.terr||[]).map(id=>D.territorios.find(t=>t.id===id)).filter(Boolean);
