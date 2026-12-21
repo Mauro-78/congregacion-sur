@@ -206,6 +206,8 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
  body.impFicha .cont{display:none}body.impFicha .fondoM{position:static;background:none;padding:0}body.impFicha .modal{box-shadow:none;border:0;width:100%}
  body.impFicha .tMw{max-height:none;overflow:visible}body:not(.impFicha) #capa{display:none}}
 
+#movBar{position:fixed;left:0;right:0;bottom:0;z-index:900;background:var(--card,#fff);color:var(--txt,#111);border-top:2px solid #1e6be6;box-shadow:0 -4px 16px #0003;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.movBs{display:flex;flex-wrap:wrap;gap:6px}.movBs .btn{min-height:42px}.movOn{outline:3px solid #1e6be6;outline-offset:-3px;background:#e8f0fd!important}[data-tema=oscuro] .movOn{background:#1a2638!important}[data-mv]{cursor:pointer}.mvC{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -369,6 +371,7 @@ function pintar(){
   if(!EXTRA&&TAB_EXTRA.includes(TAB))TAB='lista';
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));
   if(TAB==='lista')return pintarPub();
+  if(TAB!=='grupos'){document.getElementById('movBar')?.remove();MOVER=false}
   ({sucursal:vSucursal,analisis:vAnalisis,s21:vS21,asis:vAsis,grupos:vGrupos,novedades:vNovedades})[TAB]();
 }
 function pintarPub(){
@@ -893,7 +896,7 @@ function editarDatos(f,i){
 
 // ===== Etapa 5: grupos de predicación =====
 let GR=null,GRsel=LS('grSel')||'';
-let GR_INAC=LS('grInac')==='1';
+let GR_INAC=LS('grInac')==='1',MOVER=false,MOVSEL=new Set();
 async function vGrupos(){
   $('#cuerpo').innerHTML='<div class="vacio">Cargando…</div>';
   if(!GR){const {data,error}=await sb.rpc('gest_grupos');if(error){$('#cuerpo').innerHTML=`<div class="vacio">Error: ${esc(error.message)}</div>`;return}GR=data}
@@ -903,12 +906,12 @@ async function vGrupos(){
   const ps=GR.personas.filter(p=>p.grupo===GRsel&&(GR_INAC||!p.inactivo)),nIn=GR.personas.filter(p=>p.grupo===GRsel&&p.inactivo).length,f=fun[GRsel]||{},peso=p=>p.nombre===f.sg?0:p.nombre===f.ag?1:p.inactivo?3:2;
   ps.sort((a,b)=>peso(a)-peso(b)||a.nombre.localeCompare(b.nombre,'es'));
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="segG">${gs.map(g=>`<button data-gr="${g}" class="${g===GRsel?'on':''}">Grupo ${g}</button>`).join('')}</div>
-    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><label class="chkG" style="padding:0"><input type="checkbox" id="grI" ${GR_INAC?'checked':''}> Mostrar inactivos (${nIn})</label><span class="sp"></span>${ADMIN?'<button class="btn s p" id="grF">⭐ Asignar funciones</button>':''}<button class="btn s" id="grV">${modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas'}</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
+    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><label class="chkG" style="padding:0"><input type="checkbox" id="grI" ${GR_INAC?'checked':''}> Mostrar inactivos (${nIn})</label><span class="sp"></span>${ADMIN?'<button class="btn s p" id="grF">⭐ Asignar funciones</button><button class="btn s '+(MOVER?'p':'')+'" id="grM">🔀 Cambiar de grupo</button>':''}<button class="btn s" id="grV">${modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas'}</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
     <div class="tImp">Grupo ${esc(GRsel)} · ${ps.length-(GR_INAC?nIn:0)} publicadores activos${GR_INAC&&nIn?` y ${nIn} inactivo${nIn>1?'s':''}`:''}</div>
     ${modoVista()==='tabla'?`<div class="card tw"><table class="tL tG"><thead><tr><th>Nombre</th><th>Servicio</th><th>Dirección</th><th>Celular</th><th>Teléfono</th><th>DPA</th><th>S-290</th><th>Familiar o amigo</th>${PUEDE?'<th class="noPrint"></th>':''}</tr></thead><tbody>
-      ${ps.map((p,k)=>`<tr class="${p.inactivo?'fInac':''}"><td class="nom">${esc(p.nombre)}${p.inactivo?' <span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?' <span class="badge act">SG</span>':p.nombre===f.ag?' <span class="badge act">AG</span>':''}</td><td>${esc([p.servicio,p.resp].filter(Boolean).join(' · '))}</td><td>${esc(p.direccion||'')}</td>
+      ${ps.map((p,k)=>`<tr class="${p.inactivo?'fInac':''} ${MOVER&&MOVSEL.has(p.nombre)?'movOn':''}" ${MOVER?`data-mv="${esc(p.nombre)}"`:''}><td class="nom">${MOVER?`<input type="checkbox" class="mvC" ${MOVSEL.has(p.nombre)?'checked':''}> `:''}${esc(p.nombre)}${p.inactivo?' <span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?' <span class="badge act">SG</span>':p.nombre===f.ag?' <span class="badge act">AG</span>':''}</td><td>${esc([p.servicio,p.resp].filter(Boolean).join(' · '))}</td><td>${esc(p.direccion||'')}</td>
         <td>${p.celular?`<a href="tel:${esc(p.celular)}">${esc(p.celular)}</a>`:''}</td><td>${p.telefono?`<a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a>`:''}</td><td>${esc(p.dpa||'')}</td><td>${esc(p.s290||'')}</td>
-        <td>${esc([p.familiar1,p.telefono1].filter(Boolean).join(' · '))}</td>${PUEDE?`<td class="noPrint"><button class="btn s" data-gc="${k}">✏️</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:`<div class="cards">${ps.map((p,k)=>`<div class="card pc ${p.inactivo?'fInac':''}"><div class="pcT"><b>${esc(p.nombre)}</b>${p.inactivo?'<span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?'<span class="badge act">SG</span>':p.nombre===f.ag?'<span class="badge act">AG</span>':''}</div>
+        <td>${esc([p.familiar1,p.telefono1].filter(Boolean).join(' · '))}</td>${PUEDE?`<td class="noPrint"><button class="btn s" data-gc="${k}">✏️</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:`<div class="cards">${ps.map((p,k)=>`<div class="card pc ${p.inactivo?'fInac':''} ${MOVER&&MOVSEL.has(p.nombre)?'movOn':''}" ${MOVER?`data-mv="${esc(p.nombre)}"`:''}><div class="pcT">${MOVER?`<input type="checkbox" class="mvC" ${MOVSEL.has(p.nombre)?'checked':''}>`:''}<b>${esc(p.nombre)}</b>${p.inactivo?'<span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?'<span class="badge act">SG</span>':p.nombre===f.ag?'<span class="badge act">AG</span>':''}</div>
       <div class="sub">${[p.servicio,p.resp].filter(Boolean).map(esc).join(' · ')}</div><div class="sub">${esc(p.direccion||'Sin dirección')}</div>
       <div class="chips">${p.celular?`<a class="chip tel" href="tel:${esc(p.celular)}">📞 ${esc(p.celular)}</a>`:''}${p.telefono?`<a class="chip tel" href="tel:${esc(p.telefono)}">☎️ ${esc(p.telefono)}</a>`:''}${p.dpa?`<span class="chip">DPA: ${esc(p.dpa)}</span>`:''}${p.s290?`<span class="chip">S-290: ${esc(p.s290)}</span>`:''}</div>
       ${p.familiar1?`<div class="sub">🏠 ${esc(p.familiar1)}${p.telefono1?' · '+esc(p.telefono1):''}</div>`:''}
@@ -917,6 +920,26 @@ async function vGrupos(){
   $('#grI').onchange=e=>{GR_INAC=e.target.checked;LS('grInac',GR_INAC?'1':'0');vGrupos()};
   $('#grV').onclick=()=>{VISTA_T=modoVista()==='tarjetas'?'tabla':'tarjetas';LS('vista',VISTA_T);vGrupos()};
   document.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>contactoGrupo(ps[+b.dataset.gc]));
+  if($('#grM'))$('#grM').onclick=()=>{MOVER=!MOVER;MOVSEL=new Set();vGrupos()};
+  document.querySelectorAll('[data-mv]').forEach(el=>el.onclick=ev=>{if(ev.target.closest('a,button'))return;const n=el.dataset.mv;MOVSEL.has(n)?MOVSEL.delete(n):MOVSEL.add(n);vGrupos()});
+  document.getElementById('movBar')?.remove();
+  if(MOVER){const otros=[...gs.filter(g=>g!==GRsel),String(Math.max(0,...gs.map(Number))+1)];
+    const bar=document.createElement('div');bar.id='movBar';bar.className='noPrint';
+    bar.innerHTML=MOVSEL.size?`<div><b>${MOVSEL.size} seleccionado${MOVSEL.size>1?'s':''}</b> · pasar al:</div><div class="movBs">${otros.map((g,k)=>`<button class="btn p" data-mg="${g}">${k===otros.length-1?'Grupo nuevo ('+g+')':'Grupo '+g}</button>`).join('')}</div><button class="btn s" id="movX">Cancelar</button>`
+      :`<div>Tocá a los publicadores que querés cambiar de grupo (podés elegir varios, por ejemplo una familia).</div><button class="btn s" id="movX">Cancelar</button>`;
+    document.body.appendChild(bar);
+    $('#movX').onclick=()=>{MOVER=false;MOVSEL=new Set();vGrupos()};
+    bar.querySelectorAll('[data-mg]').forEach(b=>b.onclick=()=>{const g=b.dataset.mg,ns=[...MOVSEL];
+      const fs=ns.filter(n=>n===f.sg||n===f.ag);
+      modal(`<h2>¿Pasar al Grupo ${esc(g)}?</h2><p>${ns.map(esc).join('<br>')}</p>${fs.length?`<p class="sub" style="color:#c62828">${fs.map(esc).join(', ')} tiene una función en el Grupo ${esc(GRsel)}: va a quedar sin asignar y hay que elegir a otro con ⭐ Asignar funciones.</p>`:''}
+        <p class="sub">Desde este mes sus informes se cargan en el Grupo ${esc(g)}. Los meses anteriores quedan como estaban.</p>
+        <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn p" id="mvOk">${IC_OK}Pasar al Grupo ${esc(g)}</button></div>`);
+      $('#capa [data-x].btn').onclick=cerrar;
+      $('#mvOk').onclick=async()=>{$('#mvOk').disabled=true;const {data,error}=await sb.rpc('gest_cambiar_grupo',{p_nombres:ns,p_grupo:+g});
+        if(error){$('#mvOk').disabled=false;return toast('Error: '+error.message)}
+        cerrar();MOVER=false;MOVSEL=new Set();GR=null;G=null;FICHAS.clear();try{await recargar()}catch(e){}
+        toast(`Listo: ${ns.length===1?ns[0]+' pasó':ns.length+' publicadores pasaron'} al Grupo ${g}`+((data&&data.avisos||[]).length?' · '+data.avisos.join(' · '):''));GRsel=g;LS('grSel',g);if(TAB==='grupos')vGrupos()}});
+  }
   if($('#grF'))$('#grF').onclick=()=>{const op=sel=>'<option value="">—</option>'+GR.personas.filter(p=>p.grupo===GRsel&&!p.inactivo).map(p=>`<option ${p.nombre===sel?'selected':''}>${esc(p.nombre)}</option>`).join('');
     $('#grFF').innerHTML=`<div class="filaG" style="margin-top:10px"><label>Superintendente <select id="gSG">${op(f.sg)}</select></label><label>Auxiliar <select id="gAG">${op(f.ag)}</select></label><button class="btn s p" id="gOk2">${IC_OK}Guardar</button></div>`;
     $('#gOk2').onclick=async()=>{const {error}=await sb.rpc('gest_guardar_funciones',{p_grupo:GRsel,p_sg:$('#gSG').value,p_ag:$('#gAG').value});if(error)return toast('Error: '+error.message);toast('Funciones guardadas');GR=null;vGrupos()}};

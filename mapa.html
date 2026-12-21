@@ -157,6 +157,16 @@ body{overflow:hidden}
 .focoBar{position:absolute;z-index:1150;left:8px;right:8px;max-width:560px;margin:0 auto;top:8px;display:none;gap:10px;align-items:center;background:var(--card);color:var(--txt);border-radius:14px;padding:8px 12px 8px 8px;box-shadow:0 4px 16px #0005}.focoBar.on{display:flex}.focoBar .fT{line-height:1.3;font-size:16px}
 .focoBar .btn{font-size:16px;padding:10px 14px;flex:0 0 auto}
 .lQ{width:100%;font-size:16px;padding:10px;margin-bottom:8px}
+.bInf{width:100%;margin-top:10px;font-size:17px;font-weight:800;padding:12px;border-radius:12px}.infOk{margin-top:10px;font-weight:700;color:#2e7d32;font-size:15px}
+#infBox{position:fixed;inset:0;z-index:3000;background:#0007;display:none;align-items:center;justify-content:center;padding:10px}#infBox.on{display:flex}
+.infC{background:var(--card);color:var(--txt);border-radius:16px;width:100%;max-width:520px;max-height:100%;display:flex;flex-direction:column;box-shadow:0 8px 30px #0006}
+.infH{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--linea);font-size:18px}.infB{overflow:auto;padding:10px 14px}.infF{padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--linea)}.infF .btn{width:100%;font-size:18px;padding:13px;font-weight:800}
+.infT{border:1px solid var(--linea);border-radius:12px;padding:10px;margin:10px 0}.infTt{font-weight:800;font-size:17px;margin-bottom:4px}
+.croqI{width:100%;max-height:260px;margin:6px 0;touch-action:manipulation}.croqI polygon{fill:#e8f0fd;stroke:#1e6be6;stroke-width:1.5;cursor:pointer}.croqI g.on polygon{fill:#4caf50;stroke:#1b5e20}.croqI text{font:800 16px sans-serif;text-anchor:middle;fill:#123a7a;pointer-events:none}.croqI g.on text{fill:#fff}
+.infL{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.mzB{font:inherit;font-weight:800;font-size:17px;min-width:46px;min-height:44px;border-radius:10px;border:2px solid #1e6be6;background:#fff;color:#123a7a;cursor:pointer}.mzB.on{background:#4caf50;border-color:#1b5e20;color:#fff}
+.infR{display:flex;gap:8px;margin-top:6px}.infR .btn{flex:1;min-height:44px;font-size:15px}
+#iCom{width:100%;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--linea);background:var(--card);color:var(--txt);box-sizing:border-box}
+[data-tema=oscuro] .mzB{background:#1a2638;color:#bcd3f7}[data-tema=oscuro] .croqI polygon{fill:#1a2638}
 .lItem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;font:inherit;background:none;color:var(--txt);border:0;border-bottom:1px solid var(--linea);padding:12px 4px;cursor:pointer}
 .lItem i{width:16px;height:16px;border-radius:5px;margin-top:3px;flex:0 0 auto}.lItem b{display:block;font-size:16px}.lItem small{display:block;font-size:14px;color:var(--sub);margin-top:2px}
 
@@ -485,15 +495,66 @@ function panelSalidas(abrir){
     ${s.tipo==='otra'?`<div class="sLug">${esc(s.titulo||'Actividad')}</div>${s.detalle?`<div class="sub">${esc(s.detalle)}</div>`:''}`:`<div class="sLug">📍 ${esc(s.lugar||'Lugar a confirmar')}</div>`}
     ${s.conductor?`<div class="sCond">Conductor: ${esc(abrevC(s.conductor))}</div>`:''}
     ${(s.terr||[]).length?`<div class="sTer">${s.terr.map(t=>`<button class="chT" data-t="${esc(t)}" data-mz="${esc((mz[t]||[]).join(','))}" data-inf="${esc((s.fecha?DIAS_L[fDiaS(s.fecha).getDay()]+' '+fDiaS(s.fecha).getDate():'')+(s.hora?' · '+s.hora:''))}">🗺️ Terr. ${esc(t)}${nvDe(t).length?'*':''}${(mz[t]||[]).length?` <small>mz ${esc(mz[t].join(''))}</small>`:''}</button>`).join('')}</div>`:''}
+    ${s.tipo==='terr'&&((s.terr||[]).length||(s.calles||[]).length)?(s.informe?`<div class="infOk">✓ Informado por ${esc(abrevC(s.informe.por))}</div>`:s.puedo&&(!s.fecha||s.fecha<=hoyS())?`<button class="btn p bInf" data-infs="${esc(s.id)}">📝 Informar qué se hizo</button>`:''):''}
+    ${(s.calles||[]).length?`<div class="sub" style="margin-top:6px">🛣️ ${s.calles.map(c=>esc(c.dir)).join('<br>🛣️ ')}</div>`:''}
     ${nv.length?`<div class="nvS">${nv.map(x=>'*No visitar: Terr '+esc(x.t)+' Dirección '+esc(x.n.dir)).join('<br>')}</div>`:''}</div>`};
-  p.innerHTML=`<div class="pH"><button class="btn s" id="sPrev" ${SEMS===0?'disabled':''} aria-label="Esta semana">◀</button><div class="pT"><b>${SEMS?'Próxima semana':'Salidas de esta semana'}</b><div class="sub">${lun.getDate()}/${lun.getMonth()+1} al ${dom.getDate()}/${dom.getMonth()+1}</div></div><button class="btn s" id="sNext" ${SEMS===1?'disabled':''} aria-label="Próxima semana">▶</button><button class="xI" id="sX" aria-label="Cerrar">✕</button></div>
+  p.innerHTML=`<div class="pH"><button class="btn s" id="sPrev" ${SEMS===-1?'disabled':''} aria-label="Semana anterior">◀</button><div class="pT"><b>${SEMS===1?'Próxima semana':SEMS===-1?'Semana pasada':'Salidas de esta semana'}</b><div class="sub">${lun.getDate()}/${lun.getMonth()+1} al ${dom.getDate()}/${dom.getMonth()+1}</div></div><button class="btn s" id="sNext" ${SEMS===1?'disabled':''} aria-label="Próxima semana">▶</button><button class="xI" id="sX" aria-label="Cerrar">✕</button></div>
     <div class="pB">${ls.length?Object.keys(porDia).sort().map(k=>`<div class="sDia">${k==='semana'?'Durante la semana':DIAS_L[fDiaS(k).getDay()]+' '+fDiaS(k).getDate()}</div>${porDia[k].map(item).join('')}`).join(''):'<div class="vacio">Todavía no hay salidas cargadas para esta semana.</div>'}
     ${ls.some(s=>(s.terr||[]).length)?'<div class="sub" style="margin-top:8px">Tocá el territorio para verlo en el mapa con sus calles y manzanas.</div>':''}</div>`;
   p.classList.add('on');
   $('#sX').onclick=()=>panelSalidas(false);
-  $('#sPrev').onclick=async()=>{SEMS=0;await cargarSalidas();panelSalidas(true);actualizarBadge()};
-  $('#sNext').onclick=async()=>{SEMS=1;await cargarSalidas();panelSalidas(true);actualizarBadge()};
+  $('#sPrev').onclick=async()=>{SEMS=Math.max(-1,SEMS-1);await cargarSalidas();panelSalidas(true);actualizarBadge()};
+  $('#sNext').onclick=async()=>{SEMS=Math.min(1,SEMS+1);await cargarSalidas();panelSalidas(true);actualizarBadge()};
+  p.querySelectorAll("[data-infs]").forEach(b=>b.onclick=()=>{const s=(SAL.salidas||[]).find(x=>x.id===b.dataset.infs);if(s)informar(s)});
   p.querySelectorAll('.chT').forEach(b=>b.onclick=()=>enfocar(b.dataset.t,b.dataset.mz?b.dataset.mz.split(','):[],b.dataset.inf));
+}
+/* ---------- Informar qué se hizo ---------- */
+const hoyS=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function cargarMZ(){if(MZ)return MZ;const {data,error}=await sb.rpc('mapa_manzanas');if(error)return null;MZ={};(data||[]).forEach(x=>MZ[x.t]=x.mz||[]);return MZ}
+function croqSVG(t,sel){const ms=(MZ&&MZ[t.id])||[];const pts=ms.flatMap(m=>m.poly||[]);if(!pts.length)return '';
+  let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;pts.forEach(p=>{a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])});
+  const W=300,H=Math.max(120,Math.min(260,W*(b-a)/((d-c)*0.8||1))),X=p=>((p[1]-c)/((d-c)||1))*(W-20)+10,Y=p=>((b-p[0])/((b-a)||1))*(H-20)+10;
+  return `<svg class="croqI" viewBox="0 0 ${W} ${H}" data-t="${esc(t.id)}">${ms.filter(m=>(m.poly||[]).length>2).map(m=>{const cx=m.poly.reduce((s,p)=>s+X(p),0)/m.poly.length,cy=m.poly.reduce((s,p)=>s+Y(p),0)/m.poly.length;
+    return `<g data-l="${esc(m.l)}" class="${sel.has(m.l)?'on':''}"><polygon points="${m.poly.map(p=>X(p).toFixed(1)+','+Y(p).toFixed(1)).join(' ')}"/><text x="${cx}" y="${cy+6}">${esc(m.l)}</text></g>`}).join('')}</svg>`}
+async function informar(s){
+  await cargarMZ();
+  const ter=(s.terr||[]).map(id=>MAPA.territorios.find(x=>String(x.id)===String(id))||{id});
+  const ST={};ter.forEach(t=>{const L=((MZ&&MZ[t.id])||[]).map(m=>m.l);const asig=(s.mz&&s.mz[t.id]&&s.mz[t.id].length)?s.mz[t.id]:L;ST[t.id]={L,asig,sel:new Set(),todo:null}});
+  const CAL={};(s.calles||[]).forEach(c=>CAL[c.id]=null);
+  let box=$('#infBox');if(!box){box=document.createElement('div');box.id='infBox';document.body.appendChild(box)}
+  const pint=()=>{
+    box.innerHTML=`<div class="infC"><div class="infH"><b>📝 Informar qué se hizo</b><button class="xI" id="iX" aria-label="Cerrar">✕</button></div><div class="infB">
+     <div class="sub">${esc(s.fecha?DIAS_L[fDiaS(s.fecha).getDay()]+' '+fDiaS(s.fecha).getDate()+'/'+(fDiaS(s.fecha).getMonth()+1):'')}${s.hora?' · '+esc(s.hora)+' hs':''}${s.lugar?' · '+esc(s.lugar):''}</div>
+     ${ter.map(t=>{const st=ST[t.id];return `<div class="infT"><div class="infTt">Territorio ${esc(t.id)}</div>
+       ${st.asig.length?`<div class="sub">Tocá las manzanas que <b>sí</b> se hicieron:</div>${croqSVG(t,st.sel)}<div class="infL">${st.asig.map(l=>`<button class="mzB ${st.sel.has(l)?'on':''}" data-t="${esc(t.id)}" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>
+         <div class="infR"><button class="btn s" data-todo="${esc(t.id)}">✓ Se hizo todo</button><button class="btn s" data-nada="${esc(t.id)}">✗ No se hizo nada</button></div>`
+       :`<div class="infR"><button class="btn s ${st.todo===true?'p':''}" data-si="${esc(t.id)}">✓ Se hizo</button><button class="btn s ${st.todo===false?'p':''}" data-no="${esc(t.id)}">✗ No se hizo</button></div>`}</div>`}).join('')}
+     ${(s.calles||[]).map(c=>`<div class="infT"><div class="infTt">🛣️ ${esc(c.dir)}</div><div class="infR"><button class="btn s ${CAL[c.id]===true?'p':''}" data-cs="${esc(c.id)}">✓ Se terminó</button><button class="btn s ${CAL[c.id]===false?'p':''}" data-cn="${esc(c.id)}">✗ No se terminó</button></div></div>`).join('')}
+     <label class="sub" style="display:block;margin-top:10px">Comentario (opcional)</label><textarea id="iCom" rows="3" placeholder="Ej.: en la manzana C no se pudo entrar">${esc(box.__com||'')}</textarea>
+     </div><div class="infF"><button class="btn p" id="iOk">Enviar</button></div></div>`;
+    box.classList.add('on');
+    $('#iX').onclick=()=>box.classList.remove('on');
+    $('#iCom').oninput=e=>box.__com=e.target.value;
+    box.querySelectorAll('.mzB').forEach(b=>b.onclick=()=>{const st=ST[b.dataset.t];st.sel.has(b.dataset.l)?st.sel.delete(b.dataset.l):st.sel.add(b.dataset.l);st.todo=null;pint()});
+    box.querySelectorAll('.croqI g').forEach(g=>g.onclick=()=>{const t=g.closest('svg').dataset.t,st=ST[t];if(!st.asig.includes(g.dataset.l))return;st.sel.has(g.dataset.l)?st.sel.delete(g.dataset.l):st.sel.add(g.dataset.l);pint()});
+    box.querySelectorAll('[data-todo]').forEach(b=>b.onclick=()=>{const st=ST[b.dataset.todo];st.sel=new Set(st.asig);pint()});
+    box.querySelectorAll('[data-nada]').forEach(b=>b.onclick=()=>{const st=ST[b.dataset.nada];st.sel=new Set();st.todo=false;pint();toast('Territorio '+b.dataset.nada+': no se hizo nada')});
+    box.querySelectorAll('[data-si]').forEach(b=>b.onclick=()=>{ST[b.dataset.si].todo=true;pint()});
+    box.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{ST[b.dataset.no].todo=false;pint()});
+    box.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{CAL[b.dataset.cs]=true;pint()});
+    box.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>{CAL[b.dataset.cn]=false;pint()});
+    $('#iOk').onclick=async()=>{
+      const falta=ter.filter(t=>{const st=ST[t.id];return st.asig.length?(!st.sel.size&&st.todo!==false):st.todo===null}).map(t=>t.id);
+      const faltaC=(s.calles||[]).filter(c=>CAL[c.id]===null);
+      if(falta.length||faltaC.length)return toast('Falta indicar: '+[...falta.map(x=>'territorio '+x),...faltaC.map(c=>c.dir)].join(', '));
+      const det={terr:{},calles:{}};ter.forEach(t=>{const st=ST[t.id];det.terr[t.id]=st.asig.length?[...st.sel]:(st.todo?['*']:[])});Object.assign(det.calles,CAL);
+      $('#iOk').disabled=true;
+      const {error}=await sb.rpc('informar_salida',{p_salida:s.id,p_detalle:det,p_comentario:($('#iCom').value||'').trim()});
+      if(error){$('#iOk').disabled=false;return toast(String(error.message||'No se pudo enviar').replace(/^.*?: /,''))}
+      box.classList.remove('on');box.__com='';toast('¡Gracias! Se envió el informe al encargado');await cargarSalidas();panelSalidas(true);
+    };
+  };
+  pint();
 }
 function actualizarBadge(){const n=document.querySelector('#bSal .nSal');if(n)n.textContent=(SAL&&SAL.salidas||[]).length}
 async function enfocar(id,mzs,inf){
