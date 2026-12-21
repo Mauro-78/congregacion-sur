@@ -2174,12 +2174,6 @@ function vAjustes(){
   <label>Orden de las letras</label><select id="cOrd"><option value="columnas" ${(D.config.ordenMz||'columnas')==='columnas'?'selected':''}>Por columnas: A en el noroeste, bajando, y después la columna siguiente</option><option value="filas" ${D.config.ordenMz==='filas'?'selected':''}>Por filas: A en el noroeste, hacia el este, y después la fila siguiente</option></select>
   <p class="sub">Si una calle no corta bien, subí el ancho. Si aparecen pedacitos sueltos, subí la superficie mínima.</p>
   </div></details>
-<details class="acc" data-acc="resp"><summary><span>✍️ Nombres en los registros</span></summary><div class="accB">
-  <p class="sub">Para elegir conductor o responsable ahora se usan los nombres de Vida y Ministerio, y si escriben uno parecido se corrige solo. Esta lista es para unificar nombres viejos de los registros. Todos en mayúscula, NOMBRE APELLIDO. ⇄ da vuelta el orden (TOBARES MAURO → MAURO TOBARES). ✎ corrige el nombre; si lo escribís igual que otro, se unen. 👁 lo muestra u oculta en la lista para elegir conductor o responsable (por ejemplo, si se mudó); sus registros quedan guardados igual.</p>
-  <label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="verOcultos" checked> Mostrar también los ocultos</label>
-  <input id="respQ" placeholder="Buscar nombre">
-  <table id="respT" style="margin-top:6px"></table>
-  </div></details>
 <details class="acc" data-acc="cal"><summary><span>🛣️ Nombres de calles</span></summary><div class="accB">
   <p class="sub">Se usan para sugerir el punto de encuentro. ${D.calles&&D.calles.nombres?D.calles.nombres.length+' calles cargadas el '+fmt(D.calles.fecha)+'.':'Todavía no se cargaron.'}</p>
   <button class="btn" id="bCalles">Actualizar nombres de calles</button>
@@ -2191,15 +2185,8 @@ function vAjustes(){
   document.querySelectorAll('details.acc').forEach(d=>{const k='acc_'+d.dataset.acc;try{if(sessionStorage.getItem(k)==='1')d.open=true}catch(e){}d.ontoggle=()=>{try{sessionStorage.setItem(k,d.open?'1':'0')}catch(e){}}});
   const upd=()=>{const v=+$('#cv').value,a=+$('#ca').value;if(v<1||a<=v)return toast('Amarillo tiene que ser mayor que verde');D.config.verde=v;D.config.amarillo=a;save();dibujar();vAjustes()};
   $('#cv').onchange=upd;$('#ca').onchange=upd;
-  const cambiarNombre=(viejo,nuevo)=>{nuevo=nombre(nuevo);if(!nuevo||nuevo===viejo)return;const oc=D.config.ocultos||[];if(oc.includes(viejo))D.config.ocultos=oc.filter(x=>x!==viejo).concat(nuevo);D.registros.forEach(r=>{if(r.resp===viejo)r.resp=nuevo});(D.salidas||[]).forEach(x=>{if(x.conductor===viejo)x.conductor=nuevo});save();tablaResp();toast('Quedó como '+nuevo)};
-  const tablaResp=()=>{const q=sinAc(nombre($('#respQ').value));const c={};D.registros.forEach(r=>{if(r.resp)c[r.resp]=(c[r.resp]||0)+1});(D.salidas||[]).forEach(x=>{if(x.conductor)c[x.conductor]=(c[x.conductor]||0)});
-    const oc=new Set(D.config.ocultos||[]),todos=$('#verOcultos').checked;
-    $('#respT').innerHTML=Object.keys(c).filter(n=>(!q||sinAc(n).includes(q))&&(todos||!oc.has(n))).sort().map(n=>`<tr style="${oc.has(n)?'color:#9aa3a0':''}"><td>${esc(n)}${oc.has(n)?' <span class="chip">oculto</span>':''}</td><td class="sub">${c[n]}</td><td style="white-space:nowrap"><button class="btn s" data-ojo="${esc(n)}" title="${oc.has(n)?'Mostrar en la lista':'Ocultar de la lista'}">${oc.has(n)?'🚫':'👁'}</button> <button class="btn s" data-inv="${esc(n)}" title="Dar vuelta">⇄</button> <button class="btn s" data-ren="${esc(n)}" title="Corregir">✎</button></td></tr>`).join('');
-    document.querySelectorAll('[data-ojo]').forEach(b=>b.onclick=()=>{const n=b.dataset.ojo,o=D.config.ocultos||[];D.config.ocultos=o.includes(n)?o.filter(x=>x!==n):o.concat(n);save();tablaResp();toast(o.includes(n)?n+' vuelve a aparecer en la lista':n+' ya no aparece para elegir')});
-    document.querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>{const w=b.dataset.inv.split(' ');cambiarNombre(b.dataset.inv,w.slice(1).concat(w[0]).join(' '))});
-    document.querySelectorAll('[data-ren]').forEach(b=>b.onclick=()=>modal(`<h2>Corregir nombre</h2><label>Nombre y apellido</label><input id="rnN" class="mayus" value="${esc(b.dataset.ren)}"><p class="sub">Se cambia en todos los registros y salidas.</p>`,()=>{cambiarNombre(b.dataset.ren,$('#rnN').value)},'Guardar'));};
   $('#bCalles').onclick=async()=>{toast('Bajando calles…');await cargarCalles(true);vAjustes()};
-  $('#respQ').oninput=tablaResp;$('#verOcultos').onchange=tablaResp;tablaResp();
+
   $('#cOrd').onchange=ev=>{D.config.ordenMz=ev.target.value;save();toast('Se usa al detectar manzanas o al tocar “Reordenar letras”')};
   $('#cAn').onchange=ev=>{D.config.anchoCalle=Math.max(2,+ev.target.value||6);save()};$('#cMin').onchange=ev=>{D.config.minManzana=Math.max(50,+ev.target.value||300);save()};
   $('#kml').onclick=()=>{
