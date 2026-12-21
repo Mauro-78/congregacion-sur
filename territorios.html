@@ -258,6 +258,9 @@ details.acc{border:1px solid var(--line);border-radius:12px;margin:8px 0;backgro
 .fFalta{font-size:13px;color:#c62828;font-weight:600;margin-bottom:6px}.fFalta.ok{color:var(--verde)}
 [data-tema=oscuro] .dia{background:#1d2120}[data-tema=oscuro] .paso.falta{background:#3a1d1d}[data-tema=oscuro] .chipFija{background:#0004;color:#fff}
 @media(max-width:800px){.dias{gap:4px}.dia{padding:7px 0}.dia b{font-size:13px}.salWaB{grid-template-columns:1fr}}
+.tbadge{background:#e53935;color:#fff;border-radius:10px;font-size:11px;font-weight:800;padding:0 6px;margin-left:4px;display:none}#tabs button.on .tbadge{background:#fff;color:#e53935}
+.pendBs{display:flex;flex-direction:column;gap:4px}.pendBs .btn{white-space:nowrap}.chipPas{background:#fff3e0;color:#8a4b00;border:1px solid #f0c27a}
+@media(max-width:800px){#tabs button .tbadge{position:absolute;top:3px;right:6px;margin:0}#tabs button{position:relative}}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -455,6 +458,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
   <nav id="tabs">
     <button data-t="terr" class="on"><i>🗺️</i>Territorios</button>
     <button data-t="salida"><i>📅</i>Salida</button>
+    <button data-t="pend" style="display:none"><i>⏳</i>Pendientes<span class="tbadge"></span></button>
     <button data-t="s13"><i>📄</i>S-13</button>
     <button data-t="edif"><i>🏢</i>Edificios</button>
     <button data-t="calles"><i>🛣️</i>Calles y Negocios</button>
@@ -601,7 +605,7 @@ function ciclo(t){
 function estado(t){
   const c=ciclo(t),d=c.completa?dias(c.completa):Infinity;
   const base={d,last:c.completa,hechas:c.hechas,pend:c.pend,L:c.L,asig:new Set()};
-  if(c.abierta){const a=(c.abierta.mz&&c.abierta.mz.length)?c.abierta.mz:c.pend;a.forEach(x=>base.asig.add(x));return {...base,k:'curso',ult:c.abierta,dc:dias(c.abierta.ini)}}
+  if(c.abierta){const av=c.abierta.avance||[];if(av.length){base.hechas=new Set([...c.hechas,...av]);base.pend=c.L.filter(x=>!base.hechas.has(x))}const a=((c.abierta.mz&&c.abierta.mz.length)?c.abierta.mz:c.pend).filter(x=>!av.includes(x));a.forEach(x=>base.asig.add(x));return {...base,k:'curso',ult:c.abierta,dc:dias(c.abierta.ini)}}
   if(c.hechas.size)return {...base,k:'curso',parcial:true};
   if(!c.completa)return {...base,k:'nunca'};
   return {...base,k:d<=D.config.verde?'verde':d<=D.config.amarillo?'amarillo':'rojo'};
@@ -925,7 +929,7 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#s13view').classList.toggle('on',tab==='s13'&&!esMovil());
   {const ml=MODO_LUG[tab]||null;if(ml!==(window.__modoLug||null)){const antes=window.__modoLug;window.__modoLug=ml;document.body.classList.toggle('modoEdif',!!ml);dibujar();if(ml)ml.encuadrar();else if(antes)encuadrar()}}
-  (tab==='grupos'&&(tab=esSuperT()?'ajustes':'terr'),{terr:vTerr,salida:vSalida,s13:vS13,edif:EDIF.vista_,calles:CALL.vista_,publica:PUBL.vista_,nov:vNoVis,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
+  (tab==='grupos'&&(tab=esSuperT()?'ajustes':'terr'),{terr:vTerr,salida:vSalida,pend:vPend,s13:vS13,edif:EDIF.vista_,calles:CALL.vista_,publica:PUBL.vista_,nov:vNoVis,ajustes:()=>{vAjustes();ajustesEnc()}})[tab]();
 }
 function vistaSel(){
   $('#vista').innerHTML='<option value="todos">Ver: todos los grupos</option>'+D.grupos.map(g=>`<option value="${esc(g.id)}">Ver: ${esc(g.nombre)}</option>`).join('');
@@ -1198,21 +1202,22 @@ function croquisMz(t,marcadas,rid){
     ${t.poly?`<polygon points="${path(t.poly)}" class="cT"/>`:''}
     ${ms.map(m=>{const c=cen(m.poly);return `<g data-l="${esc(m.l)}" class="${marcadas.includes(m.l)?'on':''}"><polygon points="${path(m.poly)}"/><text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}">${esc(m.l)}</text></g>`}).join('')}</svg>`;
 }
-function cerrarRegistros(regs,fechaDef,luego){
-  const filas=regs.map(r=>{const t=D.territorios.find(x=>x.id===r.t)||{id:r.t};const L=letrasDe(t);
-    const asig=(r.mz&&r.mz.length)?r.mz:(L.length?estado(t).pend:[]);
+function cerrarRegistros(regs,fechaDef,luego,sOrig){
+  const filas=regs.map(r=>{const t=D.territorios.find(x=>x.id===r.t)||{id:r.t};const L=letrasDe(t),av=r.avance||[];
+    const asig=((r.mz&&r.mz.length)?r.mz:(L.length?estado(t).pend:[])).filter(x=>!av.includes(x));
     return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>Territorio ${esc(r.t)}</b>${L.length?croquisMz(t,asig,r.id):''}${L.length?`<div class="mzsel" data-r="${esc(r.id)}">${L.map(l=>`<label><input type="checkbox" value="${esc(l)}" ${asig.includes(l)?'checked':''}>${esc(l)}</label>`).join('')}</div><span class="sub">Marcá las manzanas que se hicieron: tocalas en el dibujo o tildalas abajo.</span>`:`<div class="mzsel" data-r="${esc(r.id)}"><label><input type="checkbox" value="todo" checked> Se terminó completo</label></div>`}</div>`}).join('');
   const tsC=regs.map(r=>capas[r.t]).filter(Boolean);
   if(tsC.length){map.fitBounds(L.featureGroup(tsC).getBounds(),{maxZoom:18,padding:[60,60]})}
-  modal(`<h2>Marcar como hecho</h2><label>Fecha en que se hizo</label><input type="date" id="cfecha" value="${esc(fechaDef||hoy())}">${filas}`,()=>{
+  modal(`<h2>Marcar como hecho</h2><label>Fecha en que se hizo</label><input type="date" id="cfecha" value="${esc(fechaDef||hoy())}">${filas}
+    <button class="btn" id="cNoTerm" style="width:100%;margin-top:10px;min-height:44px">↪ No se hizo o no se terminó: pasar a la semana que viene</button>`,()=>{
     const f=$('#cfecha').value;if(!f){toast('Falta la fecha');return false}
     const ant=regs.find(r=>r.ini&&f<r.ini);if(ant){toast('La fecha no puede ser anterior al comienzo ('+fmt(ant.ini)+' en el territorio '+ant.t+')');return false}
     regs.forEach(r=>{
       const box=document.querySelector(`.mzsel[data-r="${CSS.escape(r.id)}"]`);const v=[...box.querySelectorAll('input:checked')].map(c=>c.value);
       const t=D.territorios.find(x=>x.id===r.t)||{};const L=letrasDe(t);
-      if(L.length){
-        if(!v.length){D.registros=D.registros.filter(x=>x!==r);return}
-        r.fin=f<r.ini?r.ini:f;if(v.length<L.length)r.mz=v;else delete r.mz;
+      if(L.length){const av=r.avance||[];delete r.avance;
+        if(!v.length&&!av.length){D.registros=D.registros.filter(x=>x!==r);return}
+        const tot=[...new Set([...av,...v])];r.fin=f<r.ini?r.ini:f;if(tot.length<L.length)r.mz=tot;else delete r.mz;
       }else if(v.length){r.fin=f<r.ini?r.ini:f}
     });
     save();dibujar();toast('Listo, quedó registrado');luego&&luego();
@@ -1223,6 +1228,7 @@ function cerrarRegistros(regs,fechaDef,luego){
     sv.querySelectorAll('[data-l]').forEach(g=>g.onclick=()=>{const c=box.querySelector(`input[value="${CSS.escape(g.dataset.l)}"]`);if(c){c.checked=!c.checked;pintar()}});
     box.addEventListener('change',pintar);pintar()});
   {const mi=regs.map(r=>r.ini).filter(Boolean).sort().pop();if(mi)$('#cfecha').min=mi}
+  $('#cNoTerm').onclick=()=>{const s=sOrig||salidaDeReg(regs[0]);$('#mcan')?$('#mcan').click():(document.getElementById('modal').style.display='none');setTimeout(()=>pasarSemana(regs,s),250)};
 }
 function editarRegistro(id,luego){
   const r=D.registros.find(x=>x.id===id);
@@ -1531,7 +1537,7 @@ function gruposDe(u){
 function pendientesDe(u){
   const gs=new Set(gruposDe(u));if(!gs.size)return [];
   const sal={};(D.salidas||[]).forEach(x=>sal[x.id]=x);
-  return D.registros.filter(r=>r.ini&&!r.fin&&!r.revisar&&r.ini<=hoy()).filter(r=>{
+  return D.registros.filter(r=>r.ini&&!r.fin&&!r.revisar&&r.ini<=hoy()&&!(r.salida&&sal[r.salida]&&sal[r.salida].fecha>hoy())).filter(r=>{
     const t=D.territorios.find(x=>x.id===r.t),sg=r.salida&&sal[r.salida]?sal[r.salida].grupo:null;
     return (t&&gs.has(t.grupo))||(sg&&gs.has(sg));
   }).sort((a,b)=>a.ini<b.ini?-1:1);
@@ -1539,6 +1545,86 @@ function pendientesDe(u){
 function actualizarPend(){
   const n=pendientesDe(usuario()).length,b=$('#pendBtn');if(!b)return;
   b.textContent='🔔 '+n;b.style.display=n?'':'none';
+  const tb=document.querySelector('#tabs [data-t="pend"]');if(tb){tb.style.display=gruposDe(usuario()).length?'':'none';const bd=tb.querySelector('.tbadge');if(bd){bd.textContent=n||'';bd.style.display=n?'inline-block':'none'}}
+}
+/* ---------- Pasar a la semana que viene ----------
+   Reglas: si no se hizo nada, la fecha de inicio pasa a ser la de la nueva salida.
+   Si se hizo aunque sea una manzana, el registro sigue abierto con la fecha de inicio original
+   (en r.avance quedan las manzanas ya hechas) y se cierra cuando se termina. */
+function pasarSemana(regs,sOrig){
+  regs=regs.filter(r=>!r.fin);if(!regs.length)return toast('No hay nada pendiente en esa salida');
+  const base=sOrig&&sOrig.fecha?sOrig.fecha:regs.map(r=>r.ini).filter(Boolean).sort().pop()||hoy();
+  let nf=masDias(base,7);while(nf<hoy())nf=masDias(nf,7);
+  const filas=regs.map(r=>{const t=D.territorios.find(x=>x.id===r.t)||{id:r.t},L=letrasDe(t),av=r.avance||[];
+    const asig=((r.mz&&r.mz.length)?r.mz:(L.length?L:[])).filter(x=>!av.includes(x));
+    return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>Territorio ${esc(r.t)}</b>${av.length?` <span class="sub">(ya hechas antes: ${av.map(esc).join(', ')})</span>`:''}
+     ${L.length?croquisMz(t,[],r.id)+`<div class="mzsel" data-r="${esc(r.id)}">${asig.map(l=>`<label><input type="checkbox" value="${esc(l)}">${esc(l)}</label>`).join('')}</div><span class="sub">Tildá solo las manzanas que <b>sí</b> se hicieron. Si no se hizo ninguna, no tildes nada.</span>`
+       :`<div class="mzsel" data-r="${esc(r.id)}"><label><input type="checkbox" value="*"> Se terminó todo el territorio</label></div>`}</div>`}).join('');
+  modal(`<h2>↪ Pasar a la semana que viene</h2>
+    <p class="sub">Lo que no se hizo pasa a otra salida, con el mismo horario, lugar y conductor (después lo podés cambiar).</p>
+    <label>Nueva fecha</label><input type="date" id="pfecha" value="${nf}" min="${hoy()}">${filas}`,()=>{
+    const f2=$('#pfecha').value;if(!f2){toast('Falta la nueva fecha');return false}
+    const fHecho=base;const mover=[],mzN={};
+    regs.forEach(r=>{const t=D.territorios.find(x=>x.id===r.t)||{},L=letrasDe(t),av=r.avance||[];
+      const v=[...document.querySelectorAll(`.mzsel[data-r="${CSS.escape(r.id)}"] input:checked`)].map(c=>c.value);
+      if(!L.length){if(v.includes('*')){r.fin=fHecho<r.ini?r.ini:fHecho;delete r.avance}else{mover.push(r)}return}
+      const asig=(r.mz&&r.mz.length)?r.mz:L,hechas=[...new Set([...av,...v])].filter(x=>asig.includes(x)||L.includes(x)),falta=asig.filter(x=>!hechas.includes(x));
+      if(!falta.length){r.fin=fHecho<r.ini?r.ini:fHecho;const tot=[...new Set([...hechas])];if(tot.length<L.length)r.mz=tot;else delete r.mz;delete r.avance;return}
+      if(hechas.length)r.avance=hechas;else delete r.avance;
+      mzN[r.t]=falta;mover.push(r)});
+    if(!mover.length){save();dibujar();actualizarPend();toast('Listo, quedó todo asentado');if(tab==='salida')vSalida();return}
+    const t0=D.territorios.find(x=>x.id===mover[0].t)||{};
+    const gr=sOrig?sOrig.grupo:(t0.grupo||'cong');
+    let s2=(D.salidas||[]).find(x=>x.tipo==='terr'&&x.grupo===gr&&x.fecha===f2&&(x.hora||'')===(sOrig?sOrig.hora||'':'')&&x!==sOrig);
+    if(!s2){s2={id:uid(),tipo:'terr',grupo:gr,fecha:f2,hora:sOrig?sOrig.hora||'':'',lugar:sOrig?sOrig.lugar||'':'',conductor:sOrig?sOrig.conductor||'':(mover[0].resp||''),terr:[],mz:{},pasadaDe:sOrig?sOrig.id:null};(D.salidas=D.salidas||[]).push(s2)}
+    s2.mz=s2.mz||{};
+    mover.forEach(r=>{const t=D.territorios.find(x=>x.id===r.t)||{},L=letrasDe(t);
+      if(!s2.terr.includes(r.t))s2.terr.push(r.t);
+      if(mzN[r.t]&&mzN[r.t].length<L.length)s2.mz[r.t]=mzN[r.t];else delete s2.mz[r.t];
+      if(r.salida)r.salidasPrev=[...(r.salidasPrev||[]),r.salida];r.salida=s2.id;
+      if(!(r.avance&&r.avance.length)){if(!r.iniAnt)r.iniAnt=r.ini;r.ini=f2;r.nota='Salida '+fmt(f2)}   // no se hizo nada: arranca en la nueva fecha
+      if(mzN[r.t]&&!r.avance)r.mz=mzN[r.t];
+    });
+    save();dibujar();actualizarPend();
+    semana=lunesDe(f2);salGrupo=gr;
+    const falta=!s2.hora||!s2.lugar||!s2.conductor;
+    if(tab!=='salida'){tab='salida';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='salida'))}
+    vSalida();
+    toast('↪ Pasó a la salida del '+DIAS[fechaD(f2).getDay()]+' '+fmt(f2)+(falta?'. Completá los datos que faltan.':''),4500);
+    if(falta)setTimeout(()=>formTerr(s2.grupo,s2),300);
+  },'Pasar');
+  regs.forEach(r=>mzVer.add(r.t));dibujarMz();
+  document.querySelectorAll('.croq').forEach(sv=>{const box=document.querySelector(`.mzsel[data-r="${CSS.escape(sv.dataset.r)}"]`);if(!box)return;
+    const pintar=()=>sv.querySelectorAll('[data-l]').forEach(g=>{const c=box.querySelector(`input[value="${CSS.escape(g.dataset.l)}"]`);g.classList.toggle('on',!!(c&&c.checked))});
+    sv.querySelectorAll('[data-l]').forEach(g=>g.onclick=()=>{const c=box.querySelector(`input[value="${CSS.escape(g.dataset.l)}"]`);if(c){c.checked=!c.checked;pintar()}});
+    box.addEventListener('change',pintar);pintar()});
+}
+const salidaDeReg=r=>r.salida?(D.salidas||[]).find(x=>x.id===r.salida):null;
+/* ---------- lista de pendientes (se usa en el aviso y en la pestaña) ---------- */
+function htmlPendientes(ps){
+  const sal={};(D.salidas||[]).forEach(x=>sal[x.id]=x);
+  const item=r=>{const s2=r.salida?sal[r.salida]:null,d=dias(r.ini);
+    return `<li><span class="num">${esc(r.t)}</span><span style="flex:1">${fmt(r.ini)} · hace ${d} día${d===1?'':'s'}${r.mz&&r.mz.length?' · mz '+r.mz.map(esc).join(', '):''}${r.avance&&r.avance.length?' · ya hechas '+r.avance.map(esc).join(', '):''}<br><span class="sub">${r.resp?esc(r.resp):''}${s2&&s2.lugar?(r.resp?' · ':'')+esc(s2.lugar):''}</span></span>
+      <span class="pendBs"><button class="btn p s" data-as="${esc(r.id)}">✓ Asentar</button><button class="btn s" data-ps="${esc(r.id)}" title="Si no se hizo o no se completó, pasala a la salida de la semana que viene">↪ Pasar</button></span></li>`};
+  const gk=r=>{const s2=r.salida?sal[r.salida]:null;if(s2&&s2.grupo)return s2.grupo;const t=D.territorios.find(x=>x.id===r.t);return t?t.grupo:''};
+  const orden=['cong',...D.grupos.map(g=>g.id).filter(x=>x!=='cong'),''],bloques={};ps.forEach(r=>{const k=gk(r);(bloques[k]=bloques[k]||[]).push(r)});
+  return Object.keys(bloques).sort((a,b)=>orden.indexOf(a)-orden.indexOf(b)).map(k=>{const g=k?grupo(k):{nombre:'Sin grupo',color:'#888'};return `<div class="pendG" style="border-left-color:${esc(g.color||'#888')}"><b>${esc(g.nombre||'Sin grupo')}</b> <span class="sub">(${bloques[k].length})</span></div><ul class="list pend">${bloques[k].map(item).join('')}</ul>`}).join('');
+}
+function ligarPendientes(luego,antes){
+  document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{const r=D.registros.find(x=>x.id===b.dataset.as);antes&&antes();
+    const hermanos=r.salida?D.registros.filter(x=>x.salida===r.salida&&!x.fin):[r];
+    setTimeout(()=>cerrarRegistros(hermanos,r.ini,luego),antes?250:0)});
+  document.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{const r=D.registros.find(x=>x.id===b.dataset.ps);antes&&antes();
+    const s=salidaDeReg(r),hermanos=r.salida?D.registros.filter(x=>x.salida===r.salida&&!x.fin):[r];
+    setTimeout(()=>pasarSemana(hermanos,s),antes?250:0)});
+}
+function vPend(){
+  const u=usuario(),ps=pendientesDe(u);
+  $('#content').innerHTML=`<h2>⏳ Pendientes de asentar</h2>
+   <p class="sub">Territorios que salieron a predicarse y todavía no se marcaron como hechos. <b>✓ Asentar</b> si ya se hizo; <b>↪ Pasar</b> si no se hizo o no se terminó, y queda cargado en la salida de la semana que viene.</p>
+   ${ps.length?`<button class="btn" id="pendVerMapa2" style="margin:2px 0 8px">🗺 Ver en el mapa</button>`+htmlPendientes(ps):'<p class="sub" style="font-size:16px">✓ No hay nada pendiente. ¡Todo asentado!</p>'}`;
+  if($('#pendVerMapa2'))$('#pendVerMapa2').onclick=()=>modoPend(true);
+  ligarPendientes(()=>{actualizarPend();if(tab==='pend')vPend();else if(tab==='salida')vSalida()});
 }
 function mostrarPendientes(auto){
   const u=usuario(),ps=pendientesDe(u);
@@ -1549,18 +1635,10 @@ function mostrarPendientes(auto){
   modal(`<h2>Pendientes de asentar</h2>
    <p class="sub">${esc(u)} · ${todos?'todos los grupos':gruposDe(u).map(g=>esc(grupo(g).nombre)).join(', ')}. Son territorios que salieron a predicarse y todavía no se marcaron como hechos.</p>
    <button class="btn" id="pendVerMapa" style="margin:2px 0 8px">🗺 Ver en el mapa</button>
-   ${(()=>{const item=r=>{const t=D.territorios.find(x=>x.id===r.t)||{grupo:''},s2=r.salida?sal[r.salida]:null,d=dias(r.ini);
-       return `<li><span class="num">${esc(r.t)}</span><span style="flex:1">${fmt(r.ini)} · hace ${d} día${d===1?'':'s'}${r.mz&&r.mz.length?' · mz '+r.mz.map(esc).join(', '):''}<br><span class="sub">${r.resp?esc(r.resp):''}${s2&&s2.lugar?(r.resp?' · ':'')+esc(s2.lugar):''}</span></span><button class="btn p s" data-as="${esc(r.id)}">Asentar</button></li>`};
-     // agrupar: por el grupo de la salida (si salió con la congregación, va en Congregación) o por el grupo del territorio
-     const gk=r=>{const s2=r.salida?sal[r.salida]:null;if(s2&&s2.grupo)return s2.grupo;const t=D.territorios.find(x=>x.id===r.t);return t?t.grupo:''};
-     const orden=['cong',...D.grupos.map(g=>g.id).filter(x=>x!=='cong'),''],bloques={};ps.forEach(r=>{const k=gk(r);(bloques[k]=bloques[k]||[]).push(r)});
-     const ks=Object.keys(bloques).sort((a,b)=>orden.indexOf(a)-orden.indexOf(b));
-     return ks.map(k=>{const g=k?grupo(k):{nombre:'Sin grupo',color:'#888'};return `<div class="pendG" style="border-left-color:${esc(g.color||'#888')}"><b>${esc(g.nombre||'Sin grupo')}</b> <span class="sub">(${bloques[k].length})</span></div><ul class="list pend">${bloques[k].map(item).join('')}</ul>`}).join('')})()}`,null,'Más tarde');
+   ${htmlPendientes(ps)}`,null,'Más tarde');
   $('#mok').className='btn';
   $('#pendVerMapa').onclick=()=>{$('#mok').click();modoPend(true)};
-  document.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{const r=D.registros.find(x=>x.id===b.dataset.as);
-    const hermanos=r.salida?D.registros.filter(x=>x.salida===r.salida&&!x.fin):[r];
-    cerrarRegistros(hermanos,r.ini,()=>{actualizarPend();if(pendientesDe(usuario()).length)mostrarPendientes(true);if(tab==='salida')vSalida()})});
+  ligarPendientes(()=>{actualizarPend();if(pendientesDe(usuario()).length&&tab!=='pend')mostrarPendientes(true);if(tab==='salida')vSalida();if(tab==='pend')vPend()});
 }
 /* --- semana --- */
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -1657,7 +1735,7 @@ function vSalida(){
   ${elegirSem?listaSemanas(gsel):`<div class="salAdd"><button class="btn p" id="nuevaT">＋ Salida a territorio</button><button class="btn" id="nuevaO">＋ Otra actividad</button></div>
   ${items.map((s,i)=>{const dt=diaTxt(s),ln=lineas(s,false),ab=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];
     return `<div class="tk"><div class="st1" style="background:${colores[i%2]}">${esc(dt.d)}<br>${esc(dt.f)}${s.hora?`<div class="tkH">${esc(s.hora)}</div>`:''}</div><div class="mn" style="background:${colores[i%2]}55"><b>${esc(ln.t)}${s.fija?' <span class="chipFija" title="Se repite todas las semanas">🔁 fija</span>':''}</b>${esc(ln.d)}
-    <div class="acc">${ab.length?`<button class="btn p s" data-cs="${esc(s.id)}">✓ Marcar hecho</button>`:s.tipo==='terr'?'<span class="chip">Hecha</span>':''}${s.tipo==='terr'?`<button class="btn s" data-mapa="${esc(s.id)}">🗺 Mapa</button>`:''}<button class="btn s" data-es="${esc(s.id)}">✎ Editar</button><button class="btn d s" data-bs="${esc(s.id)}" aria-label="Borrar">🗑 Borrar</button></div></div></div>`}).join('')||'<p class="sub salVacia">Todavía no hay salidas cargadas para esta semana.</p>'}
+    <div class="acc">${ab.length?`<button class="btn p s" data-cs="${esc(s.id)}">✓ Marcar hecho</button><button class="btn s" data-pss="${esc(s.id)}" title="Si no se hizo o no se completó, se pasa a la salida de la semana que viene">↪ Pasar</button>`:s.tipo==='terr'?(()=>{const mv=D.registros.filter(r=>(r.salidasPrev||[]).includes(s.id)).map(r=>r.t),hc=regsSalida(s).length;return (hc?'<span class="chip">Hecha</span>':'')+(mv.length?`<span class="chip chipPas">↪ ${esc([...new Set(mv)].join(', '))} pasó a otra semana</span>`:'')||'<span class="chip">Hecha</span>'})():''}${s.tipo==='terr'?`<button class="btn s" data-mapa="${esc(s.id)}">🗺 Mapa</button>`:''}<button class="btn s" data-es="${esc(s.id)}">✎ Editar</button><button class="btn d s" data-bs="${esc(s.id)}" aria-label="Borrar">🗑 Borrar</button></div></div></div>`}).join('')||'<p class="sub salVacia">Todavía no hay salidas cargadas para esta semana.</p>'}
   ${noVisLineas(items).length?`<div class="sub" style="margin:4px 0 10px;color:var(--ink);font-weight:600">${noVisLineas(items).map(esc).join('<br>')}</div>`:''}`}
   ${items.length&&!elegirSem?`<details class="acc salWa"><summary><span>📤 Compartir por WhatsApp</span></summary><div class="accB"><div class="salWaB"><button class="btn" data-img="salidas">🖼 Imagen de las salidas</button><button class="btn" data-img="mapas">🗺 Imagen de los mapas</button><button class="btn" data-img="ambas">🧩 Salidas y mapas</button><button class="btn" id="copTxt">📋 Copiar texto</button></div></div></details>`:''}
   </div><div id="sform"></div><div id="sres"></div>`;
@@ -1669,13 +1747,14 @@ function vSalida(){
   $('#semSig').onclick=()=>{elegirSem=false;semana=masDias(semana,7);vSalida()};
   $('#nuevaT').onclick=()=>formTerr(gsel);
   $('#nuevaO').onclick=()=>formOtra(gsel);
-  document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.cs);cerrarRegistros(regsSalida(s).filter(r=>!r.fin),s.fecha,vSalida)});
+  document.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.cs);cerrarRegistros(regsSalida(s).filter(r=>!r.fin),s.fecha,vSalida,s)});
+  document.querySelectorAll('[data-pss]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.pss);pasarSemana(regsSalida(s).filter(r=>!r.fin),s)});
   document.querySelectorAll('[data-mapa]').forEach(b=>b.onclick=()=>mapaSalida(D.salidas.find(x=>x.id===b.dataset.mapa)));
   document.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.es);s.tipo==='otra'?formOtra(gsel,s):editarSalida(s)});
   document.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{const s=D.salidas.find(x=>x.id===b.dataset.bs);const fj=s.fija&&fijaDe(s);
     modal(`<h2>¿Borrar esta salida?</h2><p>${s.tipo==='terr'?`Se borran también los registros que todavía no se marcaron como hechos (${esc(terrTxt(s))}).`:esc(s.titulo||'')}</p>${fj?`<p class="sub">Es una salida fija: se borra solo de esta semana.</p><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" id="bsFin"> Dejar de repetirla también en las próximas semanas</label>`:''}`,()=>{
       if(fj){if($('#bsFin')&&$('#bsFin').checked)quitarFija(fj,semanaDe(s));else{D.config.fijasOmit={...(D.config.fijasOmit||{}),[fj.id+'|'+semanaDe(s)]:1}}}
-      const rs=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];D.salidas=D.salidas.filter(x=>x!==s);D.registros=D.registros.filter(r=>!rs.includes(r));save();dibujar();vSalida();toast('Salida borrada')},'Borrar')});
+      let rs=s.tipo==='terr'?regsSalida(s).filter(r=>!r.fin):[];rs=rs.filter(r=>{if(r.salidasPrev&&r.salidasPrev.length){r.salida=r.salidasPrev.pop();if(!r.salidasPrev.length)delete r.salidasPrev;if(r.iniAnt){r.ini=r.iniAnt;delete r.iniAnt}return false}return true});D.salidas=D.salidas.filter(x=>x!==s);D.registros=D.registros.filter(r=>!rs.includes(r));save();dibujar();vSalida();toast('Salida borrada')},'Borrar')});
   if(items.length){document.querySelectorAll('[data-img]').forEach(b=>b.onclick=()=>imagenCombinada(gsel,items,b.dataset.img));
     $('#copTxt').onclick=()=>{const t=textoSemana(gsel,items);navigator.clipboard.writeText(t).then(()=>toast('Texto copiado')).catch(()=>{$('#sres').innerHTML='<pre class="wa"></pre>';$('#sres pre').textContent=t;toast('Copialo desde abajo')})}}
 }
@@ -2002,7 +2081,9 @@ async function canvasSemana(gsel,items){
   const wrap=(txt,font,maxW)=>{ctx.font=font;const out=[];let line='';for(const w of String(txt).split(/\s+/)){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}if(line)out.push(line);return out};
   const STUB=158,GAP=8,MAINW=W-2*P+60-STUB-GAP,PAD=30;
   const F1='700 34px Archivo, Arial, sans-serif',F2='400 27px Archivo, Arial, sans-serif';
-  const bloques=items.map(s=>{const ln=lineas(s,false),dt=diaTxt(s);dt.h=!comun&&s.hora?s.hora+' hs':'';const l1=wrap(ln.t,F1,MAINW-2*PAD),l2=ln.d?wrap(ln.d,F2,MAINW-2*PAD):[];const dl=wrap(dt.d.toUpperCase(),'700 23px Archivo, Arial, sans-serif',STUB-34);
+  const bloques=items.map(s=>{const ln=lineas(s,false),dt=diaTxt(s);dt.h=!comun&&s.hora?s.hora+' hs':'';const l1=wrap(ln.t,F1,MAINW-2*PAD),l2=ln.d?wrap(ln.d,F2,MAINW-2*PAD):[];let dTx=dt.d.toUpperCase();const ABR={'LUNES':'LUN','MARTES':'MAR','MIÉRCOLES':'MIÉ','MIERCOLES':'MIÉ','JUEVES':'JUE','VIERNES':'VIE','SÁBADO':'SÁB','SABADO':'SÁB','DOMINGO':'DOM'};
+    if(/[,]|\sY\s|\sA\s/.test(dTx)&&wrap(dTx,'700 23px Archivo, Arial, sans-serif',STUB-34).length>2)dTx=dTx.replace(/[A-ZÁÉÍÓÚ]+/g,w=>ABR[w]||w);
+    let dfs=23,dl;for(;;){dl=wrap(dTx,`700 ${dfs}px Archivo, Arial, sans-serif`,STUB-34);ctx.font=`700 ${dfs}px Archivo, Arial, sans-serif`;if(dfs<=15||dl.every(l=>ctx.measureText(l).width<=STUB-34))break;dfs--}dt.dfs=dfs;
     return {s,l1,l2,dt,dl,h:Math.max(150,PAD*2+l1.length*42+l2.length*36,44+dl.length*30+(dt.f?40:0)+(dt.h?36:0))}});
   // tamaño del título
   let fs=200;ctx.font=`900 ${fs}px "Archivo Black", Arial Black, sans-serif`;
@@ -2031,7 +2112,7 @@ async function canvasSemana(gsel,items){
     const col=i%2?CELESTE:LIMA;ctx.fillStyle=col;
     rr(X,y,STUB,b.h,28);rr(X+STUB+GAP,y,MAINW,b.h,30);
     ctx.fillStyle=BG;ctx.beginPath();ctx.arc(X,y+40,18,0,2*Math.PI);ctx.fill();
-    ctx.fillStyle=TINTA;ctx.font='700 23px Archivo, Arial, sans-serif';
+    ctx.fillStyle=TINTA;ctx.font=`700 ${b.dt.dfs||23}px Archivo, Arial, sans-serif`;
     let yy=y+44;b.dl.forEach(l=>{ctx.fillText(l,X+24,yy);yy+=30});
     if(b.dt.f){ctx.font='700 28px Archivo, Arial, sans-serif';ctx.fillText(b.dt.f,X+24,yy+6);yy+=40}
     if(b.dt.h){ctx.font='600 24px Archivo, Arial, sans-serif';ctx.fillText(b.dt.h,X+24,yy+4)}
