@@ -1781,7 +1781,7 @@ function quitarFija(f,desdeSem){D.config.fijas=fijas().filter(x=>x!==f);
 /* --- nombres como figuran en Vida y Ministerio (para corregir lo que escriben en el detalle) --- */
 let NOMS_VMC=null;
 async function cargarNomsVMC(){
-  if(NOMS_VMC)return NOMS_VMC;
+  if(NOMS_VMC&&NOMS_VMC.length)return NOMS_VMC;
   const tc=s=>String(s||'').toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
   const def=c=>{const t=tc(c).split(/\s+/).filter(Boolean);if(!t.length)return '';if(t[t.length-1].toLowerCase()==='de'&&t.length>=3)return t[1]+' '+t[0];if(t.length>=4)return t[2]+' '+t[0];if(t.length>=2)return t[1]+' '+t[0];return t[0]};
   try{const [r,e]=await Promise.all([sb.rpc('nombres_portal'),sb.from('nombres_extra').select('nombre')]);
