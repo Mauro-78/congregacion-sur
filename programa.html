@@ -634,12 +634,13 @@ async function cargarDiscursosPortal(){
   const sb=window.__sb; if(!sb) throw new Error('sin sesión');
   const [p,s]=await Promise.all([
     sb.from('conf_programa').select('fecha,tipo,bosquejo,titulo,conferenciante,congregacion').order('fecha'),
-    sb.from('conf_salidas').select('fecha,conferenciante,destino,bosquejo,texto').order('fecha')
+    sb.from('conf_salidas').select('fecha,conferenciante,destino,bosquejo,texto,destinos').order('fecha')
   ]);
   if(p.error) throw p.error; if(s.error) throw s.error;
   const sal={};
   for(const x of s.data){
-    const t=x.conferenciante?`${x.conferenciante}${x.destino?' → '+x.destino:''}${x.bosquejo?' (N.º '+x.bosquejo+')':''}`:(x.texto||'');
+    const ds=(x.destinos&&x.destinos.length)?x.destinos:(x.destino?[{c:x.destino,b:x.bosquejo}]:[]),ig=ds.every(d=>(d.b||null)===((ds[0]||{}).b||null)),tc=c=>String(c||'').toLowerCase().replace(/(^|\s|\()([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase()),ly=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+      const t=x.conferenciante?`${x.conferenciante}${ds.length?' → '+ly(ds.map(d=>tc(d.c)+(!ig&&d.b?' (N.º '+d.b+')':''))):''}${ig&&ds[0]&&ds[0].b?' (N.º '+ds[0].b+')':''}`:(x.texto||'');
     if(!t) continue; (sal[x.fecha]=sal[x.fecha]||[]).push(t);
   }
   const fechas=new Set(p.data.map(x=>x.fecha));

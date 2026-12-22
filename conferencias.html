@@ -102,6 +102,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .nuOp>*{flex:none!important}
 .chk{display:flex!important;gap:8px;align-items:center;font-weight:500!important}.chk input{width:auto}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
+.notaP{color:#8a5a00}.dRow{display:flex;gap:6px;align-items:center;margin-top:6px}.dRow select{flex:1}.dRow .dB{width:120px}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -240,9 +241,9 @@ async function iniciar(){
 }
 async function cargar(){
   const q=(t,o)=>sb.from(t).select('*').order(o);
-  const r=await Promise.all([q('conf_bosquejos','num'),q('conf_programa','fecha'),q('conf_salidas','fecha'),q('conf_locales','nombre'),EDITA?q('conf_contactos','congregacion'):Promise.resolve({data:[]}),q('conf_anuncios','fecha'),EDITA?q('conf_revisados','firma'):Promise.resolve({data:[]})]);
+  const r=await Promise.all([q('conf_bosquejos','num'),q('conf_programa','fecha'),q('conf_salidas','fecha'),q('conf_locales','nombre'),EDITA?q('conf_contactos','congregacion'):Promise.resolve({data:[]}),q('conf_anuncios','fecha'),EDITA?q('conf_revisados','firma'):Promise.resolve({data:[]}),q('conf_notas','ref').then(r=>r.error?{data:[]}:r)]);
   const err=r.find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
-  B={};r[0].data.forEach(x=>B[x.num]=x);P=r[1].data;S=r[2].data;L=r[3].data;C=r[4].data;A=r[5].data;REV=r[6].data.map(x=>x.firma);
+  B={};r[0].data.forEach(x=>B[x.num]=x);P=r[1].data;S=r[2].data;L=r[3].data;C=r[4].data;A=r[5].data;REV=r[6].data.map(x=>x.firma);NOT={};(r[7].data||[]).forEach(x=>NOT[x.ref]=x);
 }
 const titulo=n=>{if(B[n]&&B[n].titulo)return B[n].titulo;const p=P.filter(x=>x.bosquejo===n&&x.titulo).pop();return p?p.titulo:''};
 const noUsar=(n,fecha)=>{const b=B[n];if(!b||!b.no_usar)return false;return !b.no_usar_hasta||(fecha||hoyISO())<=b.no_usar_hasta};
@@ -281,7 +282,11 @@ function avisosSemana(fecha){
   return A.filter(a=>a.tipo==='especial'&&a.desde&&a.hasta&&lunes(fecha)<=a.hasta&&lunes(a.desde)<=fecha).map(a=>['a',a.titulo+' — '+a.texto]);
 }
 const salidasDe=lun=>S.filter(s=>lunes(s.fecha)===lun);
-const txtSal=s=>s.conferenciante?`<b>${esc(s.conferenciante)}</b>${s.destino?' → '+esc(s.destino):''}${s.bosquejo?' · N.º '+s.bosquejo:''}`:esc(s.texto);
+const destinosDe=s=>(s.destinos&&s.destinos.length)?s.destinos:(s.destino?[{c:s.destino,b:s.bosquejo}]:[]);
+const listaY=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+const txtSal=s=>{if(!s.conferenciante)return esc(s.texto);const ds=destinosDe(s),igual=ds.every(d=>(d.b||null)===(ds[0]&&ds[0].b||null));
+  return `<b>${esc(s.conferenciante)}</b>${ds.length?' → '+esc(listaY(ds.map(d=>tcC(d.c)+(!igual&&d.b?' ('+d.b+')':'')))):''}${igual&&ds[0]&&ds[0].b?' · N.º '+ds[0].b:''}`};
+const tcC=c=>String(c||'').toLowerCase().replace(/(^|\s|\()([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
 
 // ---------- vistas ----------
 function pintar(){({programa:vProg,s99:vS99,salidas:vSal,locales:vLoc,contactos:vCon,anuncios:vAnu,revisar:vRev})[TAB]()}
@@ -312,7 +317,7 @@ function vProg(){
       <div class="fch">${DIAS[d.getDay()]} ${d.getDate()}<small>${MESES[d.getMonth()].slice(0,3)} ${d.getFullYear()}</small></div>
       <div>${x.hueco?'<span class="tipo vacio">Sin asignar</span>':(x.tipo!=='conferencia'?`<span class="tipo ${x.tipo}">${esc(nomTipo(x.tipo))}</span> `:'')+`<span class="tit">${tit}</span>`}
         ${x.conferenciante||x.congregacion?`<div class="qui">${esc(x.conferenciante)}${x.congregacion?' · <span class="sub">'+esc(x.congregacion)+'</span>':''}</div>`:''}
-        ${x.nota?`<div class="sub">${esc(x.nota)}</div>`:''}
+        ${notaDe('p:'+x.fecha)?`<div class="sub notaP">🔒 ${esc(notaDe('p:'+x.fecha))}</div>`:''}
         ${sal.length?`<div class="sal">Salen: ${sal.map(txtSal).join(' &nbsp;/&nbsp; ')}</div>`:''}
         ${avs.map(a=>`<div><span class="av ${a[0]}">${a[0]==='r'?'⛔':a[0]==='a'?'⚠️':'ℹ️'} ${esc(a[1])}</span></div>`).join('')}
       </div><div class="der"></div></div>`;
@@ -393,7 +398,7 @@ function vSal(){
   let html=`<div class="barra"><select id="fs" style="width:auto"><option value="">Todas</option>${anios.map(a=>`<option>${a}</option>`).join('')}</select><span class="esp"></span><button class="btn p edita" id="nuevaSal">+ Salida</button></div>
    <div class="card"><table><tr><th>Fecha</th><th>Orador → destino</th><th class="ocm">Bosquejo</th></tr>`;
   const lista=S.filter(s=>!filtroSal||s.fecha.startsWith(filtroSal)).sort((a,b)=>a.fecha<b.fecha?1:-1);
-  for(const s of lista)html+=`<tr class="${EDITA?'cl':''}" data-id="${s.id}" style="${s.fecha<h?'opacity:.7':''}"><td>${fCorta(s.fecha)}</td><td>${txtSal(s)}${s.nota?'<div class="sub">'+esc(s.nota)+'</div>':''}</td><td class="ocm">${s.bosquejo?esc(s.bosquejo+'. '+titulo(s.bosquejo)):''}</td></tr>`;
+  for(const s of lista)html+=`<tr class="${EDITA?'cl':''}" data-id="${s.id}" style="${s.fecha<h?'opacity:.7':''}"><td>${fCorta(s.fecha)}</td><td>${txtSal(s)}${notaDe('s:'+s.id)?'<div class="sub notaP">🔒 '+esc(notaDe('s:'+s.id))+'</div>':''}</td><td class="ocm">${s.bosquejo?esc(s.bosquejo+'. '+titulo(s.bosquejo)):''}</td></tr>`;
   $('#vista').innerHTML=html+'</table>'+(lista.length?'':'<div class="vacio">Sin salidas</div>')+'</div>';
   $('#fs').value=filtroSal;$('#fs').onchange=e=>{filtroSal=e.target.value;vSal()};
   if(EDITA){$('#nuevaSal').onclick=()=>editarSalida({fecha:hoyISO()});document.querySelectorAll('tr[data-id]').forEach(el=>el.onclick=()=>editarSalida(S.find(s=>s.id==el.dataset.id)))}
@@ -505,6 +510,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
 function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
 const nums=s=>[...new Set(String(s||'').split(/[^\d]+/).filter(Boolean).map(Number))];
 const yoNombre=()=>YO.nombre||YO.usuario||'';
+// Notas privadas (alojamiento, almuerzo…): solo las ven quien organiza y el orador de la salida
+let NOT={};
+async function guardarNota(ref,nota,para){nota=(nota||'').trim();
+  const r=nota?await sb.from('conf_notas').upsert({ref,nota,para:para||'',actualizado:new Date().toISOString(),por:yoNombre()}):await sb.from('conf_notas').delete().eq('ref',ref);
+  if(r.error)toast('Error en la nota: '+r.error.message)}
+const notaDe=ref=>(NOT[ref]&&NOT[ref].nota)||'';
 async function guardar(promesa,msg){const {error}=await promesa;if(error){toast('Error: '+error.message);return false}await cargar();cerrar();pintar();toast(msg||'Guardado');return true}
 
 // Selector de bosquejo con "hace cuánto"
@@ -541,7 +552,7 @@ function editarSemana(x,nuevo){
     <label>Título <span class="sub">(se completa solo con el bosquejo)</span></label><input id="eTi" value="${esc(x.titulo||'')}">
     <div class="fila"><div><label>Conferenciante</label><input id="eC" list="dlO" value="${esc(x.conferenciante||'')}"></div>
     <div><label>Congregación</label>${campoCong('eG',x.congregacion)}</div></div>
-    <label>Nota</label><input id="eN" value="${esc(x.nota||'')}">
+    <label>🔒 Nota privada <span class="sub">(no sale en el programa; solo la ve quien organiza)</span></label><input id="eN" value="${esc(notaDe('p:'+x.fecha))}" placeholder="Ej.: lo aloja la Flia. Pérez · almuerzo en casa de…">
     <datalist id="dlO">${listaOradores().map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
     <div id="eAvS"></div>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="eDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="eOk">Guardar</button></div>`);
@@ -555,36 +566,50 @@ function editarSemana(x,nuevo){
     const fecha=$('#eF').value;if(!fecha)return toast('Falta la fecha');
     if(fecha!==x.fecha||nuevo){if(P.find(p=>p.fecha===fecha))return toast('Ya hay una semana cargada con esa fecha')}
     const t=$('#eT').value,b=(t==='conferencia'||t==='especial')?selB.get():null;
-    const fila={fecha,tipo:t,bosquejo:b,titulo:$('#eTi').value.trim(),conferenciante:$('#eC').value.trim(),congregacion:leerCong('eG'),nota:$('#eN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
+    const fila={fecha,tipo:t,bosquejo:b,titulo:$('#eTi').value.trim(),conferenciante:$('#eC').value.trim(),congregacion:leerCong('eG'),nota:'',actualizado:new Date().toISOString(),por:yoNombre()};
     if(!nuevo&&fecha!==x.fecha){const r=await sb.from('conf_programa').delete().eq('fecha',x.fecha);if(r.error)return toast('Error: '+r.error.message)}
+    if(!nuevo&&fecha!==x.fecha&&notaDe('p:'+x.fecha))await guardarNota('p:'+x.fecha,'');
+    await guardarNota('p:'+fecha,$('#eN').value);
     guardar(sb.from('conf_programa').upsert(fila));
   };
   if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('conf_programa').delete().eq('fecha',x.fecha),'Semana borrada'));
 }
 
+const sinAcC=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+function nombreOrador(v){v=String(v||'').trim();const k=sinAcC(v);const l=L.find(l=>sinAcC(l.nombre)===k);return l?l.nombre:v}
 function editarSalida(s){
   const nuevo=!s.id;
   const f=modal(`<h2>${nuevo?'Nueva salida':'Editar salida'}</h2>
     ${s.texto&&!s.conferenciante?`<div class="sub" style="margin-top:6px">Texto original de la planilla: <i>${esc(s.texto)}</i></div>`:''}
     <div class="fila"><div><label>Fecha</label><input type="date" id="sF" value="${s.fecha||''}"></div>
     <div><label>Orador</label><input id="sC" list="dlL" value="${esc(s.conferenciante||'')}"></div></div>
-    <label>Congregación de destino</label>${campoCong('sD',s.destino)}
     <label>Bosquejo</label><div id="sPrep" class="chips" style="margin-bottom:6px"></div><div id="sB"></div>
-    <label>Nota</label><input id="sN" value="${esc(s.nota||'')}">
+    <label>Congregación de destino</label><div id="sDs"></div><button type="button" class="btn s" id="sMas" style="margin-top:6px">＋ Otra congregación el mismo fin de semana</button>
+    <label>🔒 Nota privada <span class="sub">(solo la ven quien organiza y el orador)</span></label><input id="sN" value="${esc(notaDe('s:'+s.id))}" placeholder="Ej.: lo aloja la Flia. Pérez · almuerzo en casa de…">
     <datalist id="dlL">${L.filter(l=>l.activo).map(l=>`<option value="${esc(l.nombre)}">`).join('')}</datalist>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="sDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="sOk">Guardar</button></div>`);
   let selB=selectorBosquejo($('#sB'),s.bosquejo,()=>$('#sF').value,null);
+  let DS=destinosDe(s).map(d=>({c:d.c,b:d.b&&d.b!==s.bosquejo?d.b:''}));if(!DS.length)DS=[{c:'',b:''}];
+  const leerDS=()=>{document.querySelectorAll('#sDs .dRow').forEach((r,i)=>{DS[i].c=leerCong('sD'+i);DS[i].b=r.querySelector('.dB').value.trim()})};
+  const pintarDS=()=>{$('#sDs').innerHTML=DS.map((d,i)=>`<div class="dRow">${campoCong('sD'+i,d.c)}${DS.length>1?`<input class="dB" inputmode="numeric" placeholder="Otro N.º" value="${esc(d.b||'')}" title="Si en esta congregación da otro bosquejo, poné el número"><button type="button" class="btn s d" data-dq="${i}" aria-label="Quitar">✕</button>`:'<input class="dB oculto" value="">'}</div>`).join('')+(DS.length>1?'<div class="sub">Si en alguna da otro bosquejo, escribí el número al lado; si no, se usa el de arriba.</div>':'');
+    $('#sDs').querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{leerDS();DS.splice(+b.dataset.dq,1);pintarDS()})};
+  pintarDS();$('#sMas').onclick=()=>{leerDS();DS.push({c:'',b:''});pintarDS()};
   const prep=()=>{const l=L.find(l=>l.nombre===$('#sC').value.trim());$('#sPrep').innerHTML=l?(l.bosquejos||[]).slice().sort((a,b)=>a-b).map(n=>`<span class="chip" data-n="${n}" style="cursor:pointer">${n}</span>`).join('')||'<span class="sub">Sin bosquejos cargados</span>':'';
     $('#sPrep').querySelectorAll('[data-n]').forEach(c=>c.onclick=()=>{selB=selectorBosquejo($('#sB'),+c.dataset.n,()=>$('#sF').value,null)})};
   $('#sC').oninput=prep;prep();
-  $('#sOk').onclick=()=>{
-    const fila={fecha:$('#sF').value,conferenciante:$('#sC').value.trim(),destino:leerCong('sD'),bosquejo:selB.get(),nota:$('#sN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
+  $('#sOk').onclick=async()=>{
+    leerDS();const b0=selB.get(),ds=DS.filter(d=>d.c);
+    for(const d of ds){if(d.b&&!B[+d.b])return toast('El N.º '+d.b+' no está en el S-99')}
+    const fila={fecha:$('#sF').value,conferenciante:nombreOrador($('#sC').value),destino:ds.length?ds[0].c:'',bosquejo:b0,destinos:ds.length>1?ds.map(d=>({c:d.c,b:d.b?+d.b:b0})):[],nota:'',actualizado:new Date().toISOString(),por:yoNombre()};
     if(!fila.fecha)return toast('Falta la fecha');
     if(!fila.conferenciante)return toast('Falta el orador');
     if(!nuevo)fila.texto=s.texto&&s.conferenciante===''?s.texto:(s.texto||'');
-    guardar(nuevo?sb.from('conf_salidas').insert(fila):sb.from('conf_salidas').update(fila).eq('id',s.id));
+    const r=nuevo?await sb.from('conf_salidas').insert(fila).select('id').single():await sb.from('conf_salidas').update(fila).eq('id',s.id).select('id').single();
+    if(r.error)return toast('Error: '+r.error.message);
+    await guardarNota('s:'+r.data.id,$('#sN').value,fila.conferenciante);
+    guardar(Promise.resolve({}));
   };
-  if(!nuevo)confirmarBorrar($('#sDel'),()=>guardar(sb.from('conf_salidas').delete().eq('id',s.id),'Salida borrada'));
+  if(!nuevo)confirmarBorrar($('#sDel'),async()=>{await guardarNota('s:'+s.id,'');guardar(sb.from('conf_salidas').delete().eq('id',s.id),'Salida borrada')});
 }
 
 function editarLocal(l){
