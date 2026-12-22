@@ -121,6 +121,7 @@ tr.faltaU td{background:#fff4e0}body.oscuro tr.faltaU td,html.oscuro tr.faltaU t
 .grA>summary::-webkit-details-marker{display:none}.grA>summary::after{content:'▸';margin-left:auto;font-size:18px;transition:transform .2s}.grA[open]>summary::after{transform:rotate(90deg)}
 .grA .grN{background:#ffffff1f;border-radius:10px;padding:0 8px;font-size:12px}.grA[data-k=todos]>summary::after{display:none}.grA[data-k=todos]>summary{pointer-events:none}
 @media(min-width:721px){.grA>summary::after{display:none}.grA>summary{pointer-events:none}}
+.divC{display:flex;align-items:center;gap:10px;margin:18px 0 10px;color:var(--sub,#8aa);font-weight:800;font-size:14px}.divC::before,.divC::after{content:'';flex:1;height:1px;background:currentColor;opacity:.35}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -304,21 +305,27 @@ function portal(){
   const vol=new URLSearchParams(location.search).get('volver');
   if(vol){history.replaceState(null,'',location.pathname);const ap=APPS.find(x=>x.id===vol);if(ap&&ap.url&&permisoDe(vol)){location.href=ap.url;return}}
   ver('vPortal');modoUsuarios(false);$('#pQuien').textContent=yo.nombre||yo.usuario;
-  const mias=APPS.filter(a=>permisoDe(a.id));
+  const mias=APPS.filter(a=>permisoDe(a.id));if(!yo.es_super)mias.sort((a,b)=>(b.todos?1:0)-(a.todos?1:0));
   $('#pMain').innerHTML=`<div class="saludo">Hola, ${esc((yo.nombre||yo.usuario).split(' ')[0].toLowerCase().replace(/^./,c=>c.toUpperCase()))} 👋</div>
    <div id="pProx"></div>
-   <div class="apps">${mias.map(a=>`<a class="app ${a.url?'':'no'}" ${a.url?`href="${esc(a.url)}"`:''} data-app="${a.id}"><div class="ic">${a.ic}</div><b>${esc(a.nom)}</b><span>${a.url?esc(a.desc):'Próximamente en el portal'}</span></a>`).join('')}
+   <div class="apps">${mias.map(a=>`${!yo.es_super&&a===mias.find(x=>!x.todos)&&mias.some(x=>x.todos)?'</div><div class="divC"><span>Compartido conmigo</span></div><div class="apps">':''}<a class="app ${a.url?'':'no'}" ${a.url?`href="${esc(a.url)}"`:''} data-app="${a.id}"><div class="ic">${a.ic}</div><b>${esc(a.nom)}</b><span>${a.url?esc(a.desc):'Próximamente en el portal'}</span></a>`).join('')}
    ${yo.es_super?`<a class="app" id="aUsr"><div class="ic">🔐</div><b>Usuarios y permisos</b><span>Altas, bajas, contraseñas y a qué entra cada uno</span></a>`:''}</div>
    ${!mias.length&&!yo.es_super?'<p class="sub" style="margin-top:20px">Todavía no tenés ninguna aplicación habilitada. Consultá al superusuario.</p>':''}`;
   if(yo.es_super)$('#aUsr').onclick=vUsuarios;
   if(yo.es_super)agruparApps();
-  proximos();insigniaDatos();insigniaAprob();nombreMapa();insigniaAgenda();
+  proximos();nombreMapa();insigniaAgenda();Promise.allSettled([insigniaDatos(),insigniaAprob(),insigniaTel(),insigniaInf()]).then(()=>iconoAviso());
   document.querySelectorAll('.app[data-app]').forEach(el=>{const ap=APPS.find(x=>x.id===el.dataset.app);if(ap&&ap.ext&&ap.url)el.onclick=e=>{e.preventDefault();abrirExterna(ap)}});
 }
+// Avisos: cuadros con número y aviso en el ícono de la app instalada
+const AV={};
+function insig(el,n,txt){if(!el||!n)return;el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);if(txt)el.querySelector('span').innerHTML=`<b class="nvTxt">${txt}</b>`}
+async function insigniaTel(){try{if(!permisoDe('telefonica'))return;const {data}=await sb.rpc('tel_solicitudes_pend');const n=(data||[]).length;AV.tel=n;insig(document.querySelector('.app[data-app="telefonica"]'),n,n===1?'🙋 1 hermano pide una calle':`🙋 ${n} hermanos piden una calle`)}catch(e){}}
+async function insigniaInf(){try{const {data}=await sb.rpc('informes_salidas');const n=(data||[]).length;AV.inf=n;insig(document.querySelector('.app[data-app="territorios"]')||document.querySelector('.app[data-app="mapa"]'),n,n===1?'📩 1 informe de salida para asentar':`📩 ${n} informes de salida para asentar`)}catch(e){}}
+function iconoAviso(){const t=Object.values(AV).reduce((s,x)=>s+(+x||0),0);try{if('setAppBadge' in navigator){t?navigator.setAppBadge(t):navigator.clearAppBadge()}}catch(e){}}
 async function nombreMapa(){try{const el=document.querySelector('.app[data-app="mapa"]');if(!el)return;const {data}=await sb.rpc('mis_salidas');if(data&&data.piloto){el.querySelector('b').textContent='Mapa de territorios y salidas';el.querySelector('span').textContent='Las salidas de la semana y cómo se dividen los territorios'}}catch(e){}}
 async function insigniaAgenda(){try{const el=document.querySelector('.app[data-app="agenda"]');if(!el)return;const {data:n}=await sb.rpc('novedades_agenda');if(n>0){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.classList.add('nueva');el.querySelector('span').innerHTML=`<b class="nvTxt">🆕 ${n===1?'1 novedad':n+' novedades'} desde tu última visita</b>`}}catch(e){}}
-async function insigniaAprob(){try{const {data:n}=await sb.rpc('admin_aprobaciones_pendientes');const el=document.querySelector('.app[data-app="aprobaciones"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 eliminación para aprobar':n+' eliminaciones para aprobar'}}catch(e){}}
-async function insigniaDatos(){try{const {data:n}=await sb.rpc('admin_pendientes_datos');const el=document.querySelector('.app[data-app="misdatos"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 cambio de datos para revisar':n+' cambios de datos para revisar'}}catch(e){}}
+async function insigniaAprob(){try{const {data:n}=await sb.rpc('admin_aprobaciones_pendientes');AV.aprob=n||0;const el=document.querySelector('.app[data-app="aprobaciones"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 eliminación para aprobar':n+' eliminaciones para aprobar'}}catch(e){}}
+async function insigniaDatos(){try{const {data:n}=await sb.rpc('admin_pendientes_datos');AV.datos=n||0;const el=document.querySelector('.app[data-app="misdatos"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 cambio de datos para revisar':n+' cambios de datos para revisar'}}catch(e){}}
 // Próximos acontecimientos (Agenda) arriba de las apps
 async function proximos(){
   try{

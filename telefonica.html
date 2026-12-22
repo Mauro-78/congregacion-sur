@@ -104,9 +104,14 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .nuOp>*{flex:none!important}
 .chk{display:flex!important;gap:8px;align-items:center;font-weight:500!important}.chk input{width:auto}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
+.notaP{color:#8a5a00}.dRow{display:flex;gap:6px;align-items:center;margin-top:6px}.dRow select{flex:1}.dRow .dB{width:120px}
+.btn.grande{display:flex;align-items:center;justify-content:flex-start;white-space:normal;gap:12px;width:100%;text-align:left;padding:14px;margin:8px 0;font-size:16px;border-radius:14px;min-height:60px}.btn.grande .gI{font-size:26px;flex:none}.btn.grande>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}.btn.grande.s2{font-size:15px;min-height:52px}
+.esT{font-weight:800;margin:14px 0 2px;font-size:15px}.chips.grandes .chip{font-size:14px;padding:6px 8px;display:inline-flex;align-items:center;gap:6px}.chX{border:0;background:#0001;border-radius:50%;width:24px;height:24px;cursor:pointer;color:inherit;font-size:13px}
+@media(max-width:700px){.modal,.caja{max-width:100%!important}}
 
 
 .tabsT{display:flex;gap:6px;margin-bottom:12px}.tabsT button{flex:1;font:inherit;font-weight:700;font-size:15px;padding:10px;border-radius:12px;border:1px solid var(--bor);background:var(--card);color:var(--txt);cursor:pointer}
+.insT{font-style:normal;background:#c62828;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}.pedido{margin-top:12px;padding:12px;border-radius:12px;background:var(--card2);text-align:left}.solC{padding:10px 12px;margin-bottom:10px;border-color:#c18626}.solF{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bor)}.solF:first-of-type{border-top:0}
 .tabsT button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
 .aviso{padding:18px;font-size:15.5px;line-height:1.5;text-align:center}
 .cabT{padding:12px 14px}.cabT .cn{font-size:19px;font-weight:800}.ronda{margin-top:8px;font-size:14.5px}
@@ -356,16 +361,25 @@ function ajustarNombres(alTerminar){
 }
 
 // ---------- Predicación telefónica ----------
-let GRUPOS=[],MI_PUB=null,CALLES=[],vista='mis',grupoSel=null,calleAbierta=null,NUMS={},actual=null,PUBS=[],subAdmin='calles';
+let GRUPOS=[],MI_PUB=null,CALLES=[],vista='mis',grupoSel=null,calleAbierta=null,NUMS={},actual=null,PUBS=[],subAdmin='calles',SOLS=[],MI_SOL=null;
 const hoy=()=>hoyISO();
 const fechaC=f=>f?fCorta(f):'';
 async function todo(q){let out=[],i=0;for(;;){const {data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;i+=1000}return out}
 async function cargar(){
-  const [g,p,c]=await Promise.all([sb.rpc('tel_grupos_admin'),sb.rpc('tel_mi_pub'),sb.from('tel_calles').select('*').order('nombre')]);
-  GRUPOS=g.data||[];MI_PUB=p.data||null;CALLES=c.data||[];
+  const [g,p,c,s,ms]=await Promise.all([sb.rpc('tel_grupos_admin'),sb.rpc('tel_mi_pub'),sb.from('tel_calles').select('*').order('nombre'),sb.rpc('tel_solicitudes_pend'),sb.rpc('tel_mi_solicitud')]);
+  GRUPOS=g.data||[];MI_PUB=p.data||null;CALLES=c.data||[];SOLS=s.data||[];MI_SOL=ms.data&&ms.data.id?ms.data:null;
   if(c.error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(c.error.message)+'</div>';throw c.error}
   if(GRUPOS.length&&(!grupoSel||!GRUPOS.includes(grupoSel)))grupoSel=GRUPOS[0];
   if(vista==='admin'&&!GRUPOS.length)vista='mis';
+}
+// ---- Pedir una calle ----
+function bloquePedido(){
+  if(MI_SOL)return `<div class="pedido ok">✅ <b>Pediste una calle el ${fechaC(String(MI_SOL.creado).slice(0,10))}.</b><br>Ya le llegó el aviso a quien asigna las calles del ${esc(MI_SOL.grupo||'grupo')}.<div class="sub" style="margin-top:6px">Si pasan unos días y no recibís respuesta, comunicate con el superintendente de tu grupo.</div><button class="btn s" id="solX" style="margin-top:8px">Cancelar el pedido</button></div>`;
+  return `<button class="btn p grande" id="solP" style="width:100%;margin-top:12px">🙋 Pedir una calle</button><div class="sub" style="margin-top:6px">Le avisa a quien asigna las calles de tu grupo. Si pasan unos días y no recibís respuesta, comunicate con el superintendente de tu grupo.</div>`;
+}
+function eventosPedido(){
+  if($('#solP'))$('#solP').onclick=async()=>{$('#solP').disabled=true;const {data,error}=await sb.rpc('tel_solicitar_calle',{p_nota:null});if(error){$('#solP').disabled=false;return toast('No se pudo: '+error.message)}MI_SOL=data;toast('Listo, se avisó que querés una calle');pintar()};
+  if($('#solX'))$('#solX').onclick=async()=>{if(!confirm('¿Cancelar el pedido de calle?'))return;const {error}=await sb.rpc('tel_cancelar_solicitud');if(error)return toast('Error: '+error.message);MI_SOL=null;toast('Pedido cancelado');pintar()};
 }
 const misCalles=()=>CALLES.filter(c=>MI_PUB&&c.asignado_pub===MI_PUB);
 // ---- estado de una calle a partir de sus números ----
@@ -382,7 +396,7 @@ async function numerosDe(ids){
 }
 function pintar(){
   if(GRUPOS.length)ponerAyuda();
-  const tabs=GRUPOS.length?`<nav class="tabsT"><button class="${vista==='mis'?'on':''}" data-v="mis">📞 Mis llamadas</button><button class="${vista==='admin'?'on':''}" data-v="admin">🗂 Administrar</button></nav>`:'';
+  const tabs=GRUPOS.length?`<nav class="tabsT"><button class="${vista==='mis'?'on':''}" data-v="mis">📞 Mis llamadas</button><button class="${vista==='admin'?'on':''}" data-v="admin">🗂 Administrar${SOLS.length?` <em class="insT">${SOLS.length}</em>`:''}</button></nav>`:'';
   $('#vista').innerHTML=tabs+'<div id="cuerpo"></div>';
   document.querySelectorAll('.tabsT [data-v]').forEach(b=>b.onclick=()=>{vista=b.dataset.v;calleAbierta=null;pintar()});
   if(vista==='admin')return admin();
@@ -392,7 +406,7 @@ function pintar(){
 async function mis(){
   const ms=misCalles();
   if(!MI_PUB){$('#cuerpo').innerHTML=`<div class="card aviso">Tu usuario todavía no está vinculado con tu ficha de publicador. Avisale al superintendente de tu grupo o al encargado de territorios para que te asigne una calle.</div>`;return}
-  if(!ms.length){$('#cuerpo').innerHTML=`<div class="card aviso"><b>No tenés ninguna calle asignada.</b><br>Pedile una al superintendente de tu grupo o al encargado de territorios.</div>`;return}
+  if(!ms.length){$('#cuerpo').innerHTML=`<div class="card aviso"><b>No tenés ninguna calle asignada.</b>${bloquePedido()}</div>`;eventosPedido();return}
   if(!calleAbierta||!ms.find(c=>c.id===calleAbierta))calleAbierta=ms[0].id;
   const ns=await numerosDe(ms.map(c=>c.id));NUMS={};ns.forEach(n=>(NUMS[n.calle_id]=NUMS[n.calle_id]||[]).push(n));
   verCalle();
@@ -405,7 +419,7 @@ function verCalle(){
   const pct=e.t?Math.round(((e.ronda===1?e.v1:e.ronda===2?e.v2:e.t))/e.t*100):100;
   h+=`<div class="card cabT"><div class="cn">${esc(c.nombre)}</div><div class="sub">${esc(c.grupo)}${c.cong?' · territorio de congregación':''} · asignada el ${fechaC(c.asignado_desde)}</div>
     ${e.ronda<3?`<div class="ronda">Llamado ${e.ronda} de 2 · <b>${e.ronda===1?e.v1:e.v2}</b> de ${e.t}</div><div class="barraP"><div style="width:${pct}%"></div></div>`:''}</div>`;
-  if(e.ronda===3){h+=`<div class="card fin">🎉 <b>¡Calle completa!</b><br>Ya hiciste los dos llamados a todos los teléfonos.<div id="resp" class="sub" style="margin-top:8px">Pedile una calle nueva al superintendente de tu grupo o al encargado de territorios.</div></div>`;
+  if(e.ronda===3){h+=`<div class="card fin">🎉 <b>¡Calle completa!</b><br>Ya hiciste los dos llamados a todos los teléfonos.${bloquePedido()}</div>`;
     sb.rpc('tel_responsables',{p_grupo:c.grupo}).then(({data})=>{if(!data||!$('#resp'))return;const r=data.grupo||{},k=data.cong||{};const nom=x=>x?esc(_tc(x)):'';
       const l=[r.supGrupo&&`${nom(r.supGrupo)} (superintendente de grupo)`,r.auxGrupo&&r.auxGrupo!==r.supGrupo&&`${nom(r.auxGrupo)} (auxiliar)`,r.encTerr&&`${nom(r.encTerr)} (encargado de territorios del grupo)`,!r.encTerr&&k.encTerr&&`${nom(k.encTerr)} (encargado de territorios)`].filter(Boolean);
       if(l.length)$('#resp').innerHTML='Pedile una calle nueva a:<ul>'+l.map(x=>`<li>${x}</li>`).join('')+'</ul>'})}
@@ -426,6 +440,7 @@ function verCalle(){
       <div class="fn"><b>${esc(x.nombre||'')}</b><span>${esc(x.direccion||'')}</span></div>
       <div class="fe">${marca(x.l1,x.r1)}${marca(x.l2,x.r2)}${x.no_llamar?'<span title="No llamar">🚫</span>':''}${x.obs?'<span title="Tiene observaciones">📝</span>':''}</div></div>`).join('')}</div>`;
   $('#cuerpo').innerHTML=h;
+  eventosPedido();
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{calleAbierta=+b.dataset.c;actual=null;verCalle()});
   document.querySelectorAll('.lista [data-n]').forEach(d=>d.onclick=()=>{actual=+d.dataset.n;verCalle();scrollTo({top:0,behavior:'smooth'})});
   if(!n)return;
@@ -473,6 +488,9 @@ function pintarAdmin(){
   const nl=cs.reduce((s,c)=>s+estado(NUMS[c.id]||[]).nl,0);
   let h=`<div class="barra">${GRUPOS.length>1?`<select id="gSel" style="width:auto">${GRUPOS.map(g=>`<option ${g===grupoSel?'selected':''}>${esc(g)}</option>`).join('')}</select>`:`<b style="font-size:17px">${esc(grupoSel)}</b>`}
     <div class="chips"><button class="btn s ${subAdmin==='calles'?'p':''}" data-s="calles">Calles (${cs.length})</button><button class="btn s ${subAdmin==='pubs'?'p':''}" data-s="pubs">Publicadores (${PUBS.length})</button></div></div>`;
+  const sg=SOLS.filter(s=>s.grupo===grupoSel),so=SOLS.filter(s=>s.grupo!==grupoSel);
+  if(sg.length)h+=`<div class="card solC"><div class="secT" style="margin-top:0">🙋 Piden una calle (${sg.length})</div>${sg.map(s=>{const p=PUBS.find(x=>x.id===s.pub);const d=Math.round((Date.now()-new Date(s.creado))/864e5);return `<div class="solF"><div style="flex:1"><b>${esc(p?p.nombre:_tc(s.nombre||''))}</b><div class="sub">pidió ${d<1?'hoy':d===1?'ayer':'hace '+d+' días'}</div></div><button class="btn s p" data-sa="${s.id}">Asignar calle</button><button class="btn s" data-sd="${s.id}" title="Quitar el pedido sin asignar">✕</button></div>`}).join('')}</div>`;
+  if(so.length&&GRUPOS.length>1)h+=`<div class="sub" style="margin-bottom:8px">🙋 También piden calle en: ${[...new Set(so.map(s=>s.grupo))].map(g=>`${esc(g)} (${so.filter(s=>s.grupo===g).length})`).join(', ')}</div>`;
   if(subAdmin==='calles'){
     if(nl)h+=`<div class="av r" style="display:block;margin-bottom:8px">🚫 Hay ${nl} teléfono${nl>1?'s':''} que pidieron que no los llamen más. Abrí la calle para decidir si se sacan.</div>`;
     h+=`<div class="secT">Asignadas ahora (${asig.length})</div>${asig.map(tarjetaCalle).join('')||'<div class="sub">Ninguna</div>'}
@@ -486,6 +504,8 @@ function pintarAdmin(){
   }
   $('#cuerpo').innerHTML=h;
   if($('#gSel'))$('#gSel').onchange=e=>{grupoSel=e.target.value;admin()};
+  document.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const s=SOLS.find(x=>x.id==b.dataset.sa);const p=PUBS.find(x=>x.id===s.pub)||{id:s.pub,nombre:_tc(s.nombre||''),user_id:true};elegirCalle(p)});
+  document.querySelectorAll('[data-sd]').forEach(b=>b.onclick=async()=>{const s=SOLS.find(x=>x.id==b.dataset.sd);if(!confirm(`¿Quitar el pedido de ${_tc(s.nombre||'')} sin asignarle calle?`))return;const {error}=await sb.rpc('tel_solicitud_resolver',{p_id:s.id,p_estado:'descartada'});if(error)return toast('Error: '+error.message);SOLS=SOLS.filter(x=>x.id!==s.id);toast('Pedido quitado');pintar()});
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{subAdmin=b.dataset.s;pintarAdmin()});
   document.querySelectorAll('.ct[data-id]').forEach(d=>d.onclick=()=>detalleCalle(CALLES.find(c=>c.id==d.dataset.id)));
   document.querySelectorAll('.ct[data-p]').forEach(d=>d.onclick=ev=>{if(ev.target.closest('[data-asg]'))return;vincularPub(PUBS.find(p=>p.id==d.dataset.p))});
@@ -497,7 +517,7 @@ async function asignar(c,p){
   const {error}=await sb.from('tel_calles').update({asignado_pub:p.id,asignado_nombre:p.nombre,asignado_desde:hoy(),actualizado:new Date().toISOString(),por:yoNombre()}).eq('id',c.id);
   if(error)return toast('Error: '+error.message);
   await sb.from('tel_historial').insert({calle_id:c.id,pub_id:p.id,pub_nombre:p.nombre,desde:hoy()});
-  Object.assign(c,{asignado_pub:p.id,asignado_nombre:p.nombre,asignado_desde:hoy()});cerrar();toast(`${c.nombre} → ${p.nombre}`);pintarAdmin();
+  Object.assign(c,{asignado_pub:p.id,asignado_nombre:p.nombre,asignado_desde:hoy()});SOLS=SOLS.filter(s=>s.pub!==p.id);cerrar();toast(`${c.nombre} → ${p.nombre}`);pintarAdmin();
 }
 function elegirCalle(p){
   const libres=CALLES.filter(c=>c.grupo===grupoSel&&!c.asignado_pub).sort((a,b)=>(a.ultima_vez||'0000').localeCompare(b.ultima_vez||'0000')||a.nombre.localeCompare(b.nombre,'es'));
@@ -591,7 +611,7 @@ async function elegirOtroGrupo(c){
 
 
 // ---- Manual para encargados ----
-const MANUAL_HTML="<style>.manM .man h1{font-size:20px}</style><h1>Manual de Predicaci\u00f3n telef\u00f3nica</h1>\n<p class=\"intro\">Gu\u00eda r\u00e1pida para superintendentes de grupo y encargados. Se entra desde el portal <b>Congregaci\u00f3n Sur \u2192 Predicaci\u00f3n telef\u00f3nica</b>.</p>\n\n<h2>1. Las dos pesta\u00f1as</h2>\n<ul>\n<li><b>\ud83d\udcde Mis llamadas:</b> lo que ve cada publicador: la calle que tiene asignada y el tel\u00e9fono que le toca.</li>\n<li><b>\ud83d\uddc2 Administrar:</b> solo la ven los encargados. Arriba eleg\u00eds el grupo y adentro hay dos listas: <b>Calles</b> y <b>Publicadores</b>.</li>\n</ul>\n\n<h2>2. C\u00f3mo trabaja un publicador (para explic\u00e1rselo)</h2>\n<ol>\n<li>En <b>Mis llamadas</b> ve el nombre de su calle y un n\u00famero grande. Toca <b>\ud83d\udccb Copiar n\u00famero</b> o llama directamente.</li>\n<li>Despu\u00e9s de llamar responde si atendieron: <b>\u2705 S\u00ed</b> o <b>\u274c No</b>. Puede escribir una <b>observaci\u00f3n</b>. La app pasa sola al siguiente.</li>\n<li>Con <b>\u25c0 Anterior / Siguiente \u25b6</b> se mueve entre n\u00fameros; con <b>\u21b6 Corregir \u00faltimo llamado</b> arregla un error.</li>\n<li>Si la persona pide que no la llamen m\u00e1s, se marca y ese n\u00famero no vuelve a salir (el encargado decide si se saca).</li>\n<li>Cada calle tiene <b>dos llamados</b>: primero se llama a todos una vez y despu\u00e9s una segunda vez. La barra muestra el avance. Al terminar aparece <b>\u00a1Calle completa!</b> y le indica a qui\u00e9n pedirle otra.</li>\n</ol>\n\n<h2>3. Asignar una calle</h2>\n<ol>\n<li>En <b>Administrar \u2192 Publicadores</b> toc\u00e1 al hermano y luego <b>Asignar calle</b>.</li>\n<li>Aparecen las calles libres del grupo: <b>arriba las que hace m\u00e1s tiempo que no se trabajan</b>. Eleg\u00ed una.</li>\n<li>Si el hermano no tiene usuario vinculado, en su ficha eleg\u00ed su usuario del portal (<b>Vincular</b>). Sin eso no puede ver sus llamadas.</li>\n<li>Tambi\u00e9n se puede asignar una calle a alguien de <b>otro grupo</b>: la calle sigue siendo de tu grupo, solo la predica esa persona.</li>\n</ol>\n\n<h2>4. Seguir las calles</h2>\n<ul>\n<li>En <b>Administrar \u2192 Calles</b> ves las <b>asignadas ahora</b> (con el avance del 1.\u00ba y 2.\u00ba llamado) y las <b>libres</b>.</li>\n<li>Toc\u00e1 una calle para ver todos sus n\u00fameros, qui\u00e9n la tiene y desde cu\u00e1ndo.</li>\n<li>Si aparece el aviso <b>\ud83d\udeab pidieron que no los llamen</b>, abr\u00ed la calle y decid\u00ed: <b>Sacar n\u00famero</b> o <b>Dejarlo</b>. Un n\u00famero sacado se puede <b>Volver a agregar</b>.</li>\n</ul>\n\n<h2>5. Cuando una calle se termina</h2>\n<ul>\n<li><b>\u2713 Terminada: limpiar y liberar</b> \u2014 borra las marcas de llamados y deja la calle libre para volver a usarla m\u00e1s adelante. Queda registrado cu\u00e1ndo se termin\u00f3.</li>\n<li><b>Quitar asignaci\u00f3n (sin borrar el avance)</b> \u2014 si el hermano no la puede seguir, la calle queda libre pero con lo que ya se llam\u00f3, para que otro contin\u00fae.</li>\n<li><b>Pasar la calle a otro grupo</b> \u2014 si corresponde a otro grupo.</li>\n</ul>\n\n<h2>6. Recomendaciones</h2>\n<ul>\n<li>Asign\u00e1 una calle por vez y ped\u00ed que avisen cuando la terminan.</li>\n<li>Revis\u00e1 de vez en cuando las calles asignadas hace mucho tiempo sin avance.</li>\n<li>Los n\u00fameros y observaciones son datos personales: no se copian ni se comparten fuera de la app.</li>\n</ul>\n",MANUAL_PDF="manuales/telefonica.pdf",MANUAL_TIT="Manual Predicaci\u00f3n telef\u00f3nica";
+const MANUAL_HTML="<style>.manM .man h1{font-size:20px}</style><h1>Manual de Predicaci\u00f3n telef\u00f3nica</h1>\n<p class=\"intro\">Gu\u00eda r\u00e1pida para superintendentes de grupo y encargados. Se entra desde el portal <b>Congregaci\u00f3n Sur \u2192 Predicaci\u00f3n telef\u00f3nica</b>.</p>\n\n<h2>1. Las dos pesta\u00f1as</h2>\n<ul>\n<li><b>\ud83d\udcde Mis llamadas:</b> lo que ve cada publicador: la calle que tiene asignada y el tel\u00e9fono que le toca.</li>\n<li><b>\ud83d\uddc2 Administrar:</b> solo la ven los encargados. Arriba eleg\u00eds el grupo y adentro hay dos listas: <b>Calles</b> y <b>Publicadores</b>.</li>\n</ul>\n\n<h2>2. C\u00f3mo trabaja un publicador (para explic\u00e1rselo)</h2>\n<ol>\n<li>En <b>Mis llamadas</b> ve el nombre de su calle y un n\u00famero grande. Toca <b>\ud83d\udccb Copiar n\u00famero</b> o llama directamente.</li>\n<li>Despu\u00e9s de llamar responde si atendieron: <b>\u2705 S\u00ed</b> o <b>\u274c No</b>. Puede escribir una <b>observaci\u00f3n</b>. La app pasa sola al siguiente.</li>\n<li>Con <b>\u25c0 Anterior / Siguiente \u25b6</b> se mueve entre n\u00fameros; con <b>\u21b6 Corregir \u00faltimo llamado</b> arregla un error.</li>\n<li>Si la persona pide que no la llamen m\u00e1s, se marca y ese n\u00famero no vuelve a salir (el encargado decide si se saca).</li>\n<li>Cada calle tiene <b>dos llamados</b>: primero se llama a todos una vez y despu\u00e9s una segunda vez. La barra muestra el avance. Al terminar aparece <b>\u00a1Calle completa!</b>.</li>\n<li>Si no tiene calle (o termin\u00f3 la suya) toca <b>\ud83d\ude4b Pedir una calle</b>. Le llega el aviso a quien asigna las calles de su grupo. Si pasan unos d\u00edas sin respuesta, se le indica que hable con el superintendente de su grupo. Puede cancelar el pedido.</li>\n</ol>\n\n<h2>3. Asignar una calle</h2>\n<ol>\n<li><b>Pedidos:</b> cuando alguien toca <b>\ud83d\ude4b Pedir una calle</b>, la pesta\u00f1a <b>\ud83d\uddc2 Administrar</b> muestra un n\u00famero rojo y arriba aparece el recuadro <b>Piden una calle</b>. Toc\u00e1 <b>Asignar calle</b> y eleg\u00ed una; el pedido se da por atendido solo. Con <b>\u2715</b> se quita el pedido sin asignar. En el portal, el cuadro de Predicaci\u00f3n telef\u00f3nica tambi\u00e9n muestra cu\u00e1ntos pedidos hay.</li>\n<li>En <b>Administrar \u2192 Publicadores</b> toc\u00e1 al hermano y luego <b>Asignar calle</b>.</li>\n<li>Aparecen las calles libres del grupo: <b>arriba las que hace m\u00e1s tiempo que no se trabajan</b>. Eleg\u00ed una.</li>\n<li>Si el hermano no tiene usuario vinculado, en su ficha eleg\u00ed su usuario del portal (<b>Vincular</b>). Sin eso no puede ver sus llamadas.</li>\n<li>Tambi\u00e9n se puede asignar una calle a alguien de <b>otro grupo</b>: la calle sigue siendo de tu grupo, solo la predica esa persona.</li>\n</ol>\n\n<h2>4. Seguir las calles</h2>\n<ul>\n<li>En <b>Administrar \u2192 Calles</b> ves las <b>asignadas ahora</b> (con el avance del 1.\u00ba y 2.\u00ba llamado) y las <b>libres</b>.</li>\n<li>Toc\u00e1 una calle para ver todos sus n\u00fameros, qui\u00e9n la tiene y desde cu\u00e1ndo.</li>\n<li>Si aparece el aviso <b>\ud83d\udeab pidieron que no los llamen</b>, abr\u00ed la calle y decid\u00ed: <b>Sacar n\u00famero</b> o <b>Dejarlo</b>. Un n\u00famero sacado se puede <b>Volver a agregar</b>.</li>\n</ul>\n\n<h2>5. Cuando una calle se termina</h2>\n<ul>\n<li><b>\u2713 Terminada: limpiar y liberar</b> \u2014 borra las marcas de llamados y deja la calle libre para volver a usarla m\u00e1s adelante. Queda registrado cu\u00e1ndo se termin\u00f3.</li>\n<li><b>Quitar asignaci\u00f3n (sin borrar el avance)</b> \u2014 si el hermano no la puede seguir, la calle queda libre pero con lo que ya se llam\u00f3, para que otro contin\u00fae.</li>\n<li><b>Pasar la calle a otro grupo</b> \u2014 si corresponde a otro grupo.</li>\n</ul>\n\n<h2>6. Recomendaciones</h2>\n<ul>\n<li>Asign\u00e1 una calle por vez y ped\u00ed que avisen cuando la terminan.</li>\n<li>Revis\u00e1 de vez en cuando las calles asignadas hace mucho tiempo sin avance.</li>\n<li>Los n\u00fameros y observaciones son datos personales: no se copian ni se comparten fuera de la app.</li>\n</ul>\n";
 (()=>{const st=document.createElement('style');st.textContent=".man{font-family:Inter,Segoe UI,Arial,sans-serif;color:#1d2433;line-height:1.5;font-size:14.5px}\n.man h1{font-size:22px;margin:0 0 4px;color:#123a7a}.man .intro{color:#475569;margin:0 0 10px}\n.man h2{font-size:16.5px;margin:18px 0 6px;padding:6px 10px;background:#e8f0fd;border-left:5px solid #2f6fdb;border-radius:6px;color:#123a7a}\n.man ul,.man ol{margin:4px 0 6px;padding-left:22px}.man li{margin:3px 0}\n.man .tip{background:#fff7e0;border:1px solid #f1d38a;border-radius:8px;padding:8px 10px;margin:8px 0}\n.man .c{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;border:1px solid #0003}.man .c.v{background:#43a047}.man .c.a{background:#fbc02d}.man .c.r{background:#e53935}.man .c.z{background:#1e6be6}\n"+`.manM{max-height:70vh;overflow:auto;padding-right:4px}.btnAyuda{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.15);color:#fff;font:800 19px system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.btnAyuda:hover{background:rgba(255,255,255,.3)}.manPie{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}`;document.head.appendChild(st)})();
 function ponerAyuda(){if(document.getElementById('btnAyuda'))return;const ref=document.querySelector('header .btnTema')||document.querySelector('header button:last-of-type');if(!ref)return;
   const b=document.createElement('button');b.id='btnAyuda';b.className='btnAyuda';b.title='Manual para encargados';b.textContent='?';b.onclick=verManual;ref.parentNode.insertBefore(b,ref)}
