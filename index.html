@@ -117,6 +117,10 @@ th{color:var(--sub);font-weight:600}
 .app.nueva{box-shadow:0 0 0 2px #e65100 inset}.nvTxt{color:#e65100}
 .pasosI{margin:8px 0 4px 20px;padding:0;line-height:1.55}.pasosI li{margin:6px 0;font-size:16px}.icI{display:inline-block;border:1px solid #9aa7b8;border-radius:6px;padding:0 6px;font-size:14px}
 tr.faltaU td{background:#fff4e0}body.oscuro tr.faltaU td,html.oscuro tr.faltaU td{background:#3a2c12}
+.grA{margin:0 0 14px}.grA>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;color:var(--sub,#8aa);padding:8px 2px;user-select:none}
+.grA>summary::-webkit-details-marker{display:none}.grA>summary::after{content:'▸';margin-left:auto;font-size:18px;transition:transform .2s}.grA[open]>summary::after{transform:rotate(90deg)}
+.grA .grN{background:#ffffff1f;border-radius:10px;padding:0 8px;font-size:12px}.grA[data-k=todos]>summary::after{display:none}.grA[data-k=todos]>summary{pointer-events:none}
+@media(min-width:721px){.grA>summary::after{display:none}.grA>summary{pointer-events:none}}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -280,6 +284,21 @@ $('#mSalir').onclick=salir;$('#mInst').onclick=()=>ofrecerInstalar(false,true);$
 const permisoDe=app=>yo.es_super?{rol:'admin',grupo:null}:((yo.permisos||[]).find(p=>p.app===app)||((APPS.find(x=>x.id===app)||{}).todos?{rol:'ver',grupo:null}:undefined));
 
 function modoUsuarios(on){const b=$('#bPortal');if(!b)return;b.classList.toggle('oculto',!on);b.onclick=e=>{e.preventDefault();portal()};$('#bTit').textContent=on?'Administración de usuarios':'Congregación Sur';document.title=on?'Administración de usuarios · Congregación Sur':'Congregación Sur'}
+// Solo para el superusuario: primero lo que ven todos, después lo compartido con algunos y al final lo que ve solo él
+async function agruparApps(){
+  const cont=document.querySelector('#pMain .apps');if(!cont)return;
+  let otros=new Set();try{const uid=((await sb.auth.getUser()).data.user||{}).id;const {data}=await sb.from('permisos').select('app,user_id');(data||[]).forEach(p=>{if(p.user_id!==uid)otros.add(p.app)})}catch(e){}
+  const tipo=el=>{const id=el.dataset.app;if(!id)return 'mio';const a=APPS.find(x=>x.id===id)||{};return a.todos?'todos':otros.has(id)?'algunos':'mio'};
+  const els=[...cont.querySelectorAll('.app')],G={todos:[],algunos:[],mio:[]};els.forEach(el=>G[tipo(el)].push(el));
+  const movil=matchMedia('(max-width:720px)').matches;
+  const N={todos:['👥','Las que ven todos'],algunos:['🤝','Compartidas con algunos'],mio:['🔒','Solo para mí']};
+  const wrap=document.createElement('div');wrap.id='appsGr';
+  for(const k of ['todos','algunos','mio']){if(!G[k].length)continue;
+    const d=document.createElement('details');d.className='grA';d.dataset.k=k;d.open=k==='todos'||!movil;
+    d.innerHTML=`<summary><span>${N[k][0]} ${N[k][1]}</span><span class="grN">${G[k].length}</span></summary>`;
+    const g=document.createElement('div');g.className='apps';G[k].forEach(el=>g.appendChild(el));d.appendChild(g);wrap.appendChild(d)}
+  cont.replaceWith(wrap);
+}
 function portal(){
   setTimeout(()=>ofrecerInstalar(false),1500);
   const vol=new URLSearchParams(location.search).get('volver');
@@ -292,6 +311,7 @@ function portal(){
    ${yo.es_super?`<a class="app" id="aUsr"><div class="ic">🔐</div><b>Usuarios y permisos</b><span>Altas, bajas, contraseñas y a qué entra cada uno</span></a>`:''}</div>
    ${!mias.length&&!yo.es_super?'<p class="sub" style="margin-top:20px">Todavía no tenés ninguna aplicación habilitada. Consultá al superusuario.</p>':''}`;
   if(yo.es_super)$('#aUsr').onclick=vUsuarios;
+  if(yo.es_super)agruparApps();
   proximos();insigniaDatos();insigniaAprob();nombreMapa();insigniaAgenda();
   document.querySelectorAll('.app[data-app]').forEach(el=>{const ap=APPS.find(x=>x.id===el.dataset.app);if(ap&&ap.ext&&ap.url)el.onclick=e=>{e.preventDefault();abrirExterna(ap)}});
 }

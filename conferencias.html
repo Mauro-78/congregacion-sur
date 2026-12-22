@@ -565,15 +565,19 @@ function imprimirProg(){
     const lunesConSal=new Set(conSal?S.filter(s=>s.fecha.slice(0,7)>=d&&s.fecha.slice(0,7)<=ha).map(s=>lunes(s.fecha)):[]);
     const filas=sem.map(x=>({f:x.fecha,x})).concat([...lunesConSal].filter(l=>!sem.some(x=>lunes(x.fecha)===l)).map(l=>{const z=fD(l);z.setDate(z.getDate()+5);return {f:isoD(z),x:null}})).sort((a,b)=>a.f<b.f?-1:1);
     let cuerpo='',mes='';
-    for(const {f,x} of filas){const m=f.slice(0,7);if(m!==mes){if(mes)cuerpo+='</table>';mes=m;cuerpo+=`<div class="mes">${TAB_MES[+m.slice(5)-1]} ${m.slice(0,4)}</div><table class="t"><tr><th style="width:15%">Fecha</th><th>Discurso público</th><th style="width:28%">Orador</th>${conSal?'<th style="width:26%">Salen de nuestra congregación</th>':''}</tr>`}
+    for(const {f,x} of filas){const m=f.slice(0,7);if(m!==mes){mes=m;cuerpo+=`<div class="mes">${TAB_MES[+m.slice(5)-1]} ${m.slice(0,4)}</div>`}
       const z=fD(f),ss=conSal?salidasDe(lunes(f)):[];
-      let disc='',ora='';
-      if(!x){disc='<span class="sub">—</span>'}
-      else if(x.tipo==='conferencia'||x.tipo==='especial'){disc=(x.bosquejo?`<span class="num">${x.bosquejo}</span>`:'')+tabEsc(x.titulo||titulo(x.bosquejo)||'')+(x.tipo==='especial'?' <span class="esp">· Discurso especial</span>':'');ora=`<b>${tabEsc(x.conferenciante||'')}</b>${x.congregacion?'<br><span class="sub">'+tabEsc(tcC(corto(x.congregacion)))+'</span>':''}`}
-      else{disc=`<span class="esp">${tabEsc(nomTipo(x.tipo))}</span>${x.titulo?' · '+tabEsc(x.titulo):''}`;ora=tabEsc(x.conferenciante||'')}
-      cuerpo+=`<tr><td class="fch">${DIAS[z.getDay()]} ${z.getDate()}/${z.getMonth()+1}</td><td>${disc}</td><td>${ora}</td>${conSal?`<td>${ss.map(sal).join('<br>')}</td>`:''}</tr>`}
-    if(mes)cuerpo+='</table>';
-    abrirHoja(hojaTablero({titulo:'Discursos públicos',icono:'🎤',periodo:tabPeriodo(d,ha),cuerpo:cuerpo||'<p>No hay semanas cargadas en esos meses.</p>'}));
+      let tit='',det='';
+      if(!x){tit='<span class="sub">Sin conferencia asignada</span>'}
+      else if(x.tipo==='conferencia'||x.tipo==='especial'){tit=(x.bosquejo?`<span class="num">${x.bosquejo}</span>`:'')+tabEsc(x.titulo||titulo(x.bosquejo)||'')+(x.tipo==='especial'?' <span class="esp">· Discurso especial</span>':'');
+        det=x.conferenciante?`Orador: <b>${tabEsc(x.conferenciante)}</b>${x.congregacion?' · '+tabEsc(tcC(corto(x.congregacion))):''}`:''}
+      else{tit=`<span class="esp">${tabEsc(nomTipo(x.tipo))}</span>${x.titulo?' · '+tabEsc(x.titulo):''}`;det=x.conferenciante?tabEsc(x.conferenciante):''}
+      cuerpo+=`<div class="sP"><div class="sF"><b>${DIAS[z.getDay()]}</b><span>${z.getDate()}</span><small>${TAB_MES[z.getMonth()].slice(0,3)}</small></div><div class="sC"><div class="sT">${tit}</div>${det?`<div class="sD">${det}</div>`:''}${ss.length?`<div class="sS">Salen: ${ss.map(sal).join(' · ')}</div>`:''}</div></div>`}
+    const css=`.sP{display:flex;gap:12px;align-items:stretch;border-bottom:1px solid ${TAB_COL.linea};padding:7px 2px;page-break-inside:avoid}.sP:nth-of-type(even){background:${TAB_COL.claro}}
+      .sF{flex:0 0 54px;text-align:center;background:${TAB_COL.azul};color:#fff;border-radius:7px;padding:4px 0;display:flex;flex-direction:column;justify-content:center;line-height:1.05}.sF b{font-size:10px;text-transform:uppercase;font-weight:normal}.sF span{font-size:20px;font-weight:bold}.sF small{font-size:10px;text-transform:uppercase}
+      .sC{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}.sT{font-size:15.5px;font-weight:bold;color:${TAB_COL.azul};line-height:1.25}.sT .num{font-size:12px;vertical-align:2px}
+      .sD{font-size:11.5px;margin-top:3px}.sS{font-size:10.5px;color:#56657a;margin-top:2px}`;
+    abrirHoja(hojaTablero({titulo:'Discursos públicos',periodo:tabPeriodo(d,ha),cuerpo:cuerpo||'<p>No hay semanas cargadas en esos meses.</p>',css}));
   };
 }
 // Al tocar una semana: elegir si es la conferencia de acá o quién sale
@@ -854,7 +858,7 @@ function tabPeriodo(desde,hasta){ // 'AAAA-MM'
   const a=desde.slice(0,4)===hasta.slice(0,4)?TAB_MES[+desde.slice(5,7)-1]:t(desde);return (a[0].toUpperCase()+a.slice(1))+' a '+t(hasta)}
 // o = {titulo, periodo, cuerpo (html), css (opcional), icono (emoji)}
 function hojaTablero(o){
-  const logo=(document.querySelector('header img')||{}).src||'';const h=new Date();
+  const h=new Date();
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${tabEsc(o.titulo)} · ${tabEsc(o.periodo||'')}</title><\style>
   @page{size:A4;margin:11mm 11mm 12mm}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}
   body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#14202e;margin:0}
@@ -872,7 +876,7 @@ function hojaTablero(o){
   .pie{margin-top:8px;border-top:2px solid ${TAB_COL.azul};padding-top:4px;font-size:9.5px;color:#56657a;display:flex;justify-content:space-between}
   @media screen{body{max-width:800px;margin:16px auto;padding:0 10px}}
   ${o.css||''}<\/style><\/head><body>
-  <div class="hc">${logo?`<img src="${logo}" alt="">`:''}<div><div class="cg">Congregación Sur · Santa Rosa</div><h1>${o.icono?o.icono+' ':''}${tabEsc(o.titulo)}</h1></div><div class="per">${tabEsc(o.periodo||'')}</div></div>
+  <div class="hc"><div><div class="cg">Congregación Sur · Santa Rosa</div><h1>${tabEsc(o.titulo)}</h1></div><div class="per">${tabEsc(o.periodo||'')}</div></div>
   <div class="franja"></div>
   ${o.cuerpo}
   <div class="pie"><span>Congregación Sur · Santa Rosa, La Pampa</span><span>Impreso el ${h.getDate()}/${h.getMonth()+1}/${h.getFullYear()}</span></div>

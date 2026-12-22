@@ -403,7 +403,7 @@ function imprimirTurnos(){
       if(r.cancelada){cuerpo+=`<tr>${fch}<td colspan="6"><span class="esp">No hay reunión</span>${r.motivo?' · '+tabEsc(r.motivo):''}</td></tr>`;continue}
       cuerpo+=`<tr>${fch}<td>${v(a,['sonido1','sonido2'])}</td><td>${v(a,['plataforma'])}</td><td>${v(a,['mic1','mic2'])}</td><td>${v(a,['ac_aud','ac_ent'])}</td><td>${v(a,['lector'])}${r.reunion==='finde'&&a.presidente?'<br><span class="sub">Pres.:</span> '+tabEsc(a.presidente):''}</td><td>${v(a,['revistas','publicaciones'])}</td></tr>`}
     if(mes)cuerpo+='</table>';
-    abrirHoja(hojaTablero({titulo:'Turnos de servicio',icono:'🔊',periodo:tabPeriodo(d,ha),cuerpo:cuerpo||'<p>No hay reuniones cargadas en esos meses.</p>',css:'table.t td,table.t th{font-size:10.5px;padding:4px 5px}'}));
+    abrirHoja(hojaTablero({titulo:'Turnos de servicio',periodo:tabPeriodo(d,ha),cuerpo:cuerpo||'<p>No hay reuniones cargadas en esos meses.</p>',css:'table.t td,table.t th{font-size:10.5px;padding:4px 5px}'}));
   };
 }
 function tarjeta(r,h){
@@ -658,7 +658,7 @@ function tabPeriodo(desde,hasta){ // 'AAAA-MM'
   const a=desde.slice(0,4)===hasta.slice(0,4)?TAB_MES[+desde.slice(5,7)-1]:t(desde);return (a[0].toUpperCase()+a.slice(1))+' a '+t(hasta)}
 // o = {titulo, periodo, cuerpo (html), css (opcional), icono (emoji)}
 function hojaTablero(o){
-  const logo=(document.querySelector('header img')||{}).src||'';const h=new Date();
+  const h=new Date();
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${tabEsc(o.titulo)} · ${tabEsc(o.periodo||'')}</title><\style>
   @page{size:A4;margin:11mm 11mm 12mm}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}
   body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#14202e;margin:0}
@@ -676,7 +676,7 @@ function hojaTablero(o){
   .pie{margin-top:8px;border-top:2px solid ${TAB_COL.azul};padding-top:4px;font-size:9.5px;color:#56657a;display:flex;justify-content:space-between}
   @media screen{body{max-width:800px;margin:16px auto;padding:0 10px}}
   ${o.css||''}<\/style><\/head><body>
-  <div class="hc">${logo?`<img src="${logo}" alt="">`:''}<div><div class="cg">Congregación Sur · Santa Rosa</div><h1>${o.icono?o.icono+' ':''}${tabEsc(o.titulo)}</h1></div><div class="per">${tabEsc(o.periodo||'')}</div></div>
+  <div class="hc"><div><div class="cg">Congregación Sur · Santa Rosa</div><h1>${tabEsc(o.titulo)}</h1></div><div class="per">${tabEsc(o.periodo||'')}</div></div>
   <div class="franja"></div>
   ${o.cuerpo}
   <div class="pie"><span>Congregación Sur · Santa Rosa, La Pampa</span><span>Impreso el ${h.getDate()}/${h.getMonth()+1}/${h.getFullYear()}</span></div>
