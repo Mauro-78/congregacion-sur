@@ -122,6 +122,8 @@ tr.faltaU td{background:#fff4e0}body.oscuro tr.faltaU td,html.oscuro tr.faltaU t
 .grA .grN{background:#ffffff1f;border-radius:10px;padding:0 8px;font-size:12px}.grA[data-k=todos]>summary::after{display:none}.grA[data-k=todos]>summary{pointer-events:none}
 @media(min-width:721px){.grA>summary::after{display:none}.grA>summary{pointer-events:none}}
 .divC{display:flex;align-items:center;gap:10px;margin:18px 0 10px;color:var(--sub,#8aa);font-weight:800;font-size:14px}.divC::before,.divC::after{content:'';flex:1;height:1px;background:currentColor;opacity:.35}
+.avPush{background:var(--card,#fff);border:2px solid #c18626;border-radius:16px;padding:14px 16px;margin:0 0 14px;line-height:1.45}.avPush p{margin:6px 0 10px;font-size:14.5px}
+.avFondo{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}.avFondo .avPush{max-width:420px;width:100%}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -196,7 +198,7 @@ a,button,.btn,.app{-webkit-tap-highlight-color:transparent;touch-action:manipula
   <div class="barra">
     <a class="btn-portal oculto" id="bPortal" href="./">← Portal</a><img class="logo" alt=""><b id="bTit">Congregación Sur</b><span class="quien" id="pQuien"></span>
     <button class="btnTema" onclick="cambiarTema()">🌙</button><div class="menu"><button class="btn s" id="mBtn">☰</button>
-      <div class="lista oculto" id="mLista"><button id="mInst">📲 Instalar la app</button><button id="mClave">🔑 Cambiar mi contraseña</button><button id="mSalir">🚪 Cerrar sesión</button></div></div>
+      <div class="lista oculto" id="mLista"><button id="mInst">📲 Instalar la app</button><button id="mPush" class="oculto">🔔 Avisos en este celular</button><button id="mClave">🔑 Cambiar mi contraseña</button><button id="mSalir">🚪 Cerrar sesión</button></div></div>
   </div>
   <main id="pMain"></main>
 </section>
@@ -276,12 +278,12 @@ $('#fCambio').onsubmit=async e=>{e.preventDefault();const a=$('#cPw1').value,b=$
   const {error}=await sb.auth.updateUser({password:a});
   if(error)return $('#cErr').textContent=errEs(error.message);
   await sb.rpc('clave_cambiada');const primera=yo.debe_cambiar_clave;yo.debe_cambiar_clave=false;toast('Contraseña guardada');portal();if(primera)setTimeout(()=>ofrecerInstalar(true),600)};
-async function salir(){await sb.auth.signOut();yo=null;ver('vLogin');$('#lUsr').focus()}
+async function salir(){try{const r=await navigator.serviceWorker.ready;const s=await r.pushManager.getSubscription();if(s){await sb.rpc('push_borrar',{p_endpoint:s.endpoint});await s.unsubscribe()}}catch(e){}await sb.auth.signOut();yo=null;ver('vLogin');$('#lUsr').focus()}
 
 /* ---------- portal ---------- */
 $('#mBtn').onclick=e=>{e.stopPropagation();$('#mLista').classList.toggle('oculto')};
 document.addEventListener('click',()=>$('#mLista').classList.add('oculto'));
-$('#mSalir').onclick=salir;$('#mInst').onclick=()=>ofrecerInstalar(false,true);$('#mClave').onclick=()=>pedirCambio(false);
+$('#mSalir').onclick=salir;$('#mInst').onclick=()=>ofrecerInstalar(false,true);$('#mPush').onclick=()=>avisosPush(true);$('#mClave').onclick=()=>pedirCambio(false);
 const permisoDe=app=>yo.es_super?{rol:'admin',grupo:null}:((yo.permisos||[]).find(p=>p.app===app)||((APPS.find(x=>x.id===app)||{}).todos?{rol:'ver',grupo:null}:undefined));
 
 function modoUsuarios(on){const b=$('#bPortal');if(!b)return;b.classList.toggle('oculto',!on);b.onclick=e=>{e.preventDefault();portal()};$('#bTit').textContent=on?'Administración de usuarios':'Congregación Sur';document.title=on?'Administración de usuarios · Congregación Sur':'Congregación Sur'}
@@ -313,9 +315,35 @@ function portal(){
    ${!mias.length&&!yo.es_super?'<p class="sub" style="margin-top:20px">Todavía no tenés ninguna aplicación habilitada. Consultá al superusuario.</p>':''}`;
   if(yo.es_super)$('#aUsr').onclick=vUsuarios;
   if(yo.es_super)agruparApps();
-  proximos();nombreMapa();insigniaAgenda();Promise.allSettled([insigniaDatos(),insigniaAprob(),insigniaTel(),insigniaInf()]).then(()=>iconoAviso());
+  proximos();nombreMapa();insigniaAgenda();avisosPush(false);Promise.allSettled([insigniaDatos(),insigniaAprob(),insigniaTel(),insigniaInf()]).then(()=>iconoAviso());
   document.querySelectorAll('.app[data-app]').forEach(el=>{const ap=APPS.find(x=>x.id===el.dataset.app);if(ap&&ap.ext&&ap.url)el.onclick=e=>{e.preventDefault();abrirExterna(ap)}});
 }
+// Notificaciones push: le avisan al celular aunque la app esté cerrada
+const VAPID='BGrwQ72X42I6h5uaBMxu5d8xxe4LgfEAccDtMz-4dRIS7BN9sKdWEzKUafG6bP3Q1KSqaGG4ZhUY3G6jmSSWZhk';
+const esIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),instalada=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function suscribirPush(){const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  const j=s.toJSON();const {error}=await sb.rpc('push_guardar',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent});if(error)throw error;return s}
+async function avisosPush(manual){
+  try{
+    const {data:quiere}=await sb.rpc('push_me_interesa');if(!quiere&&!yo.es_super)return;
+    $('#mPush').classList.remove('oculto');
+    const ok='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+    const tarj=(html)=>{if(manual)return modalAv(html);const c=$('#pProx');if(!c||document.getElementById('avPush'))return;c.insertAdjacentHTML('beforebegin',`<div class="avPush" id="avPush">${html}</div>`);
+      const x=document.getElementById('avNo');if(x)x.onclick=()=>{try{localStorage.setItem('avPushNo',Date.now())}catch(e){}document.getElementById('avPush').remove()};enlazar()};
+    const enlazar=()=>{const b=document.getElementById('avSi');if(b)b.onclick=async()=>{b.disabled=true;try{const p=await Notification.requestPermission();if(p!=='granted'){toast('No se activaron: el celular no dio permiso');b.disabled=false;return}await suscribirPush();toast('🔔 Listo, los avisos quedaron activados');const t=document.getElementById('avPush');if(t)t.remove();cerrarAv()}catch(e){b.disabled=false;toast('No se pudo activar: '+(e.message||e))}}};
+    const txt='Te llega una notificación cuando hay algo para vos: un pedido de calle, un informe de salida o un cambio de datos para revisar.';
+    if(!ok){if(esIOS&&!instalada)return manual?tarj(`<b>🔔 Avisos en el iPhone</b><p>Primero instalá el portal: en Safari tocá <b>Compartir</b> → <b>Agregar a inicio</b>. Después abrilo desde ese ícono y activá los avisos.</p><button class="btn" id="avNo">Entendido</button>`):undefined;
+      return manual?tarj('<b>🔔 Avisos</b><p>Este navegador no permite recibir avisos.</p>'):undefined}
+    if(Notification.permission==='granted'){await suscribirPush();if(manual)tarj(`<b>🔔 Avisos activados</b><p>${txt}</p><button class="btn" id="avPrueba">Ver cómo se ve</button>`);const pr=document.getElementById('avPrueba');if(pr)pr.onclick=async()=>{const r=await navigator.serviceWorker.ready;r.showNotification('Congregación Sur',{body:'Así te van a llegar los avisos.',icon:'icono-192.png'})};return}
+    if(Notification.permission==='denied'){if(manual)tarj('<b>🔔 Avisos bloqueados</b><p>Este celular tiene bloqueadas las notificaciones del portal. Para activarlas hay que permitirlas en los ajustes del navegador o del celular.</p>');return}
+    if(!manual){try{const n=+localStorage.getItem('avPushNo')||0;if(Date.now()-n<7*864e5)return}catch(e){}}
+    tarj(`<b>🔔 Activá los avisos en este celular</b><p>${txt}</p><div style="display:flex;gap:8px"><button class="btn p" id="avSi">Activar avisos</button>${manual?'':'<button class="btn" id="avNo">Ahora no</button>'}</div>`);
+  }catch(e){if(manual)toast('Error: '+(e.message||e))}
+}
+function modalAv(html){cerrarAv();document.body.insertAdjacentHTML('beforeend',`<div class="avFondo" id="avFondo"><div class="avPush">${html}<button class="btn" id="avCer" style="margin-top:8px">Cerrar</button></div></div>`);$('#avCer').onclick=cerrarAv;const n=document.getElementById('avNo');if(n)n.onclick=cerrarAv;
+  const b=document.getElementById('avSi');if(b)b.onclick=async()=>{b.disabled=true;try{const p=await Notification.requestPermission();if(p!=='granted'){toast('No se activaron: el celular no dio permiso');b.disabled=false;return}await suscribirPush();toast('🔔 Listo, los avisos quedaron activados');cerrarAv()}catch(e){b.disabled=false;toast('No se pudo activar: '+(e.message||e))}}}
+function cerrarAv(){const f=document.getElementById('avFondo');if(f)f.remove()}
 // Avisos: cuadros con número y aviso en el ícono de la app instalada
 const AV={};
 function insig(el,n,txt){if(!el||!n)return;el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);if(txt)el.querySelector('span').innerHTML=`<b class="nvTxt">${txt}</b>`}
