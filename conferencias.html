@@ -103,6 +103,9 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .chk{display:flex!important;gap:8px;align-items:center;font-weight:500!important}.chk input{width:auto}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
 .notaP{color:#8a5a00}.dRow{display:flex;gap:6px;align-items:center;margin-top:6px}.dRow select{flex:1}.dRow .dB{width:120px}
+.btn.grande{display:flex;align-items:center;justify-content:flex-start;white-space:normal;gap:12px;width:100%;text-align:left;padding:14px;margin:8px 0;font-size:16px;border-radius:14px;min-height:60px}.btn.grande .gI{font-size:26px;flex:none}.btn.grande>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}.btn.grande.s2{font-size:15px;min-height:52px}
+.esT{font-weight:800;margin:14px 0 2px;font-size:15px}.chips.grandes .chip{font-size:14px;padding:6px 8px;display:inline-flex;align-items:center;gap:6px}.chX{border:0;background:#0001;border-radius:50%;width:24px;height:24px;cursor:pointer;color:inherit;font-size:13px}
+@media(max-width:700px){.modal,.caja{max-width:100%!important}}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -190,7 +193,6 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 <nav id="tabs">
   <button data-t="programa" class="on">📅 Programa</button>
   <button data-t="s99">📋 S-99</button>
-  <button data-t="salidas">🚗 Salidas</button>
   <button data-t="locales">🎤 Conferenciantes</button>
   <button data-t="contactos">📞 Contactos</button>
   <button data-t="anuncios">📢 Anuncios</button>
@@ -302,6 +304,9 @@ function vProg(){
   const huecos=[];
   if(filtroAnio==='prox'&&lista.length){const ult=lista[lista.length-1].fecha;const d=fD(lh);d.setDate(d.getDate()+5);
     const fs=new Set(P.map(x=>lunes(x.fecha)));while(isoD(d)<=ult){if(!fs.has(lunes(isoD(d))))huecos.push({fecha:isoD(d),tipo:'vacio',hueco:true});d.setDate(d.getDate()+7)}}
+  {const ya=new Set(lista.concat(huecos).map(x=>lunes(x.fecha)));const desde=filtroAnio==='prox'?(()=>{const d=fD(lh);d.setDate(d.getDate()-28);return isoD(d)})():'';
+   for(const s of S){const l=lunes(s.fecha);if(ya.has(l))continue;const sab=(()=>{const d=fD(l);d.setDate(d.getDate()+5);return isoD(d)})();
+     if((filtroAnio==='prox'&&sab<desde)||(filtroAnio!=='prox'&&filtroAnio!=='todo'&&!sab.startsWith(filtroAnio)))continue;ya.add(l);huecos.push({fecha:sab,tipo:'vacio',hueco:true})}}
   lista=lista.concat(huecos).sort((a,b)=>a.fecha<b.fecha?-1:1);
   let html=`<div class="barra"><select id="fa" style="width:auto">
     <option value="prox">Próximas semanas</option>${anios.map(a=>`<option value="${a}">${a}</option>`).join('')}<option value="todo">Todo</option></select>
@@ -327,7 +332,7 @@ function vProg(){
   $('#fa').value=filtroAnio;$('#fa').onchange=e=>{filtroAnio=e.target.value;vProg()};
   if(EDITA){
     $('#nuevaSem').onclick=()=>{const ult=P.length?P[P.length-1].fecha:hoyISO();const d=fD(ult>hoyISO()?ult:hoyISO());d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));editarSemana({fecha:isoD(d),tipo:'conferencia'},true)};
-    document.querySelectorAll('.sem').forEach(el=>el.onclick=()=>{const f=el.dataset.f;editarSemana(el.dataset.h?{fecha:f,tipo:'conferencia'}:P.find(x=>x.fecha===f),!!el.dataset.h)});
+    document.querySelectorAll('.sem').forEach(el=>el.onclick=()=>elegirSemana(el.dataset.f,!!el.dataset.h));
   }
   const hoyEl=document.querySelector('.sem.hoy');if(hoyEl&&filtroAnio==='prox')hoyEl.scrollIntoView({block:'center'});
 }
@@ -410,7 +415,7 @@ function vLoc(){
   for(const l of L){
     const ultSal=S.filter(s=>s.conferenciante===l.nombre||(s.texto||'').toLowerCase().includes(l.nombre.split(' ').slice(-1)[0].toLowerCase())).map(s=>s.fecha).sort().pop();
     html+=`<div class="card" style="padding:12px 14px;margin-bottom:8px;${l.activo?'':'opacity:.5'}"><div style="display:flex;gap:8px;align-items:center;margin-bottom:7px"><b style="flex:1">${esc(l.nombre)}${l.activo?'':' <span class="sub">(inactivo)</span>'}</b>${ultSal?`<span class="sub">Última salida: ${fCorta(ultSal)}</span>`:''}<button class="btn s edita" data-l="${l.id}">Editar</button></div>
-    <div class="chips">${(l.bosquejos||[]).slice().sort((a,b)=>a-b).map(n=>`<span class="chip" data-n="${n}" style="cursor:pointer" title="${esc(titulo(n))}">${n}. ${esc(titulo(n).slice(0,42))}${titulo(n).length>42?'…':''}</span>`).join('')}${(l.no_usar||[]).map(n=>`<span class="chip no" title="No usar">${n}</span>`).join('')}</div>${l.nota?`<div class="sub" style="margin-top:6px">${esc(l.nota)}</div>`:''}</div>`;
+    <div class="chips">${(l.bosquejos||[]).slice().sort((a,b)=>a-b).map(n=>`<span class="chip" data-n="${n}" style="cursor:pointer" title="${esc(titulo(n))}">${n}. ${esc(titulo(n).slice(0,42))}${titulo(n).length>42?'…':''}</span>`).join('')}</div>${l.nota?`<div class="sub" style="margin-top:6px">${esc(l.nota)}</div>`:''}</div>`;
   }
   $('#vista').innerHTML=html;
   document.querySelectorAll('.chip[data-n]').forEach(el=>el.onclick=()=>verBosquejo(+el.dataset.n));
@@ -440,7 +445,7 @@ function textoWhatsApp(ids,conTit){
   const ls=L.filter(l=>ids.includes(String(l.id)));
   const out=[ls.length===1?`🎤 *Conferencias de ${ls[0].nombre}*`:`🎤 *Conferenciantes de ${MI_CONG}*`,''];
   for(const l of ls){
-    const ns=(l.bosquejos||[]).filter(n=>!noUsar(n)&&!(l.no_usar||[]).includes(n)).sort((a,b)=>a-b);
+    const ns=(l.bosquejos||[]).filter(n=>!noUsar(n)).sort((a,b)=>a-b);
     if(ls.length>1)out.push(`*${l.nombre}*`);
     if(!ns.length)out.push('_(sin bosquejos cargados)_');
     else if(conTit)ns.forEach(n=>out.push(`▫️ *${n}* – ${titulo(n)}`));
@@ -524,26 +529,40 @@ function selectorBosquejo(cont,valor,fechaFn,excluir,onSel){
   const inp=cont.querySelector('.bq'),sug=cont.querySelector('.sug'),avs=cont.querySelector('.avs');
   let sel=valor||null;
   const mostrarAv=()=>{avs.innerHTML=sel?avisos(sel,fechaFn(),excluir).map(a=>`<div><span class="av ${a[0]}">${a[0]==='r'?'⛔':a[0]==='a'?'⚠️':'ℹ️'} ${esc(a[1])}</span></div>`).join('')||'<span class="av g">✓ Sin repeticiones en los últimos 12 meses</span>':''};
-  const fijar=n=>{sel=n;inp.value=n?n+'. '+titulo(n):'';sug.classList.add('oculto');mostrarAv();onSel&&onSel(n)};
+  const fijar=n=>{sel=n;inp.value=n?n+'. '+(titulo(n)||'⚠️ no está en el S-99'):'';sug.classList.add('oculto');mostrarAv();onSel&&onSel(n)};
   const listar=()=>{
     const f=inp.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');const fecha=fechaFn();
     let ns=Object.keys(B).map(Number).filter(n=>!noUsar(n,fecha));
     if(f)ns=ns.filter(n=>String(n).startsWith(f)||titulo(n).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(f));
     else{const u=n=>ultimoAntes(n,fecha,excluir)||'';ns.sort((a,b)=>u(a)<u(b)?-1:u(a)>u(b)?1:a-b)}
-    sug.innerHTML=ns.slice(0,60).map(n=>{const u=ultimoAntes(n,fecha,excluir),p=proximo(n,fecha);const m=u?meses(u,fecha):99;
+    const nT=parseInt(f);const extra=nT&&String(nT)===f&&!B[nT]?`<div data-n="${nT}" class="c3"><b>${nT}</b> ⚠️ Usar igual (no está en el S-99)</div>`:'';
+    sug.innerHTML=extra+ns.slice(0,60).map(n=>{const u=ultimoAntes(n,fecha,excluir),p=proximo(n,fecha);const m=u?meses(u,fecha):99;
       const c=p&&p!==excluir&&meses(fecha,p)<12?'cf':m>=24?'c0':m>=12?'c1':m>=6?'c2':'c3';
-      return `<div data-n="${n}" class="${c}"><b>${n}</b> ${esc(titulo(n))}<span class="h">${u?hace(u).replace('hace ',''):'nunca'}</span></div>`}).join('')||'<div class="sub">Sin resultados</div>';
+      return `<div data-n="${n}" class="${c}"><b>${n}</b> ${esc(titulo(n))}<span class="h">${u?hace(u).replace('hace ',''):'nunca'}</span></div>`}).join('')||(extra?'':'<div class="sub">Sin resultados</div>');
     sug.classList.remove('oculto');
     sug.querySelectorAll('[data-n]').forEach(d=>d.onmousedown=e=>{e.preventDefault();fijar(+d.dataset.n)});
   };
   inp.onfocus=()=>{inp.select();listar()};inp.oninput=()=>{sel=null;avs.innerHTML='';onSel&&onSel(null);listar()};
-  inp.onblur=()=>setTimeout(()=>{sug.classList.add('oculto');if(!sel){const n=parseInt(inp.value);if(n&&B[n])fijar(n)}},150);
+  inp.onblur=()=>setTimeout(()=>{sug.classList.add('oculto');if(!sel){const n=parseInt(inp.value);if(n)fijar(n)}},150);
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const p=sug.querySelector('[data-n]');if(p)fijar(+p.dataset.n)}};
   if(valor)fijar(valor);
   return {get:()=>sel,refrescar:mostrarAv};
 }
 const listaOradores=()=>[...new Set(P.map(x=>x.conferenciante).concat(L.map(l=>l.nombre)).filter(Boolean))].sort();
 
+// Al tocar una semana: elegir si es la conferencia de acá o quién sale
+function elegirSemana(f,hueco){
+  const x=hueco?null:P.find(p=>p.fecha===f),sal=salidasDe(lunes(f)),d=fD(f);
+  modal(`<h2>${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()].toLowerCase()}</h2>
+    <button class="btn grande" id="esLoc"><span class="gI">🏠</span><span><b>Conferencia en la congregación</b><br><span class="sub">${x?(x.tipo==='conferencia'?(x.bosquejo?x.bosquejo+' · ':'')+esc(x.conferenciante||'sin orador')+(x.congregacion?' ('+esc(tcC(corto(x.congregacion)))+')':''):esc(nomTipo(x.tipo)+(x.titulo?' · '+x.titulo:''))):'Todavía no está asignada'}</span></span></button>
+    <div class="esT">🚗 Quién sale ese fin de semana</div>
+    ${sal.map(s=>`<button class="btn grande s2" data-es="${s.id}"><span class="gI">🎤</span><span>${txtSal(s)}<br><span class="sub">${fCorta(s.fecha)} · tocá para cambiar</span></span></button>`).join('')||'<p class="sub" style="margin:4px 0 8px">Nadie sale todavía.</p>'}
+    <button class="btn grande p" id="esSal"><span class="gI">＋</span><span><b>Indicar quién sale</b></span></button>
+    <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
+  $('#esLoc').onclick=()=>{cerrar();setTimeout(()=>editarSemana(x||{fecha:f,tipo:'conferencia'},!x),50)};
+  $('#esSal').onclick=()=>{cerrar();setTimeout(()=>editarSalida({fecha:f}),50)};
+  document.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{const s=S.find(z=>z.id==b.dataset.es);cerrar();setTimeout(()=>editarSalida(s),50)});
+}
 function editarSemana(x,nuevo){
   const f=modal(`<h2>${nuevo?'Nueva semana':'Editar semana'}</h2>
     <div class="fila"><div><label>Fecha de la reunión</label><input type="date" id="eF" value="${x.fecha}"></div>
@@ -599,7 +618,7 @@ function editarSalida(s){
   $('#sC').oninput=prep;prep();
   $('#sOk').onclick=async()=>{
     leerDS();const b0=selB.get(),ds=DS.filter(d=>d.c);
-    for(const d of ds){if(d.b&&!B[+d.b])return toast('El N.º '+d.b+' no está en el S-99')}
+    for(const d of ds){if(d.b&&!B[+d.b])toast('⚠️ El N.º '+d.b+' no está en el S-99')}
     const fila={fecha:$('#sF').value,conferenciante:nombreOrador($('#sC').value),destino:ds.length?ds[0].c:'',bosquejo:b0,destinos:ds.length>1?ds.map(d=>({c:d.c,b:d.b?+d.b:b0})):[],nota:'',actualizado:new Date().toISOString(),por:yoNombre()};
     if(!fila.fecha)return toast('Falta la fecha');
     if(!fila.conferenciante)return toast('Falta el orador');
@@ -612,19 +631,30 @@ function editarSalida(s){
   if(!nuevo)confirmarBorrar($('#sDel'),async()=>{await guardarNota('s:'+s.id,'');guardar(sb.from('conf_salidas').delete().eq('id',s.id),'Salida borrada')});
 }
 
-function editarLocal(l){
-  const nuevo=!l.id;
+let ASM=null;
+async function ancianosSM(){if(ASM)return ASM;const {data,error}=await sb.rpc('conf_ancianos_sm');ASM=error?[]:(data||[]);return ASM}
+async function editarLocal(l){
+  const nuevo=!l.id,asm=await ancianosSM(),ya=new Set(L.map(x=>sinAcC(x.nombre)));
+  const opciones=asm.filter(a=>!ya.has(sinAcC(a.nombre))||sinAcC(a.nombre)===sinAcC(l.nombre));
+  let BS=(l.bosquejos||[]).slice();
   modal(`<h2>${nuevo?'Nuevo conferenciante':esc(l.nombre)}</h2>
-    <label>Nombre</label><input id="lN" value="${esc(l.nombre)}">
-    <label>Bosquejos preparados <span class="sub">(números separados por coma)</span></label><input id="lB" value="${(l.bosquejos||[]).join(', ')}">
-    <div id="lBv" class="chips" style="margin-top:6px"></div>
-    <label>Bosquejos que no debe usar</label><input id="lX" value="${(l.no_usar||[]).join(', ')}">
+    <label>Nombre</label>${opciones.length?`<select id="lN"><option value="">— Elegí un anciano o siervo ministerial —</option>${opciones.map(a=>`<option value="${esc(a.nombre)}" ${sinAcC(a.nombre)===sinAcC(l.nombre)?'selected':''}>${esc(a.nombre)} · ${/ancian/i.test(a.cargo)?'Anciano':'S. M.'}</option>`).join('')}${l.nombre&&!opciones.some(a=>sinAcC(a.nombre)===sinAcC(l.nombre))?`<option value="${esc(l.nombre)}" selected>${esc(l.nombre)}</option>`:''}</select>`:`<input id="lN" value="${esc(l.nombre)}">`}
+    <label>Bosquejos preparados</label><div id="lBch" class="chips grandes"></div>
+    <input id="lBq" placeholder="Agregar: escribí el número o parte del título" autocomplete="off" style="margin-top:6px"><div id="lBs" class="sug oculto"></div>
     <label>Nota</label><input id="lNo" value="${esc(l.nota||'')}">
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="lA" style="width:auto" ${l.activo?'checked':''}> Activo</label>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="lDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="lOk">Guardar</button></div>`);
-  const ver=()=>$('#lBv').innerHTML=nums($('#lB').value).map(n=>`<span class="chip ${B[n]?'':'no'}">${n}. ${esc((titulo(n)||'¿no existe?').slice(0,36))}</span>`).join('');
-  $('#lB').oninput=ver;ver();
-  $('#lOk').onclick=()=>{const fila={nombre:$('#lN').value.trim(),bosquejos:nums($('#lB').value).filter(n=>B[n]),no_usar:nums($('#lX').value),nota:$('#lNo').value.trim(),activo:$('#lA').checked};
+  const sinA=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const chips=()=>{$('#lBch').innerHTML=BS.slice().sort((a,b)=>a-b).map(n=>`<span class="chip ${B[n]?'':'no'}">${n}. ${esc((titulo(n)||'no está en el S-99').slice(0,40))} <button type="button" class="chX" data-q="${n}" aria-label="Quitar">✕</button></span>`).join('')||'<span class="sub">Todavía no tiene bosquejos.</span>';
+    $('#lBch').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{BS=BS.filter(x=>x!==+b.dataset.q);chips()})};
+  const listar=()=>{const f=sinA($('#lBq').value.trim());if(!f){$('#lBs').classList.add('oculto');return}
+    const ns=Object.keys(B).map(Number).filter(n=>!BS.includes(n)&&(String(n).startsWith(f)||sinA(titulo(n)).includes(f))).slice(0,40);
+    $('#lBs').innerHTML=ns.map(n=>`<div data-n="${n}"><b>${n}</b> ${esc(titulo(n))}</div>`).join('')||'<div class="sub">Sin resultados</div>';$('#lBs').classList.remove('oculto');
+    $('#lBs').querySelectorAll('[data-n]').forEach(d=>d.onmousedown=e=>{e.preventDefault();BS.push(+d.dataset.n);$('#lBq').value='';$('#lBs').classList.add('oculto');chips();toast('Agregado el '+d.dataset.n)})};
+  $('#lBq').oninput=listar;$('#lBq').onfocus=listar;$('#lBq').onblur=()=>setTimeout(()=>{const x=$('#lBs');if(x)x.classList.add('oculto')},150);
+  $('#lBq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const p=$('#lBs').querySelector('[data-n]');if(p)p.dispatchEvent(new MouseEvent('mousedown'))}};
+  chips();
+  $('#lOk').onclick=()=>{const fila={nombre:$('#lN').value.trim(),bosquejos:[...new Set(BS)].sort((a,b)=>a-b),no_usar:[],nota:$('#lNo').value.trim(),activo:$('#lA').checked};
     if(!fila.nombre)return toast('Falta el nombre');
     guardar(nuevo?sb.from('conf_locales').insert(fila):sb.from('conf_locales').update(fila).eq('id',l.id))};
   if(!nuevo)confirmarBorrar($('#lDel'),()=>guardar(sb.from('conf_locales').delete().eq('id',l.id),'Borrado'));
