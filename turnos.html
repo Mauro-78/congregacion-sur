@@ -103,6 +103,10 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .nuOp>*{flex:none!important}
 .chk{display:flex!important;gap:8px;align-items:center;font-weight:500!important}.chk input{width:auto}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
+.notaP{color:#8a5a00}.dRow{display:flex;gap:6px;align-items:center;margin-top:6px}.dRow select{flex:1}.dRow .dB{width:120px}
+.btn.grande{display:flex;align-items:center;justify-content:flex-start;white-space:normal;gap:12px;width:100%;text-align:left;padding:14px;margin:8px 0;font-size:16px;border-radius:14px;min-height:60px}.btn.grande .gI{font-size:26px;flex:none}.btn.grande>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}.btn.grande.s2{font-size:15px;min-height:52px}
+.esT{font-weight:800;margin:14px 0 2px;font-size:15px}.chips.grandes .chip{font-size:14px;padding:6px 8px;display:inline-flex;align-items:center;gap:6px}.chX{border:0;background:#0001;border-radius:50%;width:24px;height:24px;cursor:pointer;color:inherit;font-size:13px}
+@media(max-width:700px){.modal,.caja{max-width:100%!important}}
 
 /* ---- turnos ---- */
 .semana{margin-bottom:14px}
@@ -363,7 +367,7 @@ function vProg(){
   const nProb=R.filter(x=>x.fecha>=h&&!x.cancelada&&Object.keys(problemas(x)).length).length;
   let html=`<div class="barra"><select id="fil" style="width:auto"><option value="prox">Próximas semanas</option>${meses.map(m=>`<option value="${m}">${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}<option value="todo">Todo</option></select>
     ${nProb?`<span class="tag r">⚠ ${nProb} ${nProb===1?'reunión':'reuniones'} con superposiciones</span>`:''}
-    <span class="esp"></span><button class="btn edita" id="genF">📆 Generar fechas (3 meses)</button><button class="btn p edita" id="genA">✨ Generar asignaciones</button></div>`;
+    <span class="esp"></span><button class="btn" id="impT">🖨 Imprimir</button><button class="btn edita" id="genF">📆 Generar fechas (3 meses)</button><button class="btn p edita" id="genA">✨ Generar asignaciones</button></div>`;
   if(!semanas.length)html+=`<div class="vacio">No hay reuniones cargadas. ${EDITA?'Tocá “Generar fechas”.':''}</div>`;
   for(const s of semanas){
     const evs=EV.filter(e=>lunes(e.fecha)===s);
@@ -373,12 +377,34 @@ function vProg(){
   }
   $('#vista').innerHTML=html;
   $('#fil').value=filtro;$('#fil').onchange=e=>{filtro=e.target.value;vProg()};
+  $('#impT').onclick=imprimirTurnos;
   document.querySelectorAll('.reu[data-id]').forEach(el=>el.onclick=()=>EDITA?editarReunion(R.find(x=>x.id==el.dataset.id)):null);
   if(EDITA){
     $('#genF').onclick=async e=>{e.target.disabled=true;try{const n=await sincronizar(true);await refrescar(n?'Fechas generadas/actualizadas: '+n:'Las fechas ya estaban al día')}finally{e.target.disabled=false}};
     $('#genA').onclick=dialogoGenerar;
   }
   const hoyEl=document.querySelector('.reu.hoy');if(hoyEl&&filtro==='prox')hoyEl.scrollIntoView({block:'center'});
+}
+// ---------- Imprimir los turnos para el tablero ----------
+function imprimirTurnos(){
+  const ms=[...new Set(R.map(x=>x.fecha.slice(0,7)))].sort(),act=hoyISO().slice(0,7);
+  const des=ms.includes(act)?act:ms[ms.length-1];
+  modal(`<h2>🖨 Turnos de servicio</h2><p class="sub">Arma la hoja A4 para el tablero de anuncios. En la ventana de impresión podés elegir la impresora o <b>Guardar como PDF</b>.</p>
+    ${tabSelMeses(ms,des,des)}
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="impOk">🖨 Imprimir / PDF</button></div>`);
+  $('#impOk').onclick=()=>{let d=$('#tabD').value,ha=$('#tabH').value;if(ha<d)[d,ha]=[ha,d];cerrar();
+    const rs=R.filter(x=>x.fecha.slice(0,7)>=d&&x.fecha.slice(0,7)<=ha).sort((a,b)=>a.fecha<b.fecha?-1:1);
+    const v=(a,ks)=>ks.map(k=>a[k]).filter(Boolean).map(tabEsc).join('<br>')||'<span class="sub">—</span>';
+    let cuerpo='',mes='';
+    for(const r of rs){const m=r.fecha.slice(0,7);if(m!==mes){if(mes)cuerpo+='</table>';mes=m;
+        cuerpo+=`<div class="mes">${TAB_MES[+m.slice(5)-1]} ${m.slice(0,4)}</div><table class="t"><tr><th style="width:13%">Reunión</th><th>Sonido</th><th>Plataforma</th><th>Micrófonos</th><th>Acomodadores<br><span style="font-weight:normal">auditorio / entrada</span></th><th>Lector${R.some(x=>x.reunion==='finde')?' / Presidente':''}</th><th>Revistas / Publicaciones</th></tr>`}
+      const z=fD(r.fecha),a=r.a||{},evs=EV.filter(e=>e.fecha===r.fecha||lunes(e.fecha)===r.semana&&e.fecha===r.fecha);
+      const fch=`<td class="fch">${DIAS[z.getDay()]} ${z.getDate()}/${z.getMonth()+1}${r.motivo&&!r.cancelada?'<br><span class="esp" style="font-size:10px">'+tabEsc(r.motivo)+'</span>':''}</td>`;
+      if(r.cancelada){cuerpo+=`<tr>${fch}<td colspan="6"><span class="esp">No hay reunión</span>${r.motivo?' · '+tabEsc(r.motivo):''}</td></tr>`;continue}
+      cuerpo+=`<tr>${fch}<td>${v(a,['sonido1','sonido2'])}</td><td>${v(a,['plataforma'])}</td><td>${v(a,['mic1','mic2'])}</td><td>${v(a,['ac_aud','ac_ent'])}</td><td>${v(a,['lector'])}${r.reunion==='finde'&&a.presidente?'<br><span class="sub">Pres.:</span> '+tabEsc(a.presidente):''}</td><td>${v(a,['revistas','publicaciones'])}</td></tr>`}
+    if(mes)cuerpo+='</table>';
+    abrirHoja(hojaTablero({titulo:'Turnos de servicio',icono:'🔊',periodo:tabPeriodo(d,ha),cuerpo:cuerpo||'<p>No hay reuniones cargadas en esos meses.</p>',css:'table.t td,table.t th{font-size:10.5px;padding:4px 5px}'}));
+  };
 }
 function tarjeta(r,h){
   const pr=r.cancelada?{}:problemas(r),a=r.a||{},d=fD(r.fecha);
@@ -620,6 +646,53 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
 function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
 async function guardar(q,msg){const {error}=await q;if(error){toast('Error: '+error.message);return}await cargar();cerrar();pintar();toast(msg||'Guardado')}
 iniciar();
+</script>
+<script>
+// ---------- Hojas para el tablero de anuncios (mismo diseño en Conferencias, Turnos y Vida y Ministerio) ----------
+// Colores comunes: azul (encabezados), turquesa, dorado y bordó (los de Vida y Ministerio)
+const TAB_COL={azul:'#1f3a60',turq:'#3c7f8b',oro:'#c18626',vino:'#942926',claro:'#eef3f8',linea:'#c5ced8'};
+const TAB_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function tabEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function tabPeriodo(desde,hasta){ // 'AAAA-MM'
+  const t=m=>TAB_MES[+m.slice(5,7)-1]+' de '+m.slice(0,4),c=t(desde);if(!hasta||hasta===desde)return c[0].toUpperCase()+c.slice(1);
+  const a=desde.slice(0,4)===hasta.slice(0,4)?TAB_MES[+desde.slice(5,7)-1]:t(desde);return (a[0].toUpperCase()+a.slice(1))+' a '+t(hasta)}
+// o = {titulo, periodo, cuerpo (html), css (opcional), icono (emoji)}
+function hojaTablero(o){
+  const logo=(document.querySelector('header img')||{}).src||'';const h=new Date();
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${tabEsc(o.titulo)} · ${tabEsc(o.periodo||'')}</title><\style>
+  @page{size:A4;margin:11mm 11mm 12mm}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#14202e;margin:0}
+  .hc{display:flex;align-items:center;gap:12px;background:${TAB_COL.azul};color:#fff;border-radius:8px;padding:9px 14px;margin-bottom:4px}
+  .hc img{width:40px;height:40px;border-radius:8px;background:#fff;object-fit:contain}.hc .cg{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+  .hc h1{font-size:19px;margin:1px 0 0;line-height:1.15}.hc .per{margin-left:auto;text-align:right;font-size:13px;font-weight:bold}
+  .franja{height:5px;border-radius:3px;margin:0 0 10px;background:linear-gradient(90deg,${TAB_COL.turq} 0 33%,${TAB_COL.oro} 33% 66%,${TAB_COL.vino} 66%)}
+  table.t{width:100%;border-collapse:collapse;margin-bottom:10px;page-break-inside:auto}
+  table.t th{background:${TAB_COL.azul};color:#fff;text-align:left;font-size:11px;padding:5px 7px;font-weight:bold}
+  table.t td{border-bottom:1px solid ${TAB_COL.linea};padding:5px 7px;vertical-align:top}
+  table.t tr:nth-child(even) td{background:${TAB_COL.claro}}table.t tr{page-break-inside:avoid}
+  .mes{background:${TAB_COL.turq};color:#fff;font-weight:bold;font-size:12.5px;padding:4px 9px;border-radius:5px;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.03em;page-break-after:avoid}
+  .num{display:inline-block;min-width:26px;text-align:center;background:${TAB_COL.oro};color:#fff;border-radius:4px;font-weight:bold;padding:1px 4px;margin-right:5px}
+  .esp{color:${TAB_COL.vino};font-weight:bold}.sub{color:#56657a;font-size:10.5px}.fch{white-space:nowrap;font-weight:bold}
+  .pie{margin-top:8px;border-top:2px solid ${TAB_COL.azul};padding-top:4px;font-size:9.5px;color:#56657a;display:flex;justify-content:space-between}
+  @media screen{body{max-width:800px;margin:16px auto;padding:0 10px}}
+  ${o.css||''}<\/style><\/head><body>
+  <div class="hc">${logo?`<img src="${logo}" alt="">`:''}<div><div class="cg">Congregación Sur · Santa Rosa</div><h1>${o.icono?o.icono+' ':''}${tabEsc(o.titulo)}</h1></div><div class="per">${tabEsc(o.periodo||'')}</div></div>
+  <div class="franja"></div>
+  ${o.cuerpo}
+  <div class="pie"><span>Congregación Sur · Santa Rosa, La Pampa</span><span>Impreso el ${h.getDate()}/${h.getMonth()+1}/${h.getFullYear()}</span></div>
+  <script>window.onload=()=>setTimeout(()=>window.print(),350)<\/script></body></html>`;
+}
+function abrirHoja(doc){
+  const w=window.open('','_blank');
+  if(w){w.document.open();w.document.write(doc);w.document.close();return}
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);f.srcdoc=doc;setTimeout(()=>f.remove(),60000);
+}
+// Selector de meses (desde / hasta) para el diálogo de impresión
+function tabSelMeses(meses,desde,hasta){
+  const op=v=>meses.map(m=>`<option value="${m}" ${m===v?'selected':''}>${TAB_MES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
+  return `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:140px"><label>Desde</label><select id="tabD">${op(desde)}</select></div><div style="flex:1;min-width:140px"><label>Hasta</label><select id="tabH">${op(hasta)}</select></div></div>`;
+}
+
 </script>
 </body>
 </html>

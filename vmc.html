@@ -104,6 +104,10 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .nuOp>*{flex:none!important}
 .chk{display:flex!important;gap:8px;align-items:center;font-weight:500!important}.chk input{width:auto}
 @media(max-width:640px){.rev .ctrl{grid-template-columns:1fr 1fr}}
+.notaP{color:#8a5a00}.dRow{display:flex;gap:6px;align-items:center;margin-top:6px}.dRow select{flex:1}.dRow .dB{width:120px}
+.btn.grande{display:flex;align-items:center;justify-content:flex-start;white-space:normal;gap:12px;width:100%;text-align:left;padding:14px;margin:8px 0;font-size:16px;border-radius:14px;min-height:60px}.btn.grande .gI{font-size:26px;flex:none}.btn.grande>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere}.btn.grande.s2{font-size:15px;min-height:52px}
+.esT{font-weight:800;margin:14px 0 2px;font-size:15px}.chips.grandes .chip{font-size:14px;padding:6px 8px;display:inline-flex;align-items:center;gap:6px}.chX{border:0;background:#0001;border-radius:50%;width:24px;height:24px;cursor:pointer;color:inherit;font-size:13px}
+@media(max-width:700px){.modal,.caja{max-width:100%!important}}
 
 
 .semanas{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:8px}
@@ -1004,12 +1008,12 @@ async function suEncargados(c){
 function imprimirMes(){
   const meses=[...new Set(S.map(s=>fechaReunion(s.semana).slice(0,7)))].sort(),act=fechaReunion(SEL||lunes(hoyISO())).slice(0,7);
   modal(`<h2>🖨 Programa del mes</h2><p class="sub">Arma la hoja para el tablero del Salón, como la planilla de siempre. En la ventana de impresión podés elegir la impresora o <b>Guardar como PDF</b>.</p>
-    <label>Mes</label><select id="iM" style="width:auto">${meses.map(m=>`<option value="${m}" ${m===act?'selected':''}>${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>
+    ${tabSelMeses(meses,meses.includes(act)?act:meses[meses.length-1],meses.includes(act)?act:meses[meses.length-1])}
     <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" data-x>Cancelar</button><button class="btn p" id="iOk">Imprimir / PDF</button></div>`);
-  $('#iOk').onclick=()=>{const m=$('#iM').value;cerrar();hojaMes(m)};
+  $('#iOk').onclick=()=>{let d=$('#tabD').value,ha=$('#tabH').value;if(ha<d)[d,ha]=[ha,d];cerrar();hojaMes(d,ha)};
 }
-function hojaMes(m){
-  const sems=S.filter(s=>fechaReunion(s.semana).startsWith(m)&&!estadoReunion(s.semana).cancelada);
+function hojaMes(m,mh){mh=mh||m;
+  const sems=S.filter(s=>{const f=fechaReunion(s.semana).slice(0,7);return f>=m&&f<=mh&&!estadoReunion(s.semana).cancelada});
   const e=x=>esc(x||'');const encs=[...new Set(sems.filter(s=>s.sala_aux&&!s.visita).map(s=>(s.asign||{}).aux_encargado).filter(Boolean))];
   const fila=(izq,der,cls)=>`<tr class="${cls||''}"><td>${izq}</td><td colspan="2">${der}</td></tr>`;
   let h='';
@@ -1030,19 +1034,60 @@ function hojaMes(m){
       }}
     h+=fila('3 mins. Palabras de conclusión',e(a.presidente))+fila('Oración',e(a.oracion_fin))+'</table>';
   }
-  const doc=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Vida y Ministerio · ${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</title><style>
-    @page{size:A4;margin:12mm}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#111;margin:0}
-    h1{font-size:17px;text-align:center;margin:0 0 2px}.encab{text-align:center;font-size:12px;margin-bottom:8px}
-    table.sem{width:100%;border-collapse:collapse;margin-bottom:9px;page-break-inside:avoid}td{border:1px solid #bbb;padding:3px 6px;vertical-align:top}
-    td:first-child{width:52%}.tit td{background:#1f3a60;color:#fff;font-weight:bold;font-size:12.5px}.tit span{font-weight:normal}
-    .sec td{color:#fff;font-weight:bold;text-transform:uppercase;font-size:11px}.sec.tesoros td{background:#3c7f8b}.sec.maestros td{background:#c18626}.sec.vida td{background:#942926}
-    .cabS td{font-weight:bold;background:#f2f2f2;font-size:10.5px}.d{font-size:10px;color:#444;margin-top:1px}
-    @media screen{body{max-width:820px;margin:16px auto}}<\/style><\/head><body>
-    <h1>Reunión Vida y Ministerio Cristianos</h1><div class="encab">${MESES[+m.slice(5)-1][0].toUpperCase()+MESES[+m.slice(5)-1].slice(1)} de ${m.slice(0,4)}${encs.length?` · Sala auxiliar: ${encs.map(e).join(', ')}`:''}</div>${h||'<p>No hay semanas en este mes.</p>'}
-    <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script><\/body><\/html>`;
+  const css=`body{font-size:11px}table.sem{width:100%;border-collapse:collapse;margin-bottom:8px;page-break-inside:avoid}table.sem td{border:1px solid ${TAB_COL.linea};padding:3px 6px;vertical-align:top}
+    table.sem td:first-child{width:52%}.tit td{background:${TAB_COL.azul};color:#fff;font-weight:bold;font-size:12px}.tit span{font-weight:normal}
+    .sec td{color:#fff;font-weight:bold;text-transform:uppercase;font-size:10.5px}.sec.tesoros td{background:${TAB_COL.turq}}.sec.maestros td{background:${TAB_COL.oro}}.sec.vida td{background:${TAB_COL.vino}}
+    .cabS td{font-weight:bold;background:${TAB_COL.claro};font-size:10px}`;
+  const encab=encs.length?`<p class="sub" style="margin:0 0 6px">Sala auxiliar: ${encs.map(e).join(', ')}</p>`:'';
+  abrirHoja(hojaTablero({titulo:'Reunión Vida y Ministerio Cristianos',icono:'📖',periodo:tabPeriodo(m,mh),cuerpo:encab+(h||'<p>No hay semanas en esos meses.</p>'),css}));return;
   const w=window.open('','_blank');
   if(w){w.document.open();w.document.write(doc);w.document.close();return}
   const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);f.srcdoc=doc;setTimeout(()=>f.remove(),60000);
+}
+
+// ---------- Hojas para el tablero de anuncios (mismo diseño en Conferencias, Turnos y Vida y Ministerio) ----------
+// Colores comunes: azul (encabezados), turquesa, dorado y bordó (los de Vida y Ministerio)
+const TAB_COL={azul:'#1f3a60',turq:'#3c7f8b',oro:'#c18626',vino:'#942926',claro:'#eef3f8',linea:'#c5ced8'};
+const TAB_MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function tabEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function tabPeriodo(desde,hasta){ // 'AAAA-MM'
+  const t=m=>TAB_MES[+m.slice(5,7)-1]+' de '+m.slice(0,4),c=t(desde);if(!hasta||hasta===desde)return c[0].toUpperCase()+c.slice(1);
+  const a=desde.slice(0,4)===hasta.slice(0,4)?TAB_MES[+desde.slice(5,7)-1]:t(desde);return (a[0].toUpperCase()+a.slice(1))+' a '+t(hasta)}
+// o = {titulo, periodo, cuerpo (html), css (opcional), icono (emoji)}
+function hojaTablero(o){
+  const logo=(document.querySelector('header img')||{}).src||'';const h=new Date();
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${tabEsc(o.titulo)} · ${tabEsc(o.periodo||'')}</title><\style>
+  @page{size:A4;margin:11mm 11mm 12mm}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#14202e;margin:0}
+  .hc{display:flex;align-items:center;gap:12px;background:${TAB_COL.azul};color:#fff;border-radius:8px;padding:9px 14px;margin-bottom:4px}
+  .hc img{width:40px;height:40px;border-radius:8px;background:#fff;object-fit:contain}.hc .cg{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+  .hc h1{font-size:19px;margin:1px 0 0;line-height:1.15}.hc .per{margin-left:auto;text-align:right;font-size:13px;font-weight:bold}
+  .franja{height:5px;border-radius:3px;margin:0 0 10px;background:linear-gradient(90deg,${TAB_COL.turq} 0 33%,${TAB_COL.oro} 33% 66%,${TAB_COL.vino} 66%)}
+  table.t{width:100%;border-collapse:collapse;margin-bottom:10px;page-break-inside:auto}
+  table.t th{background:${TAB_COL.azul};color:#fff;text-align:left;font-size:11px;padding:5px 7px;font-weight:bold}
+  table.t td{border-bottom:1px solid ${TAB_COL.linea};padding:5px 7px;vertical-align:top}
+  table.t tr:nth-child(even) td{background:${TAB_COL.claro}}table.t tr{page-break-inside:avoid}
+  .mes{background:${TAB_COL.turq};color:#fff;font-weight:bold;font-size:12.5px;padding:4px 9px;border-radius:5px;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.03em;page-break-after:avoid}
+  .num{display:inline-block;min-width:26px;text-align:center;background:${TAB_COL.oro};color:#fff;border-radius:4px;font-weight:bold;padding:1px 4px;margin-right:5px}
+  .esp{color:${TAB_COL.vino};font-weight:bold}.sub{color:#56657a;font-size:10.5px}.fch{white-space:nowrap;font-weight:bold}
+  .pie{margin-top:8px;border-top:2px solid ${TAB_COL.azul};padding-top:4px;font-size:9.5px;color:#56657a;display:flex;justify-content:space-between}
+  @media screen{body{max-width:800px;margin:16px auto;padding:0 10px}}
+  ${o.css||''}<\/style><\/head><body>
+  <div class="hc">${logo?`<img src="${logo}" alt="">`:''}<div><div class="cg">Congregación Sur · Santa Rosa</div><h1>${o.icono?o.icono+' ':''}${tabEsc(o.titulo)}</h1></div><div class="per">${tabEsc(o.periodo||'')}</div></div>
+  <div class="franja"></div>
+  ${o.cuerpo}
+  <div class="pie"><span>Congregación Sur · Santa Rosa, La Pampa</span><span>Impreso el ${h.getDate()}/${h.getMonth()+1}/${h.getFullYear()}</span></div>
+  <script>window.onload=()=>setTimeout(()=>window.print(),350)<\/script></body></html>`;
+}
+function abrirHoja(doc){
+  const w=window.open('','_blank');
+  if(w){w.document.open();w.document.write(doc);w.document.close();return}
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);f.srcdoc=doc;setTimeout(()=>f.remove(),60000);
+}
+// Selector de meses (desde / hasta) para el diálogo de impresión
+function tabSelMeses(meses,desde,hasta){
+  const op=v=>meses.map(m=>`<option value="${m}" ${m===v?'selected':''}>${TAB_MES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
+  return `<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:140px"><label>Desde</label><select id="tabD">${op(desde)}</select></div><div style="flex:1;min-width:140px"><label>Hasta</label><select id="tabH">${op(hasta)}</select></div></div>`;
 }
 
 iniciar();
