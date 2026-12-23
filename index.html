@@ -326,13 +326,13 @@ async function suscribirPush(){const r=await navigator.serviceWorker.ready;let s
   const j=s.toJSON();const {error}=await sb.rpc('push_guardar',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent});if(error)throw error;return s}
 async function avisosPush(manual){
   try{
-    const {data:quiere}=await sb.rpc('push_me_interesa');if(!quiere&&!yo.es_super)return;
+    const {data:quiere}=await sb.rpc('push_me_interesa'),tareas=quiere||yo.es_super;   // a todos se les ofrece; cambia el texto
     $('#mPush').classList.remove('oculto');
     const ok='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
     const tarj=(html)=>{if(manual)return modalAv(html);const c=$('#pProx');if(!c||document.getElementById('avPush'))return;c.insertAdjacentHTML('beforebegin',`<div class="avPush" id="avPush">${html}</div>`);
       const x=document.getElementById('avNo');if(x)x.onclick=()=>{try{localStorage.setItem('avPushNo',Date.now())}catch(e){}document.getElementById('avPush').remove()};enlazar()};
     const enlazar=()=>{const b=document.getElementById('avSi');if(b)b.onclick=async()=>{b.disabled=true;try{const p=await Notification.requestPermission();if(p!=='granted'){toast('No se activaron: el celular no dio permiso');b.disabled=false;return}await suscribirPush();toast('🔔 Listo, los avisos quedaron activados');const t=document.getElementById('avPush');if(t)t.remove();cerrarAv()}catch(e){b.disabled=false;toast('No se pudo activar: '+(e.message||e))}}};
-    const txt='Te llega una notificación cuando hay algo para vos: un pedido de calle, un informe de salida, un cambio de datos o un pedido de Turnos para revisar.';
+    const txt='Te llega una notificación cuando hay anuncios o acontecimientos nuevos.'+(tareas?' También cuando tenés algo para revisar: un pedido de calle, un informe de salida, un cambio de datos o un pedido de Turnos.':'');
     if(!ok){if(esIOS&&!instalada)return manual?tarj(`<b>🔔 Avisos en el iPhone</b><p>Primero instalá el portal: en Safari tocá <b>Compartir</b> → <b>Agregar a inicio</b>. Después abrilo desde ese ícono y activá los avisos.</p><button class="btn" id="avNo">Entendido</button>`):undefined;
       return manual?tarj('<b>🔔 Avisos</b><p>Este navegador no permite recibir avisos.</p>'):undefined}
     if(Notification.permission==='granted'){await suscribirPush();if(manual)tarj(`<b>🔔 Avisos activados</b><p>${txt}</p><button class="btn" id="avPrueba">Ver cómo se ve</button>`);const pr=document.getElementById('avPrueba');if(pr)pr.onclick=async()=>{const r=await navigator.serviceWorker.ready;r.showNotification('Congregación Sur',{body:'Así te van a llegar los avisos.',icon:'icono-192.png'})};return}

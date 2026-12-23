@@ -139,6 +139,11 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .anT b{font-size:17px;line-height:1.3}.an .txt,.an details{font-size:16.5px;line-height:1.55}
 .rt p,.rtEd p{margin:0 0 11px}.rt p:last-child{margin-bottom:0}.rt p+ul{margin-top:-5px}.rt ul+p,.rt ul+ul{margin-top:12px}.rt li{margin:5px 0}
 @media(max-width:640px){.anT{flex-wrap:wrap}.anT b{flex:1 1 60%}.anT .tag{order:2}}
+/* novedades de los últimos 7 días */
+:root,[data-tema=oscuro]{--nvf:#2e2013;--nvb:#ff9d4d}[data-tema=claro]{--nvf:#fff4e8;--nvb:#e65100}
+.card.nuevo{background:var(--nvf);box-shadow:0 0 0 2px var(--nvb) inset}
+.nvTag{display:inline-block;font-size:14px;font-weight:800;border-radius:8px;padding:3px 10px;margin-bottom:6px;background:#bf3f00;color:#fff}
+.btn.nvBtn{width:100%;min-height:50px;font-size:17px;white-space:normal;margin-bottom:12px;border:2px solid var(--nvb);background:var(--nvf)}
 /* revisión del PDF */
 .cTod{padding-left:22px;font-weight:700;font-size:16.5px;line-height:1.4}.cTod li{margin:6px 0}
 .rvA{margin-bottom:10px}.rvA.fuera>:not(.rvB){opacity:.45}
@@ -270,7 +275,17 @@ async function iniciar(){
     document.body.classList.remove('sin-sesion');
   }catch(e){location.href='./?volver='+APP;return}
   await cargar();pintar();
+  // al entrar desde la notificación se saca el puntito del ícono; a quien tiene tareas se lo maneja el portal
+  if('clearAppBadge' in navigator)sb.rpc('push_me_interesa').then(({data})=>{if(data===false&&!CARGA)navigator.clearAppBadge().catch(()=>{})},()=>{});
 }
+// Si la página había quedado abierta y se vuelve a ella (por ejemplo, desde una notificación), trae lo nuevo
+let ultCarga=0;
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState!=='visible'||!YO||!ultCarga||Date.now()-ultCarga<15000||$('#capa').innerHTML)return;
+  const foto=()=>JSON.stringify([EV,AN,PEDIDOS,PROPIOS]),antes=foto();
+  _vistoOk=false;try{await cargar()}catch(e){return pintar()}   // sin señal: queda lo que ya se veía
+  if(foto()!==antes&&!$('#capa').innerHTML)pintar();
+});
 // ---------- Agenda y anuncios ----------
 const TIPOS=[['visita','Visita del superintendente de circuito','🧳'],['asamblea_rep','Asamblea de circuito con representante de la sucursal','🏟'],
   ['asamblea_sc','Asamblea de circuito con superintendente de circuito','🏟'],['asamblea_regional','Asamblea regional','🏟'],['conmemoracion','Conmemoración','🍷'],
@@ -287,7 +302,10 @@ const conHasta=t=>['otro','campana','asamblea_regional'].includes(t)||esPropio(t
 const nomEv=e=>conNombre(e.tipo)&&e.titulo?e.titulo:tipo(e.tipo)[1];
 const masDias=(iso,n)=>{const d=fD(iso);d.setDate(d.getDate()+n);return isoD(d)};
 const lunes=iso=>{const d=fD(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d)};
-let EV=[],AN=[],PEDIDOS=[],verPasados=false,filtroAn='todos';
+let EV=[],AN=[],PEDIDOS=[],verPasados=false,filtroAn='todos',soloNuevo=false;
+// Lo cargado en los últimos 7 días se ve destacado
+const DIAS_NUEVO=7,esNuevo=x=>Date.now()-new Date(x.creado).getTime()<DIAS_NUEVO*864e5;
+const marcaNuevo=x=>esNuevo(x)?'<div><span class="nvTag">🆕 Nuevo</span></div>':'';
 // ¿Quiénes lo ven? (vacío = todos los publicadores; los ancianos ven todo)
 const AUD=[['ancianos','Ancianos'],['sm','Siervos ministeriales'],['pr','Precursores regulares']];
 const VER_TIPO={reunion_ancianos:['ancianos'],reunion_pr_ancianos:['ancianos','pr'],reunion_pr_circuito:['ancianos','pr']};
@@ -328,7 +346,7 @@ async function cargar(){
   const err=r.slice(0,2).find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
   if(window.ES_SUPER&&!PERS.length){const {data}=await sb.rpc('agenda_personas');PERS=data||[]}
   if(CARGA){const {data}=await sb.from('turnos_pedidos').select('*').eq('estado','pendiente').order('creado');PEDIDOS=data||[]}
-  EV=r[0].data.sort((a,b)=>a.fecha<b.fecha?-1:1);AN=r[1].data;PROPIOS=r[2].data||[];
+  ultCarga=Date.now();EV=r[0].data.sort((a,b)=>a.fecha<b.fecha?-1:1);AN=r[1].data;PROPIOS=r[2].data||[];
 }
 function cuando(iso){
   const h=hoyISO(),n=Math.round((fD(iso)-fD(h))/864e5);
@@ -338,17 +356,20 @@ function cuando(iso){
 function pintar(){
   const h=hoyISO();
   const fin=e=>e.fecha_fin||(e.tipo==='visita'?masDias(e.fecha,5):e.fecha);
-  const prox=EV.filter(e=>fin(e)>=h),pas=EV.filter(e=>fin(e)<h&&e.fecha>=masDias(h,-365)).reverse();
+  const proxT=EV.filter(e=>fin(e)>=h),nNuevo=proxT.filter(esNuevo).length+AN.filter(esNuevo).length;
+  if(!nNuevo)soloNuevo=false;
+  const prox=soloNuevo?proxT.filter(esNuevo):proxT,pas=soloNuevo?[]:EV.filter(e=>fin(e)<h&&e.fecha>=masDias(h,-365)).reverse();
   let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button><button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="bPdf">📄 Cargar desde PDF</button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto"></div>${pedidosHtml()}
-    <h2 class="tsec">📅 Próximos acontecimientos</h2>`;
-  html+=prox.length?prox.map(tarjetaEv).join(''):'<div class="vacio">No hay acontecimientos próximos cargados</div>';
+    ${nNuevo?`<button class="btn nvBtn" id="bNuevo">${soloNuevo?'← Volver a ver todo':`🆕 Ver solo lo nuevo (${nNuevo})`}</button>`:''}
+    ${soloNuevo&&!prox.length?'':'<h2 class="tsec">📅 Próximos acontecimientos</h2>'}`;
+  html+=soloNuevo&&!prox.length?'':prox.length?prox.map(tarjetaEv).join(''):'<div class="vacio">No hay acontecimientos próximos cargados</div>';
   if(pas.length)html+=`<button class="btn s" id="vPas" style="margin-top:6px">${verPasados?'Ocultar':'Ver'} los del último año (${pas.length})</button>${verPasados?'<div style="margin-top:8px;opacity:.7">'+pas.map(tarjetaEv).join('')+'</div>':''}`;
   // anuncios
-  const vis=AN.filter(a=>filtroAn==='todos'||a.para===filtroAn);
+  const vis=AN.filter(a=>soloNuevo?esNuevo(a):filtroAn==='todos'||a.para===filtroAn);
   const meses=[...new Set(vis.map(a=>a.mes))];
-  html+=`<h2 class="tsec" style="margin-top:26px">📢 Anuncios</h2>
-    ${EDITA?`<div class="barra"><div class="anios">${[['todos','Todos'],['congregacion','Para todos los publicadores'],['ancianos','🔒 Solo para algunos']].map(f=>`<button class="btn s ${filtroAn===f[0]?'p':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div></div>`:''}`;
-  if(!meses.length)html+='<div class="vacio">No hay anuncios</div>';
+  if(!soloNuevo||meses.length)html+=`<h2 class="tsec" style="margin-top:26px">📢 Anuncios</h2>
+    ${EDITA&&!soloNuevo?`<div class="barra"><div class="anios">${[['todos','Todos'],['congregacion','Para todos los publicadores'],['ancianos','🔒 Solo para algunos']].map(f=>`<button class="btn s ${filtroAn===f[0]?'p':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div></div>`:''}`;
+  if(!meses.length&&!soloNuevo)html+='<div class="vacio">No hay anuncios</div>';
   for(const m of meses){
     const d=fD(m);html+=`<div class="mesA">${MESES[d.getMonth()]} ${d.getFullYear()}</div>`;
     const secDe=a=>{const av=verDe(a);return (av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av,a.personas).replace('🔒 Solo ','Para '):'Para la congregación'))};
@@ -359,11 +380,12 @@ function pintar(){
       const av=verDe(a);const sec=(av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av,a.personas).replace('🔒 Solo ','Para '):'Para la congregación'));
       if(sec!==secAnt){secAnt=sec;html+=`<div class="secA ${a.para}">${esc(sec)}</div>`}
       const plano=rtPlano(a.texto),largo=plano.length>260;
-      html+=`<div class="card an ${a.para}"><div class="anT"><b>${esc(a.titulo)}</b>${av.length&&(EDITA||av.some(k=>CLAVES_DIR.includes(k)))?`<span class="tag">${esc(etiqVer(av,a.personas))}</span>`:''}${CARGA?`<button class="btn s" data-an="${a.id}">Editar</button>`:''}</div>
+      html+=`<div class="card an ${a.para} ${esNuevo(a)?'nuevo':''}">${marcaNuevo(a)}<div class="anT"><b>${esc(a.titulo)}</b>${av.length&&(EDITA||av.some(k=>CLAVES_DIR.includes(k)))?`<span class="tag">${esc(etiqVer(av,a.personas))}</span>`:''}${CARGA?`<button class="btn s" data-an="${a.id}">Editar</button>`:''}</div>
         ${largo?`<details><summary><span class="ini">${esc(plano.slice(0,220))}…</span> <span class="mas">Leer más</span></summary><div class="txt">${rtMostrar(a.texto)}</div></details>`:`<div class="txt">${rtMostrar(a.texto)}</div>`}</div>`;
     }
   }
   $('#vista').innerHTML=html;
+  if($('#bNuevo'))$('#bNuevo').onclick=()=>{soloNuevo=!soloNuevo;pintar();scrollTo(0,0)};
   if($('#vPas'))$('#vPas').onclick=()=>{verPasados=!verPasados;pintar()};
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroAn=b.dataset.f;pintar()});
   if(CARGA){
@@ -381,8 +403,8 @@ function tarjetaEv(e){
   let sub=e.tipo==='visita'?'Semana del '+d.getDate()+' de '+MESES[d.getMonth()]+' (comienza el martes)':fLarga(e.fecha);
   if(e.fecha_fin&&e.fecha_fin!==e.fecha)sub=d.getDate()+' de '+MESES[d.getMonth()]+' al '+fLarga(e.fecha_fin);
   if(e.tipo==='discurso_especial'&&fD(e.fecha).getDay()===1)sub='Semana del '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear();
-  const vv=verDe(e);return `<div class="card ev ${vv.length?'anc':''}"><div class="fe"><b>${d.getDate()}</b><span>${MESES[d.getMonth()].slice(0,3)}</span></div>
-    <div style="flex:1;min-width:0"><div class="et">${ic} ${esc(nomEv(e))} ${vv.length?`<span class="tag">${esc(etiqVer(vv,e.personas))}</span>`:''}</div>
+  const vv=verDe(e);return `<div class="card ev ${vv.length?'anc':''} ${esNuevo(e)?'nuevo':''}"><div class="fe"><b>${d.getDate()}</b><span>${MESES[d.getMonth()].slice(0,3)}</span></div>
+    <div style="flex:1;min-width:0">${marcaNuevo(e)}<div class="et">${ic} ${esc(nomEv(e))} ${vv.length?`<span class="tag">${esc(etiqVer(vv,e.personas))}</span>`:''}</div>
       <div class="sub">${esc(sub)} · <b>${cuando(e.fecha)}</b></div>
       ${e.tipo==='visita'&&e.fecha_precursores?`<div class="sub">Reunión con los precursores: ${fLarga(e.fecha_precursores)}</div>`:''}
       ${e.detalle?`<div class="det">${rtMostrar(e.detalle)}</div>`:''}</div>
