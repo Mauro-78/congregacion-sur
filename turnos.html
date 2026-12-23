@@ -559,11 +559,18 @@ function efectoEv(e){
   if(e.tipo==='visita')return 'La reunión de entre semana pasa al martes'+(e.fecha_precursores?'; reunión con los precursores el '+fLarga(e.fecha_precursores)+'.':'.');
   return 'No cambia las reuniones automáticamente (se pueden cambiar a mano).';
 }
+function confirmarTodosEv(titulo){return new Promise(ok=>{
+  const f=document.createElement('div');f.className='fondoM';
+  f.innerHTML=`<div class="modal"><button class="xAuto xCerrar" title="Volver" aria-label="Volver">✕</button><h2>👥 ¿Es para todos los publicadores?</h2><p>Este acontecimiento lo va a ver <b>toda la congregación</b>:</p><p style="font-size:16.5px"><b>${esc(titulo)}</b></p>
+    <div class="pie"><button class="btn" data-no>Volver</button><button class="btn p" data-si>Sí, es para todos</button></div></div>`;
+  $('#capa').appendChild(f);const fin=v=>{f.remove();ok(v)};
+  f.querySelector('.xCerrar').onclick=f.querySelector('[data-no]').onclick=()=>fin(false);f.querySelector('[data-si]').onclick=()=>fin(true)})}
 function editarEvento(e){
   const nuevo=!e.id;
   modal(`<h2>${nuevo?'Nuevo acontecimiento':'Editar acontecimiento'}</h2>
     <label>Tipo</label><select id="eT">${TIPOS_EV.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select>
-    <div id="eTitC"><label>Nombre</label><input id="eTi" value="${esc(e.titulo||'')}"></div>
+    <div id="eTitC"><label>Nombre</label><input id="eTi" value="${esc(e.titulo||'')}">
+      <label>¿Quiénes lo ven?</label><select id="eV">${!nuevo&&e.tipo==='otro'?'<option value="igual">Como está ahora</option>':'<option value="">Elegí…</option>'}<option value="todos">Todos los publicadores</option><option value="ancianos">Solo los ancianos</option><option value="sm">Siervos ministeriales y ancianos</option><option value="pr">Precursores regulares y ancianos</option></select></div>
     <label id="eFL">Fecha</label><input type="date" id="eF" value="${e.fecha||''}">
     <div id="ePC"><label>Reunión con los precursores (miércoles o jueves)</label><input type="date" id="eP" value="${e.fecha_precursores||''}"><div class="sub" id="ePD"></div></div>
     <label>Nota</label><input id="eN" value="${esc(e.nota||'')}">
@@ -588,6 +595,11 @@ function editarEvento(e){
     if(t==='visita'&&!p)return toast('Elegí el día de la reunión con los precursores');
     if(p&&p!==masDias(f,1)&&p!==masDias(f,2))return toast('La reunión con los precursores va el miércoles o jueves de esa semana');
     const fila={tipo:t,fecha:f,fecha_precursores:p,titulo:t==='otro'?$('#eTi').value.trim():'',nota:$('#eN').value.trim()};
+    // Quiénes lo ven: las asambleas, la visita y la Conmemoración nuevas son para todos; "Otro" hay que elegirlo
+    const q=t==='otro'?$('#eV').value:nuevo?'todos':'igual';
+    if(!q)return toast('Elegí quiénes lo ven');
+    if(q!=='igual'){fila.ver=q==='todos'?[]:q==='ancianos'?['ancianos']:['ancianos',q];fila.solo_ancianos=q==='ancianos'}
+    if(q==='todos'&&!await confirmarTodosEv(t==='otro'?fila.titulo||'Acontecimiento':nomEv(fila)))return;
     try{await chk(nuevo?sb.from('turnos_eventos').insert(fila):sb.from('turnos_eventos').update(fila).eq('id',e.id));
       await cargar();const n=await sincronizar(false);cerrar();await refrescar('Guardado'+(n?' · se actualizaron '+n+' reuniones':''))}catch(x){}
   };
