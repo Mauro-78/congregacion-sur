@@ -13,11 +13,21 @@ self.addEventListener('push', e => {
     (self.navigator && self.navigator.setAppBadge) ? self.navigator.setAppBadge().catch(() => {}) : null
   ]));
 });
+// Al tocar un aviso se usa una ventana del portal que ya esté abierta, para no ir sumando ventanas.
+// Solo se cambia de página si está en el inicio o en el Programa: en las demás apps puede haber algo a medio escribir.
+const pagina = u => new URL(u).pathname.replace(/index\.html$/, '');
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) { if (c.url.split('?')[0] === url.split('?')[0] && 'focus' in c) return c.focus(); }
+  const base = self.registration.scope, inicio = pagina(base);
+  const url = (e.notification.data && e.notification.data.url) || base;
+  e.waitUntil((async () => {
+    const cs = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => c.url.startsWith(base));
+    const misma = cs.find(c => pagina(c.url) === pagina(url));
+    if (misma) return misma.focus();
+    const libre = cs.find(c => pagina(c.url) === inicio) || cs.find(c => pagina(c.url) === inicio + 'programa.html');
+    if (libre) {
+      try { const c = await libre.navigate(url); if (c) return await c.focus(); } catch (x) {}
+    }
     return self.clients.openWindow(url);
-  }));
+  })());
 });
