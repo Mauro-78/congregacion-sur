@@ -135,6 +135,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .avSac{display:block;font-size:15.5px;line-height:1.4;font-weight:600;border-radius:12px;padding:11px 13px;margin-bottom:8px;background:var(--rbg);color:var(--rtx);border:2px solid var(--mal)}
 .avSac div+div{margin-top:6px}.avSac small{display:block;font-size:14px;font-weight:500;margin-top:6px}
 .semana{scroll-margin-top:124px}
+.ayHab{margin:0 0 10px;font-size:15.5px;line-height:1.4;padding:10px 12px;border-radius:12px;background:var(--ibg);color:var(--itx)}
 .sacL{list-style:none;margin:12px 0 0;padding:0}.sacL li{padding:10px 0;border-top:1px solid var(--linea);font-size:16px}
 .lst{padding:12px 14px;margin-bottom:10px}
 .lst h3{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:center}
@@ -607,6 +608,7 @@ async function vLis(){
   const todos=[...new Set(Object.values(LIS).flat().concat(NOMVMC))].sort((a,b)=>a.localeCompare(b,'es'));
   const cntNo=[...new Set(Object.values(LIS).flat())].filter(n=>ingreso(n)!=='ok').length;
   let html=`<div class="lisTop"><input id="lBus" type="search" placeholder="🔎 Buscar un hermano…" value="${esc(LBUS)}" autocomplete="off"></div>
+    ${EDITA?'<p class="ayHab">Al agregar a alguien, ya puede ver Turnos de servicio. Si lo sacás de todas las listas, deja de verlo. Los ancianos lo ven siempre.</p>':''}
     <div class="leyIng"><span><i class="dIng" style="background:#fb8c00"></i> Naranja: todavía no entró al portal</span><span><i class="dIng" style="background:#e53935"></i> Rojo: no tiene usuario</span>${cntNo?`<span>(${cntNo} ${cntNo>1?'hermanos':'hermano'} en las listas)</span>`:''}</div>
     <div id="lRes"></div>
     <datalist id="dlT">${todos.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div id="lListas">`;
