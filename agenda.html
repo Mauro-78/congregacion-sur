@@ -139,6 +139,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .rt p,.rtEd p{margin:0 0 11px}.rt p:last-child{margin-bottom:0}.rt p+ul{margin-top:-5px}.rt ul+p,.rt ul+ul{margin-top:12px}.rt li{margin:5px 0}
 @media(max-width:640px){.anT{flex-wrap:wrap}.anT b{flex:1 1 60%}.anT .tag{order:2}}
 /* revisión del PDF */
+.cTod{padding-left:22px;font-weight:700;font-size:16.5px;line-height:1.4}.cTod li{margin:6px 0}
 .rvA{margin-bottom:10px}.rvA.fuera>:not(.rvB){opacity:.45}
 .rvQ{display:inline-block;font-size:14px;font-weight:700;border-radius:8px;padding:4px 10px;margin-bottom:8px;background:var(--abg);color:var(--atx)}.rvQ.todos{background:var(--gbg);color:var(--gtx)}.rvQ.falta{background:var(--rbg);color:var(--rtx)}
 .rvB{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--linea)}.rvB .btn{min-height:42px}.modal .rvB .chk{margin:0 8px 0 0;font-size:16px;color:var(--txt)}.rvB .chk input{width:22px;height:22px}
@@ -244,7 +245,7 @@ const hoyISO=()=>isoD(new Date());
 const fCorta=iso=>{const d=fD(iso);return d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
 const fLarga=iso=>{const d=fD(iso);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear()};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
+function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),Math.max(2800,t.length*60))}
 function modal(html){$('#capa').innerHTML=`<div class="fondoM"><div class="modal"><button class="xCerrar" data-x title="Cerrar" aria-label="Cerrar">✕</button>${html}</div></div>`;const f=$('#capa .fondoM');f.onclick=e=>{if(e.target===f)cerrar()};f.querySelectorAll('[data-x]').forEach(b=>b.onclick=cerrar);return f}
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
@@ -294,7 +295,8 @@ const etiqVer=(v,per)=>{
     else{const d=DIR.find(a=>a[0]===k);t.push(d?'el '+d[1]:(AUD.find(a=>a[0]===k)||[k,k])[1].toLowerCase())}});
   return '🔒 Solo '+t.join(', ').replace(/, ([^,]*)$/,' y $1')};
 function selVer(v,dirigir){return `<label>¿Quiénes lo ven?</label><div class="verSel" id="verSel"><label class="chk"><input type="checkbox" data-v="todos" ${!v.length?'checked':''}> Todos los publicadores</label>${AUD.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}</label>`).join('')}${dirigir?`<span class="verT">Solo para el Comité, un cargo o personas</span>${DIR.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}${a[0]==='comite'?' (Coordinador, Secretario y Sup. de Servicio)':''}</label>`).join('')}<label class="chk"><input type="checkbox" data-v="personas" ${v.includes('personas')?'checked':''}> 👤 Elegir personas</label>`:''}${window.ES_SUPER?`<label class="chk yoChk"><input type="checkbox" data-v="yo" ${v.includes('yo')?'checked':''}> 🔒 Solo yo (recordatorio personal)</label>`:''}</div>${dirigir?'<div class="perBox oculto" id="perBox"><div class="perEl" id="perEl"></div><input id="perB" type="search" placeholder="Buscar por nombre…" autocomplete="off"><div class="perLi" id="perLi"></div></div><div class="sub">Los ancianos ven también lo que va para ancianos, siervos ministeriales o precursores. Lo que va solo al Comité, a un cargo o a personas lo ven ellos y vos, nadie más.</div>':'<div class="sub">Los ancianos ven todo. Se puede elegir más de un grupo.</div>'}`}
-function activarVer(){const cs=[...document.querySelectorAll('#verSel input')];cs.forEach(c=>c.onchange=()=>{if(c.dataset.v==='todos'||c.dataset.v==='yo'){if(c.checked)cs.forEach(x=>{if(x!==c)x.checked=false})}else if(c.checked){cs[0].checked=false;cs.forEach(x=>{if(x.dataset.v==='yo')x.checked=false})}if(!cs.some(x=>x.checked))cs[0].checked=true;verPersonas()});verPersonas()}
+// exigir: si se destilda todo no vuelve solo a “Todos los publicadores”; hay que elegir
+function activarVer(exigir){const cs=[...document.querySelectorAll('#verSel input')];cs.forEach(c=>c.onchange=()=>{if(c.dataset.v==='todos'||c.dataset.v==='yo'){if(c.checked)cs.forEach(x=>{if(x!==c)x.checked=false})}else if(c.checked){cs[0].checked=false;cs.forEach(x=>{if(x.dataset.v==='yo')x.checked=false})}if(!exigir&&!cs.some(x=>x.checked))cs[0].checked=true;verPersonas()});verPersonas()}
 function verPersonas(){
   const caja=$('#perBox');if(!caja)return;
   caja.classList.toggle('oculto',!document.querySelector('#verSel [data-v=personas]').checked);
@@ -476,53 +478,64 @@ function editarAn(a){
     <label>Texto</label>${rtEditor('aX',a.texto||'')}
     <div class="sub">Los anuncios se borran solos cuando pasa un año.</div>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="aDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">Guardar</button></div>`);
-  activarVer();rtActivar('aX');
+  activarVer(true);rtActivar('aX');if(nuevo)sinElegir();
   $('#aOk').onclick=()=>{const m=$('#aM').value;if(!m)return toast('Falta el mes');
+    if(!$('#verSel input:checked'))return toast('Elegí quiénes lo ven');
     const ver=leerVer();if(ver.includes('personas')&&!perSel.length)return toast('Elegí al menos una persona');
     const f={personas:ver.includes('personas')?perSel:[],mes:m+'-01',para:ver.length?'ancianos':'congregacion',ver,seccion:$('#aS').value.trim(),titulo:$('#aT').value.trim(),texto:rtValor('aX'),orden:a.orden??(Math.min(1,...AN.filter(x=>x.mes===m+'-01').map(x=>x.orden))-1),actualizado:new Date().toISOString(),por:yoNombre()};
     if(!f.titulo&&!f.texto)return toast('Escribí el anuncio');
-    guardar(nuevo?sb.from('ag_anuncios').insert(f):sb.from('ag_anuncios').update(f).eq('id',a.id))};
+    if(!ver.length&&esDeAncianos(f))return avisoAncianos();
+    const va=()=>guardar(nuevo?sb.from('ag_anuncios').insert(f):sb.from('ag_anuncios').update(f).eq('id',a.id));
+    if(!ver.length&&(nuevo||verDe(a).length))confirmarTodos([f.titulo],va);else va()};
   if(!nuevo)confirmarBorrar($('#aDel'),()=>guardar(sb.from('ag_anuncios').delete().eq('id',a.id),'Borrado'));
 }
+// ----- Freno: que nada de los ancianos quede a la vista de todos (Supabase controla lo mismo) -----
+const CARGOS_RE=/ancian|comite|secretari|coordinador|superintendent|siervo/;
+const esDeAncianos=x=>CARGOS_RE.test(norm(x.seccion))||/PARA (LOS|LAS|EL|LA|TODOS LOS) [^.<a-z]{0,80}(ANCIAN|COMIT|SECRETARI|COORDINADOR|SUPERINTENDENT|SIERVO)/.test((x.titulo||'')+'\n'+(x.texto||x.html||''));
+// Al leer un PDF o un texto pegado: ante la menor duda, no se propone "todos" y hay que elegir
+const dudoso=x=>esDeAncianos(x)||/\b(para|a) (los |las |el |la )?(cuerpos? de )?(ancian|comite|secretari|coordinador|superintendent|siervo)/.test(norm(x.titulo+'\n'+rtPlano(RT+x.html)));
+const esEncabezado=t=>!/^\d/.test(t)&&t===t.toUpperCase()&&/[A-Z]{3}/.test(t)&&(/^PARA /.test(t)||CARGOS_RE.test(norm(t)));
+const sinElegir=()=>document.querySelectorAll('#verSel input').forEach(c=>c.checked=false);
+const avisoAncianos=()=>toast('La sección o el texto dice que es para los ancianos o un cargo: no puede ir para todos. Corregí quiénes lo ven o la sección.');
+function confirmarTodos(titulos,si,otros){
+  const f=document.createElement('div');f.className='fondoM';
+  f.innerHTML=`<div class="modal"><button class="xCerrar" title="Volver" aria-label="Volver">✕</button><h2>👥 ¿Es para todos los publicadores?</h2>
+    <p>${titulos.length===1?'Este anuncio lo va a ver':'Estos '+titulos.length+' anuncios los van a ver'} <b>toda la congregación</b>:</p><ul class="cTod">${titulos.map(t=>`<li>${esc(t||'(sin título)')}</li>`).join('')}</ul>
+    ${otros?`<p>${otros===1?'El otro lo ve':'Los otros '+otros+' los ven'} solo quienes elegiste.</p>`:''}
+    <div class="pie"><button class="btn" id="cNo">Volver</button><button class="btn p" id="cSi">Sí, es para todos</button></div></div>`;
+  $('#capa').appendChild(f);f.querySelector('.xCerrar').onclick=f.querySelector('#cNo').onclick=()=>f.remove();f.querySelector('#cSi').onclick=()=>{f.remove();si()};
+}
 // Pegar el texto completo de "Anuncios y recordatorios" y separarlo solo
-function partirAnuncios(txt){
-  const out=[];let para='congregacion',sec='Para las congregaciones',cur=null;
+function partirAnuncios(txt,coord){
+  const out=[];let sec=null,cur=null,antSec=false;
   const cerrar=()=>{if(cur){out.push(cur);cur=null}};
   for(let ln of txt.split(/\r?\n/)){
-    ln=ln.trim();if(!ln)continue;
-    if(/^PARA (LOS|LAS|EL|LA) /i.test(ln)&&ln===ln.toUpperCase()){cerrar();para=/ANCIANOS/i.test(ln)?'ancianos':'congregacion';sec=ln.charAt(0)+ln.slice(1).toLowerCase().replace(/argentina/,'Argentina').replace(/uruguay/,'Uruguay');continue}
+    ln=ln.replace(/\s+/g,' ').trim();if(!ln)continue;
+    if(antSec&&!/^(\d|PARA )/.test(ln)&&ln===ln.toUpperCase()&&/[A-Z]{3}/.test(ln)){sec.t+=' '+ln;continue}
+    if(esEncabezado(ln)||(/^Para (los|las|el|la) /.test(ln)&&destinoDe(ln.replace(/:$/,''),coord||'x'))){cerrar();sec={t:ln.replace(/:$/,'')};antSec=true;continue}
+    antSec=false;
     const m=ln.match(/^(\d+)\.\s+(.*)/);
-    if(m){cerrar();cur={para,seccion:sec,parr:[m[2]],unir:false};continue}
-    if(/^\d+\)\s/.test(ln)&&cur){cur.parr.push(ln);continue}
-    if(cur)cur.parr[cur.parr.length-1]+=' '+ln;else{cur={para,seccion:sec,parr:[ln],unir:false}}
+    if(m){cerrar();cur={sec,parr:[m[2]]};continue}
+    if(!cur)cur={sec,parr:[ln]};
+    else if(/^(\d+\)|[•●▪◦·])\s*/.test(ln))cur.parr.push(ln);
+    else{const p=cur.parr,k=p.length-1;p[k]=/\p{L}[-‐\u00ad]$/u.test(p[k])&&/^\p{Ll}/u.test(ln)?p[k].slice(0,-1)+ln:p[k]+' '+ln}
   }
   cerrar();
-  return out.map(c=>{const t=c.parr.join('\n\n').replace(/[ \t]+/g,' ');const m=t.match(/^(.{3,160}?)\.\s+(?=[A-ZÁÉÍÓÚÑ“"(¿¡])/);
-    return {para:c.para,seccion:c.seccion,titulo:m?m[1]:'',texto:m?t.slice(m[0].length):t}});
+  return out.map(c=>{
+    const p=[...c.parr],m=p[0].match(/^(.{3,160}?)\.\s+(?=[A-ZÁÉÍÓÚÑ“"(¿¡])/);if(m)p[0]=p[0].slice(m[0].length);
+    const html=p.map(t=>/^[•●▪◦·]/.test(t)?'<li>'+esc(t.replace(/^[•●▪◦·]\s*/,''))+'</li>':'<p>'+esc(t)+'</p>').join('').replace(/(<li>.*?<\/li>)+/g,'<ul>$&</ul>');
+    return {titulo:m?m[1]:'',html,seccion:c.sec?(c.sec.t===c.sec.t.toUpperCase()?oracion(c.sec.t):c.sec.t):'',incl:true,...(c.sec&&destinoDe(c.sec.t,coord)||{ver:null,personas:[]})}});
 }
+async function idCoord(){const {data,error}=await sb.from('perfiles').select('id').eq('cargo','Coordinador').eq('activo',true).limit(1);if(error)throw error;return data&&data[0]&&data[0].id}
 function pegar(){
   modal(`<h2>📋 Pegar anuncios del mes</h2>
-    <div class="sub">Copiá el texto de “Anuncios y recordatorios” y pegalo acá. Se separa solo por “PARA LOS ANCIANOS” / “PARA LAS CONGREGACIONES” y por números.</div>
+    <div class="sub">Copiá el texto completo, con los encabezados “PARA LOS…”, y pegalo acá. Después lo revisás antes de publicar.</div>
     <label>Mes</label><input type="month" id="pM" value="${hoyISO().slice(0,7)}" style="width:auto">
     <label>Texto</label><textarea id="pT" style="min-height:200px" placeholder="PARA LOS ANCIANOS&#10;1. …"></textarea>
-    <div id="pV"></div>
-    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn" id="pVer">Ver cómo queda</button><button class="btn p" id="pOk" disabled>Guardar</button></div>`);
-  let items=[];
-  const vista=()=>{
-    $('#pV').innerHTML=items.length?`<label>${items.length} anuncios · tildá “unir” si un párrafo es continuación del anterior</label>${items.map((it,i)=>`<div class="card" style="padding:8px 10px;margin-top:6px;${it.unir?'opacity:.55':''}">
-      <div style="display:flex;gap:8px;align-items:center"><span class="tag">${it.para==='ancianos'?'🔒 Ancianos':'Congregación'}</span><b style="flex:1">${esc(it.titulo||'(sin título)')}</b>
-      ${i?`<label class="chk" style="margin:0"><input type="checkbox" data-u="${i}" ${it.unir?'checked':''}> unir</label>`:''}</div>
-      <div class="sub">${esc(it.texto.slice(0,140))}…</div></div>`).join('')}`:'<div class="sub" style="margin-top:8px">No se encontraron anuncios numerados.</div>';
-    document.querySelectorAll('[data-u]').forEach(c=>c.onchange=()=>{items[+c.dataset.u].unir=c.checked;vista()});
-    $('#pOk').disabled=!items.length;
-  };
-  $('#pVer').onclick=()=>{items=partirAnuncios($('#pT').value);vista()};
-  $('#pOk').onclick=async()=>{
-    const m=$('#pM').value;if(!m)return toast('Falta el mes');
-    const fin=[];for(const it of items){if(it.unir&&fin.length){const p=fin[fin.length-1];p.texto+='\n\n'+(it.titulo?it.titulo+'. ':'')+it.texto}else fin.push({...it})}
-    const base=AN.filter(a=>a.mes===m+'-01').length;
-    const filas=fin.map((it,i)=>({mes:m+'-01',para:it.para,ver:it.para==='ancianos'?['ancianos']:[],seccion:it.seccion,titulo:it.titulo,texto:it.texto,orden:base+i+1,por:yoNombre()}));
-    guardar(sb.from('ag_anuncios').insert(filas),filas.length+' anuncios guardados');
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="pVer">Revisar</button></div>`);
+  $('#pVer').onclick=async()=>{
+    const m=$('#pM').value,t=$('#pT').value;if(!m)return toast('Falta el mes');if(!t.trim())return toast('Pegá el texto');
+    try{const xs=partirAnuncios(t,await idCoord());if(!xs.length)return toast('No se encontraron anuncios');revisarPdf(xs,m,false)}catch(e){toast('Error: '+(e.message||e))}
   };
 }
 
@@ -592,7 +605,7 @@ function anunciosDePdf(lineas,coord){
     const f=norm(l.txt).match(/^(?:\d{1,2} de )?([a-z]+) (?:de(?:l)? )?(\d{4})$/),im=f?MESES.indexOf(f[1]):-1;
     if(im>=0&&(!cur||l.pag!==ant.pag||ant.titulo)){if(!mes)mes=f[2]+'-'+String(im+1).padStart(2,'0');ant=l;continue}
     if(l.tam>cuerpo*1.25){sec=null;cur=null;ant=l;l.titulo=true;continue}   // título grande: empieza otra hoja
-    if(/^PARA /.test(l.txt)&&l.txt===l.txt.toUpperCase()){sec={t:l.txt};cur=null;ant=l;l.sec=true;continue}
+    if(esEncabezado(l.txt)&&!(ant&&ant.sec&&!/^PARA /.test(l.txt))){sec={t:l.txt};cur=null;ant=l;l.sec=true;continue}
     if(ant&&ant.sec&&sec&&l.negrita&&l.txt===l.txt.toUpperCase()&&/[A-Z]{3}/.test(l.txt)&&!/^\d/.test(l.txt)){sec.t+=' '+l.txt;l.sec=true;ant=l;continue}
     const num=l.txt.match(/^\d{1,2}\.\s+(?=\S)/),vin=l.txt.match(/^[•●▪■○◦·\uf0b7\uf0a7]\s*/),corte=!cur||(l.pag!==ant.pag?/[.:!?)”"]$/.test(ant.txt):ant.y-l.y>paso*1.22);
     const ini=l.tramos.map((t,i)=>i?t:{...t,t:t.t.trimStart()}),quita=re=>{const m=ini.map(t=>t.t).join('').match(re);return sacarInicio(ini,m?m[0].length:0)};
@@ -629,7 +642,9 @@ function anunciosDePdf(lineas,coord){
   return {mes,anuncios:fin};
 }
 const oracion=s=>(s.charAt(0)+s.slice(1).toLowerCase()).replace(/\bargentina\b/g,'Argentina').replace(/\buruguay\b/g,'Uruguay').replace(/comit([ée]s?) de servicio/g,'Comit$1 de Servicio');
-const unirAn=(p,x)=>({...p,html:p.html+(x.titulo?(x.html.startsWith('<p>')?`<p><b>${esc(x.titulo)}.</b> `+x.html.slice(3):`<p><b>${esc(x.titulo)}</b></p>`+x.html):x.html),antes:[p,x]});
+// al unir, si no los ve la misma gente, hay que volver a elegir
+const mismos=(a,b)=>!!a.ver&&!!b.ver&&[...a.ver].sort().join()===[...b.ver].sort().join()&&[...a.personas].sort().join()===[...b.personas].sort().join();
+const unirAn=(p,x)=>({...p,...(mismos(p,x)?{}:{ver:null,personas:[]}),html:p.html+(x.titulo?(x.html.startsWith('<p>')?`<p><b>${esc(x.titulo)}.</b> `+x.html.slice(3):`<p><b>${esc(x.titulo)}</b></p>`+x.html):x.html),antes:[p,x]});
 
 async function elegirPdf(file){
   if(!file)return;
@@ -637,14 +652,13 @@ async function elegirPdf(file){
   try{
     const {lineas,imagenes}=await renglonesPdf(await file.arrayBuffer());
     if(!lineas.length)throw new Error('Este PDF no tiene texto para leer: parece una foto o un escaneo.');
-    const {data,error}=await sb.from('perfiles').select('id').eq('cargo','Coordinador').eq('activo',true).limit(1);
-    if(error)throw error;
-    const r=anunciosDePdf(lineas,data&&data[0]&&data[0].id);
+    const r=anunciosDePdf(lineas,await idCoord());
     if(!r.anuncios.length)throw new Error('No se encontraron anuncios en este PDF.');
     if($('#capa .modal'))revisarPdf(r.anuncios,r.mes||hoyISO().slice(0,7),imagenes);
   }catch(e){modal(`<h2>📄 Cargar desde PDF</h2><p>No se pudo leer: ${esc(e.message||e)}</p><div class="sub">No se publicó nada.</div><div class="pie"><button class="btn p" data-x>Cerrar</button></div>`)}
 }
 function revisarPdf(xs,mes,imagenes){
+  xs.forEach(x=>{if(x.ver&&!x.ver.length&&dudoso(x))x.ver=null});
   const clave=t=>norm(t).replace(/^\d+\.\s*/,'').replace(/[^a-z0-9]+/g,' ').trim();
   const repetido=x=>!!x.titulo&&x.ver&&AN.some(a=>a.mes===mes+'-01'&&clave(a.titulo)===clave(x.titulo)&&[...verDe(a)].sort().join()===[...x.ver].sort().join());
   const marcar=()=>xs.forEach(x=>{x.rep=repetido(x);x.incl=!x.rep});marcar();
@@ -672,9 +686,15 @@ function revisarPdf(xs,mes,imagenes){
     $('#rOk').onclick=async()=>{
       const van=xs.filter(x=>x.incl),falta=xs.findIndex(x=>x.incl&&!x.ver);
       if(falta>=0){toast('Falta elegir quién ve un anuncio');f.querySelector(`[data-ed="${falta}"]`).scrollIntoView({block:'center'});return}
-      const m=mes+'-01',base=Math.min(1,...AN.filter(a=>a.mes===m).map(a=>a.orden))-van.length,b=$('#rOk');b.disabled=true;b.textContent='Publicando…';
-      const filas=van.map((x,i)=>({mes:m,para:x.ver.length?'ancianos':'congregacion',ver:x.ver,personas:x.personas,seccion:x.seccion,titulo:x.titulo,texto:x.html?RT+x.html:'',orden:base+i,por:yoNombre()}));
-      if(!await guardar(sb.from('ag_anuncios').insert(filas),filas.length===1?'Anuncio publicado':filas.length+' anuncios publicados'))boton();
+      const mal=xs.findIndex(x=>x.incl&&!x.ver.length&&esDeAncianos(x));
+      if(mal>=0){avisoAncianos();f.querySelector(`[data-ed="${mal}"]`).scrollIntoView({block:'center'});return}
+      const publicar=async()=>{
+        const m=mes+'-01',base=Math.min(1,...AN.filter(a=>a.mes===m).map(a=>a.orden))-van.length,b=$('#rOk');b.disabled=true;b.textContent='Publicando…';
+        const filas=van.map((x,i)=>({mes:m,para:x.ver.length?'ancianos':'congregacion',ver:x.ver,personas:x.personas,seccion:x.seccion,titulo:x.titulo,texto:x.html?RT+x.html:'',orden:base+i,por:yoNombre()}));
+        if(!await guardar(sb.from('ag_anuncios').insert(filas),filas.length===1?'Anuncio publicado':filas.length+' anuncios publicados'))boton();
+      };
+      const todos=van.filter(x=>!x.ver.length);
+      if(todos.length)confirmarTodos(todos.map(x=>x.titulo),publicar,van.length-todos.length);else publicar();
     };
   };
   const editar=i=>{
@@ -684,13 +704,13 @@ function revisarPdf(xs,mes,imagenes){
       <label>Sección</label><input id="aS" value="${esc(x.seccion)}"><label>Título</label><input id="aT" value="${esc(x.titulo)}">
       <label>Texto</label>${rtEditor('aX',RT+x.html)}
       <div class="pie rvPie"><button class="btn" data-x>Volver sin cambiar</button><button class="btn p" id="aOk">Listo</button></div>`);
-    f.onclick=null;f.querySelectorAll('[data-x]').forEach(b=>b.onclick=volver);activarVer();rtActivar('aX');
-    if(!x.ver)document.querySelectorAll('#verSel input').forEach(c=>c.checked=false);
+    f.onclick=null;f.querySelectorAll('[data-x]').forEach(b=>b.onclick=volver);activarVer(true);rtActivar('aX');if(!x.ver)sinElegir();
     $('#aOk').onclick=()=>{
       if(!$('#verSel input:checked'))return toast('Elegí quiénes lo ven');
       const ver=leerVer();if(ver.includes('personas')&&!perSel.length)return toast('Elegí al menos una persona');
       const t=$('#aT').value.trim(),v=rtValor('aX'),html=rtEsRico(v)?v.slice(RT.length):esc(v).replace(/\n/g,'<br>');
       if(!t&&!html)return toast('Escribí el anuncio');
+      if(!ver.length&&esDeAncianos({seccion:$('#aS').value,titulo:t,html}))return avisoAncianos();
       xs[i]={...x,ver,personas:ver.includes('personas')?[...perSel]:[],seccion:$('#aS').value.trim(),titulo:t,html,antes:null};xs[i].rep=repetido(xs[i]);volver();
     };
   };
