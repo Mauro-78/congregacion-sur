@@ -287,7 +287,7 @@ const conHasta=t=>['otro','campana','asamblea_regional'].includes(t)||esPropio(t
 const nomEv=e=>conNombre(e.tipo)&&e.titulo?e.titulo:tipo(e.tipo)[1];
 const masDias=(iso,n)=>{const d=fD(iso);d.setDate(d.getDate()+n);return isoD(d)};
 const lunes=iso=>{const d=fD(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d)};
-let EV=[],AN=[],verPasados=false,filtroAn='todos';
+let EV=[],AN=[],PEDIDOS=[],verPasados=false,filtroAn='todos';
 // ¿Quiénes lo ven? (vacío = todos los publicadores; los ancianos ven todo)
 const AUD=[['ancianos','Ancianos'],['sm','Siervos ministeriales'],['pr','Precursores regulares']];
 const VER_TIPO={reunion_ancianos:['ancianos'],reunion_pr_ancianos:['ancianos','pr'],reunion_pr_circuito:['ancianos','pr']};
@@ -327,6 +327,7 @@ async function cargar(){
   const r=await Promise.all([sb.from('turnos_eventos').select('*').order('fecha'),sb.from('ag_anuncios').select('*').order('mes',{ascending:false}).order('orden'),sb.from('ag_tipos_evento').select('*').order('nombre')]);
   const err=r.slice(0,2).find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
   if(window.ES_SUPER&&!PERS.length){const {data}=await sb.rpc('agenda_personas');PERS=data||[]}
+  if(CARGA){const {data}=await sb.from('turnos_pedidos').select('*').eq('estado','pendiente').order('creado');PEDIDOS=data||[]}
   EV=r[0].data.sort((a,b)=>a.fecha<b.fecha?-1:1);AN=r[1].data;PROPIOS=r[2].data||[];
 }
 function cuando(iso){
@@ -338,7 +339,7 @@ function pintar(){
   const h=hoyISO();
   const fin=e=>e.fecha_fin||(e.tipo==='visita'?masDias(e.fecha,5):e.fecha);
   const prox=EV.filter(e=>fin(e)>=h),pas=EV.filter(e=>fin(e)<h&&e.fecha>=masDias(h,-365)).reverse();
-  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button><button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="bPdf">📄 Cargar desde PDF</button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto"></div>
+  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button><button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="bPdf">📄 Cargar desde PDF</button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto"></div>${pedidosHtml()}
     <h2 class="tsec">📅 Próximos acontecimientos</h2>`;
   html+=prox.length?prox.map(tarjetaEv).join(''):'<div class="vacio">No hay acontecimientos próximos cargados</div>';
   if(pas.length)html+=`<button class="btn s" id="vPas" style="margin-top:6px">${verPasados?'Ocultar':'Ver'} los del último año (${pas.length})</button>${verPasados?'<div style="margin-top:8px;opacity:.7">'+pas.map(tarjetaEv).join('')+'</div>':''}`;
@@ -366,12 +367,15 @@ function pintar(){
   if($('#vPas'))$('#vPas').onclick=()=>{verPasados=!verPasados;pintar()};
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroAn=b.dataset.f;pintar()});
   if(CARGA){
+    document.querySelectorAll('[data-ped]').forEach(b=>b.onclick=()=>guardar(sb.from('turnos_pedidos').update({estado:'listo'}).eq('id',b.dataset.ped),'Pedido resuelto'));
     $('#nEv').onclick=()=>editarEv({tipo:'otro',fecha:'',solo_ancianos:false});
     $('#nAn').onclick=()=>editarAn({mes:h.slice(0,8)+'01',para:'congregacion'});$('#bPdf').onclick=()=>$('#fPdf').click();$('#fPdf').onchange=e=>{const f=e.target.files[0];e.target.value='';elegirPdf(f)};
     document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>editarEv(EV.find(e=>e.id==b.dataset.ev)));
     document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>editarAn(AN.find(a=>a.id==b.dataset.an)));
   }
 }
+// Lo que pidieron los encargados de Turnos de servicio (solo lo ve el superusuario)
+const pedidosHtml=()=>PEDIDOS.length?`<h2 class="tsec">✉️ Pedidos de Turnos de servicio</h2>`+PEDIDOS.map(p=>`<div class="card an ancianos"><div class="anT"><b>${esc(p.nombre)}</b><span class="sub">${fCorta(isoD(new Date(p.creado)))}</span></div><div class="txt">${esc(p.texto)}</div><div style="text-align:right;margin-top:8px"><button class="btn" data-ped="${p.id}">✅ Ya está</button></div></div>`).join(''):'';
 function tarjetaEv(e){
   const d=fD(e.fecha),[,,ic]=tipo(e.tipo);
   let sub=e.tipo==='visita'?'Semana del '+d.getDate()+' de '+MESES[d.getMonth()]+' (comienza el martes)':fLarga(e.fecha);

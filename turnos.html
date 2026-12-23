@@ -322,7 +322,7 @@ function calcular(semana,reunion){
 }
 
 // ---------- datos ----------
-let NOMVMC=[],YO=null,EDITA=false,CARGA_EV=false,TAB='programa',CFG={dia_entre:3,dia_finde:6},LIS={},EV=[],R=[];
+let NOMVMC=[],YO=null,EDITA=false,TAB='programa',CFG={dia_entre:3,dia_finde:6},LIS={},EV=[],R=[];
 async function iniciar(){
   try{
     const {data:{session}}=await sb.auth.getSession();
@@ -332,7 +332,7 @@ async function iniciar(){
     YO=ses;
     const p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app==='turnos');
     if(!p){location.href='./';return}
-    EDITA=p.rol==='admin';CARGA_EV=!!ses.es_super;   // los acontecimientos los carga solo el superusuario (lo controla Supabase)
+    EDITA=p.rol==='admin';
     document.body.classList.toggle('solover',!EDITA);
     $('#quien').textContent=(ses.nombre||ses.usuario||'')+(EDITA?' · Encargado':' · Solo ver');
     document.body.classList.remove('sin-sesion');
@@ -543,15 +543,15 @@ function generar(desde,hasta,todo){
 // ---------- acontecimientos ----------
 function vEv(){
   const h=hoyISO();
-  let html=`<div class="barra"><span class="sub">Asambleas, Conmemoración y visitas cambian las reuniones de esa semana automáticamente.${EDITA&&!CARGA_EV?' Si falta alguno o cambió una fecha, avisale al administrador del portal.':''}</span><span class="esp"></span>${CARGA_EV?'<button class="btn p" id="nuevoEv">+ Acontecimiento</button>':''}</div>`;
+  let html=`<div class="barra"><span class="sub">Las fechas salen de <b>Agenda y anuncios</b>. Asambleas, Conmemoración y visitas cambian las reuniones de esa semana automáticamente.</span><span class="esp"></span>${YO.es_super?'<a class="btn p" href="agenda.html" style="text-decoration:none">📌 Cargar en Agenda</a>':EDITA?'<button class="btn p" id="pedEv">✍️ Pedir un cambio</button>':''}</div>`;
   const lista=EV.slice().sort((a,b)=>a.fecha<b.fecha?1:-1);
   for(const e of lista)html+=`<div class="card anu ${e.tipo.startsWith('asamblea')?'especial':e.tipo==='conmemoracion'?'restriccion':''}" style="padding:12px 14px;margin-bottom:8px;${e.fecha<lunes(h)?'opacity:.6':''}">
-    <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(nomEv(e))}</b>${CARGA_EV?`<button class="btn s" data-e="${e.id}">Editar</button>`:''}</div>
+    <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(nomEv(e))}</b></div>
     <div>${fLarga(e.fecha)} ${fD(e.fecha).getFullYear()}</div>
     <div class="sub">${efectoEv(e)}</div>${e.nota?`<div class="sub">${esc(e.nota)}</div>`:''}</div>`;
   if(!lista.length)html+='<div class="vacio">No hay acontecimientos cargados</div>';
   $('#vista').innerHTML=html;
-  if(CARGA_EV){$('#nuevoEv').onclick=()=>editarEvento({tipo:'asamblea_sc',fecha:''});document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editarEvento(EV.find(e=>e.id==b.dataset.e)))}
+  if($('#pedEv')){$('#pedEv').onclick=pedirEv;$('#vista').insertAdjacentHTML('beforeend','<div id="misPed"></div>');pedidosEv()}
 }
 function efectoEv(e){
   if(e.tipo.startsWith('asamblea'))return 'No hay reuniones esa semana.';
@@ -559,51 +559,23 @@ function efectoEv(e){
   if(e.tipo==='visita')return 'La reunión de entre semana pasa al martes'+(e.fecha_precursores?'; reunión con los precursores el '+fLarga(e.fecha_precursores)+'.':'.');
   return 'No cambia las reuniones automáticamente (se pueden cambiar a mano).';
 }
-function confirmarTodosEv(titulo){return new Promise(ok=>{
-  const f=document.createElement('div');f.className='fondoM';
-  f.innerHTML=`<div class="modal"><button class="xAuto xCerrar" title="Volver" aria-label="Volver">✕</button><h2>👥 ¿Es para todos los publicadores?</h2><p>Este acontecimiento lo va a ver <b>toda la congregación</b>:</p><p style="font-size:16.5px"><b>${esc(titulo)}</b></p>
-    <div class="pie"><button class="btn" data-no>Volver</button><button class="btn p" data-si>Sí, es para todos</button></div></div>`;
-  $('#capa').appendChild(f);const fin=v=>{f.remove();ok(v)};
-  f.querySelector('.xCerrar').onclick=f.querySelector('[data-no]').onclick=()=>fin(false);f.querySelector('[data-si]').onclick=()=>fin(true)})}
-function editarEvento(e){
-  const nuevo=!e.id;
-  modal(`<h2>${nuevo?'Nuevo acontecimiento':'Editar acontecimiento'}</h2>
-    <label>Tipo</label><select id="eT">${TIPOS_EV.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select>
-    <div id="eTitC"><label>Nombre</label><input id="eTi" value="${esc(e.titulo||'')}">
-      <label>¿Quiénes lo ven?</label><select id="eV">${!nuevo&&e.tipo==='otro'?'<option value="igual">Como está ahora</option>':'<option value="">Elegí…</option>'}<option value="todos">Todos los publicadores</option><option value="ancianos">Solo los ancianos</option><option value="sm">Siervos ministeriales y ancianos</option><option value="pr">Precursores regulares y ancianos</option></select></div>
-    <label id="eFL">Fecha</label><input type="date" id="eF" value="${e.fecha||''}">
-    <div id="ePC"><label>Reunión con los precursores (miércoles o jueves)</label><input type="date" id="eP" value="${e.fecha_precursores||''}"><div class="sub" id="ePD"></div></div>
-    <label>Nota</label><input id="eN" value="${esc(e.nota||'')}">
-    <div class="sub" id="eEf" style="margin-top:8px"></div>
-    <div class="pie">${nuevo?'':'<button class="btn d izq" id="eDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="eOk">Guardar</button></div>`);
-  $('#eT').value=e.tipo;
-  // Visita: la fecha es el martes en que empieza; la de precursores queda limitada a miércoles o jueves de esa semana
-  const ajustarPrec=()=>{const f=$('#eF').value,p=$('#eP');
-    if($('#eT').value!=='visita'||!f||fD(f).getDay()!==2){p.removeAttribute('min');p.removeAttribute('max');p.disabled=$('#eT').value==='visita';$('#ePD').textContent=$('#eT').value==='visita'?'Primero elegí el martes de la visita':'';return}
-    const mi=masDias(f,1),ju=masDias(f,2);p.disabled=false;p.min=mi;p.max=ju;
-    if(p.value!==mi&&p.value!==ju)p.value=mi;
-    $('#ePD').textContent=fD(p.value).getDay()===3?'Miércoles '+fCorta(mi)+' (o elegí el jueves '+fCorta(ju)+')':'Jueves '+fCorta(ju)+' (o elegí el miércoles '+fCorta(mi)+')'};
-  const ui=()=>{const t=$('#eT').value;$('#eTitC').classList.toggle('oculto',t!=='otro');$('#ePC').classList.toggle('oculto',t!=='visita');
-    $('#eFL').textContent=t==='visita'?'Martes en que comienza la visita':t.startsWith('asamblea')?'Fecha de la asamblea':'Fecha';
-    ajustarPrec();
-    $('#eEf').textContent=$('#eF').value?'➜ '+efectoEv({tipo:t,fecha:$('#eF').value,fecha_precursores:$('#eP').value}):''};
-  $('#eT').onchange=ui;$('#eF').onchange=ui;$('#eP').onchange=ui;ui();
-  $('#eOk').onclick=async()=>{
-    const t=$('#eT').value,f=$('#eF').value,p=t==='visita'?($('#eP').value||null):null;
-    if(!f)return toast('Falta la fecha');
-    if(t==='visita'&&fD(f).getDay()!==2)return toast('Elegí el martes en que comienza la visita');
-    if(t==='visita'&&!p)return toast('Elegí el día de la reunión con los precursores');
-    if(p&&p!==masDias(f,1)&&p!==masDias(f,2))return toast('La reunión con los precursores va el miércoles o jueves de esa semana');
-    const fila={tipo:t,fecha:f,fecha_precursores:p,titulo:t==='otro'?$('#eTi').value.trim():'',nota:$('#eN').value.trim()};
-    // Quiénes lo ven: las asambleas, la visita y la Conmemoración nuevas son para todos; "Otro" hay que elegirlo
-    const q=t==='otro'?$('#eV').value:nuevo?'todos':'igual';
-    if(!q)return toast('Elegí quiénes lo ven');
-    if(q!=='igual'){fila.ver=q==='todos'?[]:q==='ancianos'?['ancianos']:['ancianos',q];fila.solo_ancianos=q==='ancianos';fila.personas=[]}
-    if(q==='todos'&&!await confirmarTodosEv(t==='otro'?fila.titulo||'Acontecimiento':nomEv(fila)))return;
-    try{await chk(nuevo?sb.from('turnos_eventos').insert(fila):sb.from('turnos_eventos').update(fila).eq('id',e.id));
-      await cargar();const n=await sincronizar(false);cerrar();await refrescar('Guardado'+(n?' · se actualizaron '+n+' reuniones':''))}catch(x){}
-  };
-  if(!nuevo)confirmarBorrar($('#eDel'),async()=>{try{await chk(sb.from('turnos_eventos').delete().eq('id',e.id));await cargar();const n=await sincronizar(false);cerrar();await refrescar('Borrado'+(n?' · se actualizaron '+n+' reuniones':''))}catch(x){}});
+// Los encargados piden acá lo que haga falta; al superusuario le llega un aviso y lo ve en Agenda y anuncios
+let PED=[];
+async function cargarPedidos(){const {data}=await sb.from('turnos_pedidos').select('*').order('creado',{ascending:false}).limit(5);PED=data||[]}
+async function pedidosEv(){
+  try{await cargarPedidos()}catch(e){}
+  const c=$('#misPed');if(!c||!PED.length)return;
+  c.innerHTML=`<h3 style="font-size:16px;margin:18px 0 8px">Lo que pediste</h3>`+PED.map(p=>`<div class="card anu" style="padding:12px 14px;margin-bottom:8px"><div style="font-size:16px;white-space:pre-wrap">${esc(p.texto)}</div><div class="sub" style="margin-top:4px">${fCorta(isoD(new Date(p.creado)))} · <b>${p.estado==='listo'?'✅ Resuelto':'⏳ Enviado'}</b></div></div>`).join('');
+}
+function pedirEv(){
+  modal(`<h2>✍️ Pedir un cambio</h2><p style="font-size:16px;margin:8px 0">Escribí qué acontecimiento falta o qué hay que corregir. No te olvides de la fecha.</p>
+    <textarea id="pT" maxlength="500" style="min-height:130px;font-size:17px" placeholder="Ej.: La asamblea regional es el sábado 14, no el 21"></textarea>
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="pOk">Enviar</button></div>`);
+  $('#pT').focus();
+  $('#pOk').onclick=async()=>{const texto=$('#pT').value.trim();if(!texto)return toast('Escribí qué necesitás');
+    const b=$('#pOk');b.disabled=true;const {error}=await sb.from('turnos_pedidos').insert({texto});
+    if(error){b.disabled=false;return toast('No se pudo enviar: '+error.message)}
+    cerrar();pintar();toast('Enviado. Ya le llega el aviso')};
 }
 
 // ---------- habilitados ----------
@@ -689,7 +661,6 @@ function modal(html){
 }
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
-function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
 async function guardar(q,msg){const {error}=await q;if(error){toast('Error: '+error.message);return}await cargar();cerrar();pintar();toast(msg||'Guardado')}
 iniciar();
 </script>

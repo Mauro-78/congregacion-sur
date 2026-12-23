@@ -315,7 +315,7 @@ function portal(){
    ${!mias.length&&!yo.es_super?'<p class="sub" style="margin-top:20px">Todavía no tenés ninguna aplicación habilitada. Consultá al superusuario.</p>':''}`;
   if(yo.es_super)$('#aUsr').onclick=vUsuarios;
   if(yo.es_super)agruparApps();
-  proximos();nombreMapa();insigniaAgenda();avisosPush(false);Promise.allSettled([insigniaDatos(),insigniaAprob(),insigniaTel(),insigniaInf()]).then(()=>iconoAviso());
+  proximos();nombreMapa();avisosPush(false);Promise.allSettled([insigniaAgenda().then(insigniaPed),insigniaDatos(),insigniaAprob(),insigniaTel(),insigniaInf()]).then(()=>iconoAviso());
   document.querySelectorAll('.app[data-app]').forEach(el=>{const ap=APPS.find(x=>x.id===el.dataset.app);if(ap&&ap.ext&&ap.url)el.onclick=e=>{e.preventDefault();abrirExterna(ap)}});
 }
 // Notificaciones push: le avisan al celular aunque la app esté cerrada
@@ -332,7 +332,7 @@ async function avisosPush(manual){
     const tarj=(html)=>{if(manual)return modalAv(html);const c=$('#pProx');if(!c||document.getElementById('avPush'))return;c.insertAdjacentHTML('beforebegin',`<div class="avPush" id="avPush">${html}</div>`);
       const x=document.getElementById('avNo');if(x)x.onclick=()=>{try{localStorage.setItem('avPushNo',Date.now())}catch(e){}document.getElementById('avPush').remove()};enlazar()};
     const enlazar=()=>{const b=document.getElementById('avSi');if(b)b.onclick=async()=>{b.disabled=true;try{const p=await Notification.requestPermission();if(p!=='granted'){toast('No se activaron: el celular no dio permiso');b.disabled=false;return}await suscribirPush();toast('🔔 Listo, los avisos quedaron activados');const t=document.getElementById('avPush');if(t)t.remove();cerrarAv()}catch(e){b.disabled=false;toast('No se pudo activar: '+(e.message||e))}}};
-    const txt='Te llega una notificación cuando hay algo para vos: un pedido de calle, un informe de salida o un cambio de datos para revisar.';
+    const txt='Te llega una notificación cuando hay algo para vos: un pedido de calle, un informe de salida, un cambio de datos o un pedido de Turnos para revisar.';
     if(!ok){if(esIOS&&!instalada)return manual?tarj(`<b>🔔 Avisos en el iPhone</b><p>Primero instalá el portal: en Safari tocá <b>Compartir</b> → <b>Agregar a inicio</b>. Después abrilo desde ese ícono y activá los avisos.</p><button class="btn" id="avNo">Entendido</button>`):undefined;
       return manual?tarj('<b>🔔 Avisos</b><p>Este navegador no permite recibir avisos.</p>'):undefined}
     if(Notification.permission==='granted'){await suscribirPush();if(manual)tarj(`<b>🔔 Avisos activados</b><p>${txt}</p><button class="btn" id="avPrueba">Ver cómo se ve</button>`);const pr=document.getElementById('avPrueba');if(pr)pr.onclick=async()=>{const r=await navigator.serviceWorker.ready;r.showNotification('Congregación Sur',{body:'Así te van a llegar los avisos.',icon:'icono-192.png'})};return}
@@ -354,6 +354,7 @@ async function nombreMapa(){try{const el=document.querySelector('.app[data-app="
 async function insigniaAgenda(){try{const el=document.querySelector('.app[data-app="agenda"]');if(!el)return;const {data:n}=await sb.rpc('novedades_agenda');if(n>0){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.classList.add('nueva');el.querySelector('span').innerHTML=`<b class="nvTxt">🆕 ${n===1?'1 novedad':n+' novedades'} desde tu última visita</b>`}}catch(e){}}
 async function insigniaAprob(){try{const {data:n}=await sb.rpc('admin_aprobaciones_pendientes');AV.aprob=n||0;const el=document.querySelector('.app[data-app="aprobaciones"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 eliminación para aprobar':n+' eliminaciones para aprobar'}}catch(e){}}
 async function insigniaDatos(){try{const {data:n}=await sb.rpc('admin_pendientes_datos');AV.datos=n||0;const el=document.querySelector('.app[data-app="misdatos"]');if(n&&el){el.insertAdjacentHTML('beforeend',`<em class="insig">${n}</em>`);el.querySelector('span').textContent=n===1?'1 cambio de datos para revisar':n+' cambios de datos para revisar'}}catch(e){}}
+async function insigniaPed(){try{if(!yo.es_super)return;const {count}=await sb.from('turnos_pedidos').select('id',{count:'exact',head:true}).eq('estado','pendiente');AV.ped=count||0;const el=document.querySelector('.app[data-app="agenda"]');if(!count||!el)return;el.querySelectorAll('.insig').forEach(x=>x.remove());insig(el,count,count===1?'✉️ 1 pedido de Turnos de servicio':`✉️ ${count} pedidos de Turnos de servicio`)}catch(e){}}
 // Próximos acontecimientos (Agenda) arriba de las apps
 async function proximos(){
   try{
