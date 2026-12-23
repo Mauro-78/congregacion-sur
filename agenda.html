@@ -385,7 +385,8 @@ function editarEv(e){
     ${selVer(verDe(e))}
     <div class="sub" id="eEf" style="margin-top:6px"></div>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="eDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="eOk">Guardar</button></div>`);
-  $('#eT').value=e.tipo;activarVer();
+  $('#eT').value=e.tipo;activarVer(true);if(nuevo&&e.tipo==='otro')sinElegir();
+  let toco=false;$('#verSel').addEventListener('change',()=>{toco=true});
   const ajustarPrec=()=>{const f=$('#eF').value,p=$('#eP');
     if($('#eT').value!=='visita'||!f||fD(f).getDay()!==2){p.removeAttribute('min');p.removeAttribute('max');p.disabled=true;$('#ePD').textContent='Primero elegí el martes de la visita';return}
     const mi=masDias(f,1),ju=masDias(f,2);p.disabled=false;p.min=mi;p.max=ju;if(p.value!==mi&&p.value!==ju)p.value=mi;
@@ -394,7 +395,7 @@ function editarEv(e){
   const ui=()=>{const t=$('#eT').value;
     $('#eTitC').classList.toggle('oculto',!['otro','campana','reunion_ancianos'].includes(t));$('#ePC').classList.toggle('oculto',t!=='visita');$('#eFinC').classList.toggle('oculto',!['otro','campana','asamblea_regional'].includes(t));
     $('#eFL').textContent=t==='visita'?'Martes en que comienza la visita':t==='discurso_especial'?'Fecha (o lunes de esa semana)':'Fecha';
-    if(t!==tipoAnt){if(VER_TIPO[t])ponerVer(VER_TIPO[t]);else if(VER_TIPO[tipoAnt])ponerVer([]);tipoAnt=t}
+    if(t!==tipoAnt){if(VER_TIPO[t])ponerVer(VER_TIPO[t]);else if((nuevo||VER_TIPO[tipoAnt])&&!(toco&&leerVer().length)){if(t==='otro')sinElegir();else ponerVer([])}tipoAnt=t}
     ajustarPrec();
     $('#eEf').textContent=['visita','conmemoracion'].includes(t)||t.startsWith('asamblea')?'ℹ️ También cambia automáticamente las reuniones en Turnos de servicio.':''};
   $('#eT').onchange=ui;$('#eF').onchange=ui;$('#eP').onchange=ui;ui();
@@ -404,9 +405,13 @@ function editarEv(e){
     if(t==='visita'&&fD(f).getDay()!==2)return toast('Elegí el martes en que comienza la visita');
     if(t==='visita'&&!p)return toast('Elegí el día de la reunión con los precursores');
     if(fin&&fin<f)return toast('“Hasta” no puede ser antes de la fecha');
+    if(!$('#verSel input:checked'))return toast('Elegí quiénes lo ven');
     const fila={tipo:t,fecha:f,fecha_precursores:p,fecha_fin:['otro','campana','asamblea_regional'].includes(t)?fin:null,titulo:['otro','campana','reunion_ancianos'].includes(t)?$('#eTi').value.trim():'',detalle:$('#eD').value.trim(),ver:leerVer()};fila.solo_ancianos=fila.ver.length===1&&fila.ver[0]==='ancianos';
     if(nuevo)fila.creado_por=yoNombre();
-    guardar(nuevo?sb.from('turnos_eventos').insert(fila):sb.from('turnos_eventos').update(fila).eq('id',e.id));
+    if(!fila.ver.length&&evDeAncianos(fila))return toast('Esto parece ser de los ancianos o de un cargo: no puede ir para todos. Corregí quiénes lo ven.');
+    const va=()=>guardar(nuevo?sb.from('turnos_eventos').insert(fila):sb.from('turnos_eventos').update(fila).eq('id',e.id));
+    const menciona=evMenciona(fila)&&fila.detalle!==(e.detalle||'').trim();
+    if(!fila.ver.length&&(nuevo||verDe(e).length||menciona))confirmarTodos([nomEv(fila)],va,0,'acontecimiento',menciona?'El detalle menciona a los ancianos o a un cargo. Fijate que se pueda mostrar a todos.':'');else va();
   };
   if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('turnos_eventos').delete().eq('id',e.id),'Borrado'));
 }
@@ -497,11 +502,16 @@ const dudoso=x=>esDeAncianos(x)||/\b(para|a) (los |las |el |la )?(cuerpos? de )?
 const esEncabezado=t=>!/^\d/.test(t)&&t===t.toUpperCase()&&/[A-Z]{3}/.test(t)&&(/^PARA /.test(t)||CARGOS_RE.test(norm(t)));
 const sinElegir=()=>document.querySelectorAll('#verSel input').forEach(c=>c.checked=false);
 const avisoAncianos=()=>toast('La sección o el texto dice que es para los ancianos o un cargo: no puede ir para todos. Corregí quiénes lo ven o la sección.');
-function confirmarTodos(titulos,si,otros){
+// Acontecimientos: ¿es algo de los ancianos? (los hogares de ancianos no cuentan)
+const evDeAncianos=e=>['reunion_ancianos','reunion_pr_ancianos'].includes(e.tipo)||/ancian|comite de servicio|siervos? ministerial/.test(norm(e.titulo).replace(/(hogar|residencia)(es|s)? de ancianos/g,''))||esDeAncianos({titulo:'',texto:e.detalle});
+const evMenciona=e=>/ancian|comite de servicio|siervos? ministerial/.test(norm(e.detalle).replace(/(hogar|residencia)(es|s)? de ancianos/g,''));
+function confirmarTodos(titulos,si,otros,cosa,ojo){
+  cosa=cosa||'anuncio';
   const f=document.createElement('div');f.className='fondoM';
   f.innerHTML=`<div class="modal"><button class="xCerrar" title="Volver" aria-label="Volver">✕</button><h2>👥 ¿Es para todos los publicadores?</h2>
-    <p>${titulos.length===1?'Este anuncio lo va a ver':'Estos '+titulos.length+' anuncios los van a ver'} <b>toda la congregación</b>:</p><ul class="cTod">${titulos.map(t=>`<li>${esc(t||'(sin título)')}</li>`).join('')}</ul>
+    <p>${titulos.length===1?'Este '+cosa+' lo va a ver':'Estos '+titulos.length+' anuncios los van a ver'} <b>toda la congregación</b>:</p><ul class="cTod">${titulos.map(t=>`<li>${esc(t||'(sin título)')}</li>`).join('')}</ul>
     ${otros?`<p>${otros===1?'El otro lo ve':'Los otros '+otros+' los ven'} solo quienes elegiste.</p>`:''}
+    ${ojo?`<div class="av a" style="font-size:15px;margin-bottom:8px">⚠️ ${esc(ojo)}</div>`:''}
     <div class="pie"><button class="btn" id="cNo">Volver</button><button class="btn p" id="cSi">Sí, es para todos</button></div></div>`;
   $('#capa').appendChild(f);f.querySelector('.xCerrar').onclick=f.querySelector('#cNo').onclick=()=>f.remove();f.querySelector('#cSi').onclick=()=>{f.remove();si()};
 }
