@@ -412,10 +412,10 @@ async function cargarUsuarios(){
   lista=r1.data.map(p=>({...p,perm:r2.data.filter(x=>x.user_id===p.id)}));
 }
 // ---- responsabilidades (a quién le llegan los anuncios dirigidos a un cargo) ----
-const RESP=['Secretario','Superintendente de Servicio'];
+const RESP=['Coordinador','Secretario','Superintendente de Servicio'];
 function cajaResp(){
   const op=(c,k,t)=>{const xs=lista.filter(u=>(u.categoria||'pub')===k&&(u.activo||u.cargo===c));return xs.length?`<optgroup label="${t}">${xs.map(u=>`<option value="${u.id}" ${u.cargo===c?'selected':''}>${esc(tcN(u.nombre))}${u.activo?'':' (dado de baja)'}</option>`).join('')}</optgroup>`:''};
-  return `<div class="panel" style="padding:14px;margin-bottom:14px"><h3 style="margin:0 0 4px">Responsabilidades</h3><div class="sub">Los anuncios para el Secretario o el Superintendente de Servicio los ve quien figure acá.</div>
+  return `<div class="panel" style="padding:14px;margin-bottom:14px"><h3 style="margin:0 0 4px">Responsabilidades</h3><div class="sub">Los tres forman el Comité de Servicio. Sus anuncios los ve quien figure acá.</div>
    ${RESP.map((c,i)=>`<label for="rs${i}">${c}</label><div class="fila" style="gap:8px"><select id="rs${i}" data-resp="${c}" style="flex:1;min-width:0;font-size:16px;min-height:44px"><option value="">Nadie</option>${op(c,'anciano','Ancianos')}${op(c,'sm','Siervos ministeriales')}${op(c,'pub','Publicadores')}</select><button class="btn p oculto" data-rg="${i}">Guardar</button></div>`).join('')}<div class="error" id="rsErr"></div></div>`}
 function activarResp(){
   RESP.forEach((c,i)=>{const s=$('#rs'+i),b=document.querySelector(`[data-rg="${i}"]`),ini=s.value;
@@ -546,7 +546,7 @@ function editarUsuario(u){
    ${nuevo?`<label>Usuario (para ingresar)</label><input id="eU" placeholder="ej. jperez" autocapitalize="none">`:''}
    <label>Nombre y apellido</label><input id="eN" value="${esc(u?u.nombre:'')}" style="text-transform:uppercase">
    <div class="fila" style="gap:10px"><div style="flex:1"><label>Categoría</label><select id="eCat">${[['anciano','Anciano'],['sm','Siervo ministerial'],['pub','Publicador']].map(c=>`<option value="${c[0]}" ${(u?u.categoria:'pub')===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select></div>
-     <div style="flex:1"><label>Cargo (opcional)</label><input id="eCar" value="${esc(u&&u.cargo||'')}" ${u&&RESP.includes(u.cargo)?'disabled':''} placeholder="ej. Coordinador">${u&&RESP.includes(u.cargo)?'<div class="sub">Se cambia en Responsabilidades, arriba de la lista de usuarios.</div>':''}</div></div>
+     <div style="flex:1"><label>Cargo (opcional)</label><input id="eCar" value="${esc(u&&u.cargo||'')}" ${u&&RESP.includes(u.cargo)?'disabled':''} placeholder="ej. Siervo de cuentas">${u&&RESP.includes(u.cargo)?'<div class="sub">Se cambia en Responsabilidades, arriba de la lista de usuarios.</div>':''}</div></div>
    ${u&&u.es_super?'<div class="aviso">Es superusuario: ve y administra todo.</div>':`<label>¿A qué más puede entrar? <span class="sub">(Agenda, Programa y Predicación telefónica las ven todos como publicador)</span></label>${bloquePermisos(u)}`}
    ${u&&u.id!==yoId?`<div class="fila" style="margin-top:16px"><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="eAct" style="width:auto" ${u.activo?'checked':''}> Activo (si lo destildás no puede ingresar)</label></div>${u.baja_auto&&!u.activo?'<div class="sub">Se dio de baja sola porque en Gestión figura inactivo. Vuelve sola si en Gestión vuelve a estar activo.</div>':''}`:''}
    <div class="error" id="eErr"></div>
