@@ -329,7 +329,7 @@ function pintar(){
   const h=hoyISO();
   const fin=e=>e.fecha_fin||(e.tipo==='visita'?masDias(e.fecha,5):e.fecha);
   const prox=EV.filter(e=>fin(e)>=h),pas=EV.filter(e=>fin(e)<h&&e.fecha>=masDias(h,-365)).reverse();
-  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button>${EDITA_AN?'<button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="pegar">📋 Pegar anuncios del mes</button><button class="btn" id="bPdf">📄 Cargar desde PDF</button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto">':''}</div>
+  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button>${EDITA_AN?'<button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="bPdf">📄 Cargar desde PDF</button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto">':''}</div>
     <h2 class="tsec">📅 Próximos acontecimientos</h2>`;
   html+=prox.length?prox.map(tarjetaEv).join(''):'<div class="vacio">No hay acontecimientos próximos cargados</div>';
   if(pas.length)html+=`<button class="btn s" id="vPas" style="margin-top:6px">${verPasados?'Ocultar':'Ver'} los del último año (${pas.length})</button>${verPasados?'<div style="margin-top:8px;opacity:.7">'+pas.map(tarjetaEv).join('')+'</div>':''}`;
@@ -357,7 +357,7 @@ function pintar(){
   if($('#vPas'))$('#vPas').onclick=()=>{verPasados=!verPasados;pintar()};
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroAn=b.dataset.f;pintar()});
   if(EDITA){
-    $('#nEv').onclick=()=>editarEv({tipo:'otro',fecha:'',solo_ancianos:false});if(EDITA_AN){$('#nAn').onclick=()=>editarAn({mes:h.slice(0,8)+'01',para:'congregacion'});$('#pegar').onclick=pegar;$('#bPdf').onclick=()=>$('#fPdf').click();$('#fPdf').onchange=e=>{const f=e.target.files[0];e.target.value='';elegirPdf(f)}}
+    $('#nEv').onclick=()=>editarEv({tipo:'otro',fecha:'',solo_ancianos:false});if(EDITA_AN){$('#nAn').onclick=()=>editarAn({mes:h.slice(0,8)+'01',para:'congregacion'});$('#bPdf').onclick=()=>$('#fPdf').click();$('#fPdf').onchange=e=>{const f=e.target.files[0];e.target.value='';elegirPdf(f)}}
     document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>editarEv(EV.find(e=>e.id==b.dataset.ev)));
     document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>editarAn(AN.find(a=>a.id==b.dataset.an)));
   }
@@ -497,7 +497,7 @@ function editarAn(a){
 // ----- Freno: que nada de los ancianos quede a la vista de todos (Supabase controla lo mismo) -----
 const CARGOS_RE=/ancian|comite|secretari|coordinador|superintendent|siervo/;
 const esDeAncianos=x=>CARGOS_RE.test(norm(x.seccion))||/PARA (LOS|LAS|EL|LA|TODOS LOS) [^.<a-z]{0,80}(ANCIAN|COMIT|SECRETARI|COORDINADOR|SUPERINTENDENT|SIERVO)/.test((x.titulo||'')+'\n'+(x.texto||x.html||''));
-// Al leer un PDF o un texto pegado: ante la menor duda, no se propone "todos" y hay que elegir
+// Al leer un PDF: ante la menor duda, no se propone "todos" y hay que elegir
 const dudoso=x=>esDeAncianos(x)||/\b(para|a) (los |las |el |la )?(cuerpos? de )?(ancian|comite|secretari|coordinador|superintendent|siervo)/.test(norm(x.titulo+'\n'+rtPlano(RT+x.html)));
 const esEncabezado=t=>!/^\d/.test(t)&&t===t.toUpperCase()&&/[A-Z]{3}/.test(t)&&(/^PARA /.test(t)||CARGOS_RE.test(norm(t)));
 const sinElegir=()=>document.querySelectorAll('#verSel input').forEach(c=>c.checked=false);
@@ -515,40 +515,7 @@ function confirmarTodos(titulos,si,otros,cosa,ojo){
     <div class="pie"><button class="btn" id="cNo">Volver</button><button class="btn p" id="cSi">Sí, es para todos</button></div></div>`;
   $('#capa').appendChild(f);f.querySelector('.xCerrar').onclick=f.querySelector('#cNo').onclick=()=>f.remove();f.querySelector('#cSi').onclick=()=>{f.remove();si()};
 }
-// Pegar el texto completo de "Anuncios y recordatorios" y separarlo solo
-function partirAnuncios(txt,coord){
-  const out=[];let sec=null,cur=null,antSec=false;
-  const cerrar=()=>{if(cur){out.push(cur);cur=null}};
-  for(let ln of txt.split(/\r?\n/)){
-    ln=ln.replace(/\s+/g,' ').trim();if(!ln)continue;
-    if(antSec&&!/^(\d|PARA )/.test(ln)&&ln===ln.toUpperCase()&&/[A-Z]{3}/.test(ln)){sec.t+=' '+ln;continue}
-    if(esEncabezado(ln)||(/^Para (los|las|el|la) /.test(ln)&&destinoDe(ln.replace(/:$/,''),coord||'x'))){cerrar();sec={t:ln.replace(/:$/,'')};antSec=true;continue}
-    antSec=false;
-    const m=ln.match(/^(\d+)\.\s+(.*)/);
-    if(m){cerrar();cur={sec,parr:[m[2]]};continue}
-    if(!cur)cur={sec,parr:[ln]};
-    else if(/^(\d+\)|[•●▪◦·])\s*/.test(ln))cur.parr.push(ln);
-    else{const p=cur.parr,k=p.length-1;p[k]=/\p{L}[-‐\u00ad]$/u.test(p[k])&&/^\p{Ll}/u.test(ln)?p[k].slice(0,-1)+ln:p[k]+' '+ln}
-  }
-  cerrar();
-  return out.map(c=>{
-    const p=[...c.parr],m=p[0].match(/^(.{3,160}?)\.\s+(?=[A-ZÁÉÍÓÚÑ“"(¿¡])/);if(m)p[0]=p[0].slice(m[0].length);
-    const html=p.map(t=>/^[•●▪◦·]/.test(t)?'<li>'+esc(t.replace(/^[•●▪◦·]\s*/,''))+'</li>':'<p>'+esc(t)+'</p>').join('').replace(/(<li>.*?<\/li>)+/g,'<ul>$&</ul>');
-    return {titulo:m?m[1]:'',html,seccion:c.sec?(c.sec.t===c.sec.t.toUpperCase()?oracion(c.sec.t):c.sec.t):'',incl:true,...(c.sec&&destinoDe(c.sec.t,coord)||{ver:null,personas:[]})}});
-}
 async function idCoord(){const {data,error}=await sb.from('perfiles').select('id').eq('cargo','Coordinador').eq('activo',true).limit(1);if(error)throw error;return data&&data[0]&&data[0].id}
-function pegar(){
-  modal(`<h2>📋 Pegar anuncios del mes</h2>
-    <div class="sub">Copiá el texto completo, con los encabezados “PARA LOS…”, y pegalo acá. Después lo revisás antes de publicar.</div>
-    <label>Mes</label><input type="month" id="pM" value="${hoyISO().slice(0,7)}" style="width:auto">
-    <label>Texto</label><textarea id="pT" style="min-height:200px" placeholder="PARA LOS ANCIANOS&#10;1. …"></textarea>
-    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="pVer">Revisar</button></div>`);
-  $('#pVer').onclick=async()=>{
-    const m=$('#pM').value,t=$('#pT').value;if(!m)return toast('Falta el mes');if(!t.trim())return toast('Pegá el texto');
-    try{const xs=partirAnuncios(t,await idCoord());if(!xs.length)return toast('No se encontraron anuncios');revisarPdf(xs,m,false)}catch(e){toast('Error: '+(e.message||e))}
-  };
-}
-
 // ===== Cargar anuncios desde un PDF =====
 // El PDF se lee en este mismo aparato: no se sube a ningún lado. Nada se guarda hasta tocar "Publicar".
 async function libPdf(){
@@ -684,13 +651,16 @@ function revisarPdf(xs,mes,imagenes){
           ${x.rep?'<div class="av a">Ya hay un anuncio con este título en ese mes. Si igual lo querés, tildalo.</div>':''}
           <div class="anT"><b>${esc(x.titulo||'(sin título)')}</b></div><div class="txt">${rtMostrar(RT+x.html)}</div>
           <div class="rvB"><label class="chk"><input type="checkbox" data-in="${i}" ${x.incl?'checked':''}> Publicar</label><button class="btn" data-ed="${i}">${x.ver?'✏️ Editar':'👤 Elegir'}</button>
-          ${x.antes?`<button class="btn" data-sep="${i}">✂️ Separar</button>`:''}${junto?`<button class="btn" data-un="${i}">🔗 Unir al de arriba</button>`:''}</div></div>`}).join('')}
+          ${x.antes?`<button class="btn" data-sep="${i}">✂️ Separar</button>`:''}${junto?`<button class="btn" data-un="${i}">🔗 Unir al de arriba</button>`:''}<button class="btn d" data-qu="${i}">🗑️ Eliminar</button></div></div>`}).join('')}
       <div class="pie rvPie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="rOk"></button></div>`);
     f.onclick=null;f.scrollTop=y;   // un toque afuera no hace perder la revisión
     const boton=()=>{const n=xs.filter(x=>x.incl).length;$('#rOk').disabled=!n;$('#rOk').textContent=n===1?'Publicar 1 anuncio':`Publicar ${n} anuncios`};boton();
     $('#rM').onchange=()=>{if($('#rM').value){mes=$('#rM').value;marcar();lista()}};
     f.querySelectorAll('[data-in]').forEach(c=>c.onchange=()=>{xs[+c.dataset.in].incl=c.checked;c.closest('.rvA').classList.toggle('fuera',!c.checked);boton()});
     f.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editar(+b.dataset.ed));
+    f.querySelectorAll('[data-qu]').forEach(b=>b.onclick=()=>{   // solo lo saca de esta lista: todavía no estaba publicado
+      if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='🗑️ Eliminar'}},4000);return}
+      xs.splice(+b.dataset.qu,1);if(xs.length){lista();toast('Eliminado de la lista')}else{cerrar();toast('No quedó ningún anuncio. No se publicó nada.')}});
     f.querySelectorAll('[data-sep]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sep,x=xs[i];xs.splice(i,1,...x.antes.map(a=>({...a,ver:x.ver,personas:x.personas,seccion:x.seccion,incl:x.incl})));lista()});
     f.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{const i=+b.dataset.un;xs.splice(i-1,2,unirAn(xs[i-1],xs[i]));lista()});
     $('#rOk').onclick=async()=>{
