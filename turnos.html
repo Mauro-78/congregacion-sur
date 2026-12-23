@@ -132,6 +132,10 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .slots{display:grid;grid-template-columns:120px 1fr;gap:8px 10px;align-items:center;margin-top:10px}
 .slots label{margin:0!important}
 .slots .w{grid-column:2;font-size:12.5px;margin-top:-4px}
+.avSac{display:block;font-size:15.5px;line-height:1.4;font-weight:600;border-radius:12px;padding:11px 13px;margin-bottom:8px;background:var(--rbg);color:var(--rtx);border:2px solid var(--mal)}
+.avSac div+div{margin-top:6px}.avSac small{display:block;font-size:14px;font-weight:500;margin-top:6px}
+.semana{scroll-margin-top:124px}
+.sacL{list-style:none;margin:12px 0 0;padding:0}.sacL li{padding:10px 0;border-top:1px solid var(--linea);font-size:16px}
 .lst{padding:12px 14px;margin-bottom:10px}
 .lst h3{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:center}
 .lst .chip button{border:0;background:none;color:inherit;cursor:pointer;padding:0 0 0 4px;font-size:13px;opacity:.7}
@@ -289,6 +293,18 @@ function problemas(r){
   for(const [s,,l] of ss)if(a[s]&&!(LIS[l]||[]).some(n=>norm(n)===norm(a[s])))add(s,'No figura entre los habilitados para '+NOM_G[grupo(s)]);
   return out;
 }
+// Turnos desde hoy de quien ya no está en la lista de esa tarea: [{r,n,tareas,fuera}] (fuera: no quedó en ninguna lista)
+function turnosSinHabilitar(rs){
+  const h=hoyISO(),en=(l,n)=>(LIS[l]||[]).some(x=>norm(x)===norm(n)),out=[];
+  for(const r of rs){
+    if(r.cancelada||r.fecha<h)continue;
+    const de={};
+    for(const [s,lab,l] of slotsDe(r)){const n=(r.a||{})[s];if(!n||en(l,n))continue;
+      const x=de[norm(n)]=de[norm(n)]||{r,n,tareas:[],fuera:!LISTAS.some(([k])=>en(k,n))};if(!x.tareas.includes(lab))x.tareas.push(lab)}
+    out.push(...Object.values(de));
+  }
+  return out;
+}
 const TIPOS_EV=[['asamblea_rep','Asamblea de circuito con representante de la sucursal'],['asamblea_sc','Asamblea de circuito con superintendente de circuito'],['asamblea_regional','Asamblea regional'],['conmemoracion','Conmemoración'],['visita','Visita del superintendente de circuito'],['otro','Otro acontecimiento']];
 const nomEv=e=>e.tipo==='otro'?(e.titulo||'Acontecimiento'):(TIPOS_EV.find(t=>t[0]===e.tipo)||['',''])[1];
 const claseEv=t=>t.startsWith('asamblea')?'asamblea':t;
@@ -373,6 +389,7 @@ function vProg(){
     const evs=EV.filter(e=>lunes(e.fecha)===s);
     html+=`<div class="semana"><div class="cab">Semana del ${fCorta(s)} al ${fCorta(masDias(s,6))} ${s===lh?'<span class="tag a">esta semana</span>':''}</div>
       ${evs.length?`<div class="evs">${evs.map(e=>`<span class="ev ${claseEv(e.tipo)}">${esc(nomEv(e))} · ${fLarga(e.fecha)}${e.tipo==='visita'&&e.fecha_precursores?' — Reunión con los precursores: '+fLarga(e.fecha_precursores):''}</span>`).join('')}</div>`:''}
+      ${EDITA?cartelSacados(lista.filter(x=>x.semana===s)):''}
       <div class="dos">${['entre','finde'].map(t=>{const r=lista.find(x=>x.semana===s&&x.reunion===t);return r?tarjeta(r,h):'<div></div>'}).join('')}</div></div>`;
   }
   $('#vista').innerHTML=html;
@@ -405,6 +422,21 @@ function imprimirTurnos(){
     if(mes)cuerpo+='</table>';
     abrirHoja(hojaTablero({titulo:'Turnos de servicio',periodo:tabPeriodo(d,ha),cuerpo:cuerpo||'<p>No hay reuniones cargadas en esos meses.</p>',css:'table.t td,table.t th{font-size:10.5px;padding:4px 5px}'}));
   };
+}
+// Cartel de la semana: turnos de alguien que se sacó de Habilitados (solo lo ven los que editan)
+function cartelSacados(rs){
+  const xs=turnosSinHabilitar(rs);if(!xs.length)return '';
+  return `<div class="avSac">${xs.map(x=>`<div>⚠ ${esc(x.n)} ${x.fuera?'ya no está en Turnos de servicio':'ya no está habilitado para esta tarea'}. Hay que cambiar: ${esc(x.tareas.join(' y '))}, ${esc(fLarga(x.r.fecha).toLowerCase())}.</div>`).join('')}<small>Tocá la reunión para elegir a otro hermano.</small></div>`;
+}
+// Mensaje al sacar a alguien que tiene turnos por delante
+function avisarTurnosDe(n){
+  const xs=turnosSinHabilitar(R).filter(x=>norm(x.n)===norm(n)).sort((a,b)=>a.r.fecha<b.r.fecha?-1:1);if(!xs.length)return;
+  modal(`<h2>⚠ Hay que hacer cambios</h2><p style="font-size:16px;margin:8px 0 0"><b>${esc(n)}</b> ${xs[0].fuera?'ya no está en Turnos de servicio':'ya no está habilitado para esa tarea'}, pero tiene ${xs.length===1?'esta reunión asignada':'estas '+xs.length+' reuniones asignadas'}:</p>
+    <ul class="sacL">${xs.map(x=>`<li><b>${esc(fLarga(x.r.fecha))}</b><br>${esc(x.tareas.join(' y '))}</li>`).join('')}</ul>
+    <p class="sub" style="font-size:15px">En Programa vas a ver un cartel rojo en cada una de esas semanas hasta que pongas a otro hermano.</p>
+    <div class="pie"><button class="btn" data-x>Después</button><button class="btn p" id="sacIr">Ir a Programa</button></div>`);
+  $('#sacIr').onclick=()=>{cerrar();filtro='prox';document.querySelector('#tabs button[data-t="programa"]').click();
+    const c=document.querySelector(`.reu[data-id="${xs[0].r.id}"]`);if(c)c.closest('.semana').scrollIntoView({block:'start'})};
 }
 function tarjeta(r,h){
   const pr=r.cancelada?{}:problemas(r),a=r.a||{},d=fD(r.fecha);
@@ -598,11 +630,11 @@ async function vLis(){
     if(!EDITA)return;
     $('#lRes').querySelectorAll('[data-tl]').forEach(c=>c.onchange=async()=>{const l=c.dataset.tl,n=c.dataset.tn;c.disabled=true;
       const ns=c.checked?(LIS[l]||[]).concat(n):(LIS[l]||[]).filter(x=>x!==n);
-      if(await guardarLista(l,ns,(c.checked?'Agregado a ':'Sacado de ')+LISTAS.find(x=>x[0]===l)[1]))pintarRes();else{c.checked=!c.checked;c.disabled=false}});
+      if(await guardarLista(l,ns,(c.checked?'Agregado a ':'Sacado de ')+LISTAS.find(x=>x[0]===l)[1])){pintarRes();if(!c.checked)avisarTurnosDe(n)}else{c.checked=!c.checked;c.disabled=false}});
     $('#lRes').querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{const n=b.dataset.st;
       if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro? Tocá de nuevo para sacarlo de todas';return}
       b.disabled=true;for(const [l] of LISTAS)if((LIS[l]||[]).includes(n))await chk(sb.from('turnos_listas').upsert({rol:l,nombres:LIS[l].filter(x=>x!==n)})).catch(()=>{});
-      await cargar();toast(n+' quedó fuera de todas las listas');pintarRes()});
+      await cargar();toast(n+' quedó fuera de todas las listas');pintarRes();avisarTurnosDe(n)});
   };
   $('#lBus').oninput=e=>{LBUS=e.target.value;pintarRes()};
   pintarRes();
@@ -610,7 +642,7 @@ async function vLis(){
   document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
     const l=b.dataset.q,n=b.dataset.n,ch=b.closest('.chip');
     ch.classList.add('sacar');ch.innerHTML=`¿Sacar a ${esc(n)}? <button class="si">Sí, sacar</button><button class="no">No</button>`;
-    ch.querySelector('.si').onclick=async()=>{if(await guardarLista(l,(LIS[l]||[]).filter(x=>x!==n),'Sacado de la lista'))vLis()};
+    ch.querySelector('.si').onclick=async()=>{if(await guardarLista(l,(LIS[l]||[]).filter(x=>x!==n),'Sacado de la lista')){await vLis();avisarTurnosDe(n)}};
     ch.querySelector('.no').onclick=()=>vLis();});
   const agregar=async l=>{const inp=document.querySelector(`input[data-l="${l}"]`),n=inp.value.trim().replace(/\s+/g,' ');if(!n)return;
     if((LIS[l]||[]).some(x=>norm(x)===norm(n)))return toast('Ya está en la lista');
