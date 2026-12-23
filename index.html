@@ -229,7 +229,7 @@ const APPS=[
   {id:'ancianos',ic:'🗂️',nom:'Reuniones de ancianos',desc:'Agenda, lo que se resuelve y puntos para la próxima trimestral',url:'ancianos.html',soloSuper:true},
   {id:'visita',ic:'🧳',nom:'Visita del superintendente',desc:'S-61, formularios y arreglos de la semana de la visita',url:'visita.html'}
 ];
-const ROLES={programa:[['','Publicador (ve el programa)']],publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['','Publicador (llama en la calle que le asignan)'],['admin','Administra todos los grupos']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['','Publicador (ve todo menos lo de ancianos)'],['admin','Anciano (carga acontecimientos y ve lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']],vmc:[['admin','Superintendente (hace todo)'],['aux','Auxiliar (lo que se tilde en Vida y Ministerio → SupUsuario)'],['envios','Solo envía los S-89']],misdatos:[['','Publicador (ve e informa sus datos)'],['admin','Revisa los cambios que informan']]};
+const ROLES={programa:[['','Publicador (ve el programa)']],publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['','Publicador (llama en la calle que le asignan)'],['admin','Administra todos los grupos']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['','Publicador (ve todo menos lo de ancianos)'],['admin','Anciano (ve también lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']],vmc:[['admin','Superintendente (hace todo)'],['aux','Auxiliar (lo que se tilde en Vida y Ministerio → SupUsuario)'],['envios','Solo envía los S-89']],misdatos:[['','Publicador (ve e informa sus datos)'],['admin','Revisa los cambios que informan']]};
 const GRUPOS=[['','Todos los grupos'],['1','Grupo 1'],['2','Grupo 2'],['3','Grupo 3'],['4','Grupo 4'],['5','Grupo 5'],['6','Grupo 6'],['7','Grupo 7'],['cong','Congregación']];
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,storageKey:'congsur-sesion'}});
 const $=s=>document.querySelector(s);
@@ -360,10 +360,12 @@ async function proximos(){
     const h=new Date(),hoy=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0');
     const {data}=await sb.from('turnos_eventos').select('tipo,fecha,fecha_fin,titulo,solo_ancianos,ver').gte('fecha',hoy).order('fecha').limit(4);
     if(!data||!data.length)return;
+    const propios=data.some(e=>e.tipo.startsWith('propio_'))?(await sb.from('ag_tipos_evento').select('id,nombre,icono')).data||[]:[];
     const N={visita:['🧳','Visita del superintendente'],asamblea_rep:['🏟','Asamblea de circuito (representante de la sucursal)'],asamblea_sc:['🏟','Asamblea de circuito'],asamblea_regional:['🏟','Asamblea regional'],conmemoracion:['🍷','Conmemoración'],discurso_especial:['🎤','Discurso especial'],reunion_ancianos:['👥','Reunión de ancianos'],reunion_pr_ancianos:['🤝','Reunión anual de los ancianos con los precursores regulares'],reunion_pr_circuito:['🎒','Reunión con los precursores del circuito'],campana:['📣','Campaña de predicación'],otro:['📌','Acontecimiento']};
+    propios.forEach(p=>N['propio_'+p.id]=[p.icono,p.nombre]);
     const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
     $('#pProx').innerHTML=`<a class="prox" href="agenda.html"><b>📅 Próximamente</b>${data.map(e=>{const n=N[e.tipo]||N.otro,d=new Date(e.fecha+'T12:00:00');
-      return `<span>${n[0]} <b>${d.getDate()} ${M[d.getMonth()]}</b> ${esc(e.titulo&&['otro','campana','reunion_ancianos'].includes(e.tipo)?e.titulo:n[1])}${(e.ver&&e.ver.length)||e.solo_ancianos?' 🔒':''}</span>`}).join('')}<i>Ver agenda y anuncios ›</i></a>`;
+      return `<span>${n[0]} <b>${d.getDate()} ${M[d.getMonth()]}</b> ${esc(e.titulo&&(['otro','campana','reunion_ancianos'].includes(e.tipo)||e.tipo.startsWith('propio_'))?e.titulo:n[1])}${(e.ver&&e.ver.length)||e.solo_ancianos?' 🔒':''}</span>`}).join('')}<i>Ver agenda y anuncios ›</i></a>`;
   }catch(e){}
 }
 // Apps externas (Gestión de Publicadores en Apps Script): se abren en otra pestaña y se les pasa la sesión al pedirla

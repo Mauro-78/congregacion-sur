@@ -322,7 +322,7 @@ function calcular(semana,reunion){
 }
 
 // ---------- datos ----------
-let NOMVMC=[],YO=null,EDITA=false,TAB='programa',CFG={dia_entre:3,dia_finde:6},LIS={},EV=[],R=[];
+let NOMVMC=[],YO=null,EDITA=false,CARGA_EV=false,TAB='programa',CFG={dia_entre:3,dia_finde:6},LIS={},EV=[],R=[];
 async function iniciar(){
   try{
     const {data:{session}}=await sb.auth.getSession();
@@ -332,7 +332,7 @@ async function iniciar(){
     YO=ses;
     const p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app==='turnos');
     if(!p){location.href='./';return}
-    EDITA=p.rol==='admin';
+    EDITA=p.rol==='admin';CARGA_EV=!!ses.es_super;   // los acontecimientos los carga solo el superusuario (lo controla Supabase)
     document.body.classList.toggle('solover',!EDITA);
     $('#quien').textContent=(ses.nombre||ses.usuario||'')+(EDITA?' · Encargado':' · Solo ver');
     document.body.classList.remove('sin-sesion');
@@ -543,15 +543,15 @@ function generar(desde,hasta,todo){
 // ---------- acontecimientos ----------
 function vEv(){
   const h=hoyISO();
-  let html=`<div class="barra"><span class="sub">Asambleas, Conmemoración y visitas cambian las reuniones de esa semana automáticamente.</span><span class="esp"></span><button class="btn p edita" id="nuevoEv">+ Acontecimiento</button></div>`;
+  let html=`<div class="barra"><span class="sub">Asambleas, Conmemoración y visitas cambian las reuniones de esa semana automáticamente.${EDITA&&!CARGA_EV?' Si falta alguno o cambió una fecha, avisale al administrador del portal.':''}</span><span class="esp"></span>${CARGA_EV?'<button class="btn p" id="nuevoEv">+ Acontecimiento</button>':''}</div>`;
   const lista=EV.slice().sort((a,b)=>a.fecha<b.fecha?1:-1);
   for(const e of lista)html+=`<div class="card anu ${e.tipo.startsWith('asamblea')?'especial':e.tipo==='conmemoracion'?'restriccion':''}" style="padding:12px 14px;margin-bottom:8px;${e.fecha<lunes(h)?'opacity:.6':''}">
-    <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(nomEv(e))}</b><button class="btn s edita" data-e="${e.id}">Editar</button></div>
+    <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(nomEv(e))}</b>${CARGA_EV?`<button class="btn s" data-e="${e.id}">Editar</button>`:''}</div>
     <div>${fLarga(e.fecha)} ${fD(e.fecha).getFullYear()}</div>
     <div class="sub">${efectoEv(e)}</div>${e.nota?`<div class="sub">${esc(e.nota)}</div>`:''}</div>`;
   if(!lista.length)html+='<div class="vacio">No hay acontecimientos cargados</div>';
   $('#vista').innerHTML=html;
-  if(EDITA){$('#nuevoEv').onclick=()=>editarEvento({tipo:'asamblea_sc',fecha:''});document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editarEvento(EV.find(e=>e.id==b.dataset.e)))}
+  if(CARGA_EV){$('#nuevoEv').onclick=()=>editarEvento({tipo:'asamblea_sc',fecha:''});document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>editarEvento(EV.find(e=>e.id==b.dataset.e)))}
 }
 function efectoEv(e){
   if(e.tipo.startsWith('asamblea'))return 'No hay reuniones esa semana.';
@@ -598,7 +598,7 @@ function editarEvento(e){
     // Quiénes lo ven: las asambleas, la visita y la Conmemoración nuevas son para todos; "Otro" hay que elegirlo
     const q=t==='otro'?$('#eV').value:nuevo?'todos':'igual';
     if(!q)return toast('Elegí quiénes lo ven');
-    if(q!=='igual'){fila.ver=q==='todos'?[]:q==='ancianos'?['ancianos']:['ancianos',q];fila.solo_ancianos=q==='ancianos'}
+    if(q!=='igual'){fila.ver=q==='todos'?[]:q==='ancianos'?['ancianos']:['ancianos',q];fila.solo_ancianos=q==='ancianos';fila.personas=[]}
     if(q==='todos'&&!await confirmarTodosEv(t==='otro'?fila.titulo||'Acontecimiento':nomEv(fila)))return;
     try{await chk(nuevo?sb.from('turnos_eventos').insert(fila):sb.from('turnos_eventos').update(fila).eq('id',e.id));
       await cargar();const n=await sincronizar(false);cerrar();await refrescar('Guardado'+(n?' · se actualizaron '+n+' reuniones':''))}catch(x){}
