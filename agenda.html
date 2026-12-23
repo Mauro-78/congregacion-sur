@@ -119,13 +119,14 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .verT{flex-basis:100%;font-size:13px;font-weight:700;color:var(--sub);margin-top:6px}
 .perBox{border:1px solid var(--linea);border-radius:10px;padding:10px;margin-top:6px;background:var(--card2)}
 .perEl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.perEl button{border:0;border-radius:18px;padding:9px 13px;background:var(--nbg);color:var(--ntx);font-weight:700;font-size:15px;cursor:pointer}
+.icoSel{display:flex;flex-wrap:wrap;gap:6px}.icoSel button{width:46px;height:46px;font-size:22px;border:2px solid var(--linea);border-radius:10px;background:var(--card);cursor:pointer}.icoSel button.on{border-color:var(--azul);background:var(--nbg)}
 .perLi{max-height:230px;overflow:auto;margin-top:8px}.perLi button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;min-height:46px;padding:8px 10px;border:0;border-bottom:1px solid var(--linea);background:transparent;color:var(--txt);font-size:16px;cursor:pointer}.perLi button .sub{margin-left:auto;white-space:nowrap}
 .secA{font-size:12.5px;font-weight:700;color:var(--sub);text-transform:uppercase;margin:10px 0 6px}
 .secA.ancianos{color:var(--atx)}
 .an{padding:11px 13px;margin-bottom:7px}.an.ancianos{border-left:4px solid var(--ama)}
 .anT{display:flex;gap:8px;align-items:flex-start}.anT b{flex:1;font-size:15px}
 .an .txt{white-space:pre-wrap;font-size:14px;margin-top:5px;line-height:1.45}
-.an .txt .rt{white-space:normal}.rt ul,.rt ol,.rtEd ul,.rtEd ol{margin:4px 0;padding-left:24px}.rt li,.rtEd li{margin:2px 0}
+.an .txt .rt,.ev .det .rt{white-space:normal}.rt ul,.rt ol,.rtEd ul,.rtEd ol{margin:4px 0;padding-left:24px}.rt li,.rtEd li{margin:2px 0}
 .rtBar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;border:1px solid var(--linea);border-bottom:0;border-radius:10px 10px 0 0;background:var(--card2)}
 .rtB{font:inherit;font-size:14px;min-width:36px;height:34px;padding:0 8px;border:1px solid var(--linea);border-radius:8px;background:var(--card);color:var(--txt);cursor:pointer}.rtB:active{transform:scale(.95)}
 .rtSep{width:1px;height:24px;background:var(--linea);margin:0 2px}.rtCols{display:inline-flex;gap:3px}.rtCol{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linea);cursor:pointer;padding:0}
@@ -250,7 +251,7 @@ function modal(html){$('#capa').innerHTML=`<div class="fondoM"><div class="modal
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
 function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
-let YO=null,EDITA=false,EDITA_AN=false;   // los anuncios los carga solo el superusuario; los acontecimientos, también los ancianos
+let YO=null,EDITA=false,CARGA=false;   // EDITA: anciano (ve lo de ancianos). CARGA: solo el superusuario carga anuncios y acontecimientos
 const yoNombre=()=>YO.nombre||YO.usuario||'';
 async function guardar(q,msg){const {error}=await q;if(error){toast('Error: '+error.message);return false}await cargar();cerrar();pintar();toast(msg||'Guardado');return true}
 async function iniciar(){
@@ -263,9 +264,9 @@ async function iniciar(){
     window.ES_SUPER=!!ses.es_super;let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
     if(!p&&true)p={rol:'ver'};
     if(!p){location.href='./';return}
-    EDITA=p.rol==='admin';EDITA_AN=!!ses.es_super;
-    document.body.classList.toggle('solover',!EDITA);
-    $('#quien').textContent=(ses.nombre||ses.usuario||'')+(EDITA?' · Puede editar':' · Solo ver');
+    EDITA=p.rol==='admin';CARGA=!!ses.es_super;
+    document.body.classList.toggle('solover',!CARGA);
+    $('#quien').textContent=(ses.nombre||ses.usuario||'')+(CARGA?' · Puede editar':' · Solo ver');
     document.body.classList.remove('sin-sesion');
   }catch(e){location.href='./?volver='+APP;return}
   await cargar();pintar();
@@ -274,8 +275,16 @@ async function iniciar(){
 const TIPOS=[['visita','Visita del superintendente de circuito','🧳'],['asamblea_rep','Asamblea de circuito con representante de la sucursal','🏟'],
   ['asamblea_sc','Asamblea de circuito con superintendente de circuito','🏟'],['asamblea_regional','Asamblea regional','🏟'],['conmemoracion','Conmemoración','🍷'],
   ['discurso_especial','Discurso especial','🎤'],['reunion_ancianos','Reunión de ancianos','👥'],['reunion_pr_ancianos','Reunión anual de los ancianos con los precursores regulares','🤝'],['reunion_pr_circuito','Reunión con todos los precursores del circuito','🎒'],['campana','Campaña de predicación','📣'],['otro','Otro acontecimiento','📌']];
-const tipo=t=>TIPOS.find(x=>x[0]===t)||TIPOS[TIPOS.length-1];
-const nomEv=e=>(e.tipo==='otro'||e.tipo==='campana'||e.tipo==='reunion_ancianos')&&e.titulo?e.titulo:tipo(e.tipo)[1];
+// Tipos creados por el superusuario (tabla ag_tipos_evento). En el acontecimiento se guardan como 'propio_<id>'
+let PROPIOS=[];
+const esPropio=t=>String(t||'').startsWith('propio_');
+const comoTipo=p=>['propio_'+p.id,p.nombre,p.icono];
+// Para elegir: los de siempre, los propios y al final "Otro". Uno quitado de la lista aparece solo si el acontecimiento ya lo usa
+const tiposElegir=actual=>[...TIPOS.slice(0,-1),...PROPIOS.filter(p=>p.activo||'propio_'+p.id===actual).map(comoTipo),TIPOS[TIPOS.length-1]];
+const tipo=t=>TIPOS.concat(PROPIOS.map(comoTipo)).find(x=>x[0]===t)||TIPOS[TIPOS.length-1];
+const conNombre=t=>['otro','campana','reunion_ancianos'].includes(t)||esPropio(t);
+const conHasta=t=>['otro','campana','asamblea_regional'].includes(t)||esPropio(t);
+const nomEv=e=>conNombre(e.tipo)&&e.titulo?e.titulo:tipo(e.tipo)[1];
 const masDias=(iso,n)=>{const d=fD(iso);d.setDate(d.getDate()+n);return isoD(d)};
 const lunes=iso=>{const d=fD(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d)};
 let EV=[],AN=[],verPasados=false,filtroAn='todos';
@@ -294,7 +303,7 @@ const etiqVer=(v,per)=>{
     if(k==='personas'){if(window.ES_SUPER){const n=(per||[]).map(nomPer);t.push(...(n.length>4?n.slice(0,3).concat((n.length-3)+' personas más'):n))}else t.push(v.length===1?'vos':'algunas personas')}
     else{const d=DIR.find(a=>a[0]===k);t.push(d?'el '+d[1]:(AUD.find(a=>a[0]===k)||[k,k])[1].toLowerCase())}});
   return '🔒 Solo '+t.join(', ').replace(/, ([^,]*)$/,' y $1')};
-function selVer(v,dirigir){return `<label>¿Quiénes lo ven?</label><div class="verSel" id="verSel"><label class="chk"><input type="checkbox" data-v="todos" ${!v.length?'checked':''}> Todos los publicadores</label>${AUD.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}</label>`).join('')}${dirigir?`<span class="verT">Solo para el Comité, un cargo o personas</span>${DIR.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}${a[0]==='comite'?' (Coordinador, Secretario y Sup. de Servicio)':''}</label>`).join('')}<label class="chk"><input type="checkbox" data-v="personas" ${v.includes('personas')?'checked':''}> 👤 Elegir personas</label>`:''}${window.ES_SUPER?`<label class="chk yoChk"><input type="checkbox" data-v="yo" ${v.includes('yo')?'checked':''}> 🔒 Solo yo (recordatorio personal)</label>`:''}</div>${dirigir?'<div class="perBox oculto" id="perBox"><div class="perEl" id="perEl"></div><input id="perB" type="search" placeholder="Buscar por nombre…" autocomplete="off"><div class="perLi" id="perLi"></div></div><div class="sub">Los ancianos ven también lo que va para ancianos, siervos ministeriales o precursores. Lo que va solo al Comité, a un cargo o a personas lo ven ellos y vos, nadie más.</div>':'<div class="sub">Los ancianos ven todo. Se puede elegir más de un grupo.</div>'}`}
+function selVer(v){return `<label>¿Quiénes lo ven?</label><div class="verSel" id="verSel"><label class="chk"><input type="checkbox" data-v="todos" ${!v.length?'checked':''}> Todos los publicadores</label>${AUD.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}</label>`).join('')}<span class="verT">Solo para el Comité, un cargo o personas</span>${DIR.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}${a[0]==='comite'?' (Coordinador, Secretario y Sup. de Servicio)':''}</label>`).join('')}<label class="chk"><input type="checkbox" data-v="personas" ${v.includes('personas')?'checked':''}> 👤 Elegir personas</label>${window.ES_SUPER?`<label class="chk yoChk"><input type="checkbox" data-v="yo" ${v.includes('yo')?'checked':''}> 🔒 Solo yo (recordatorio personal)</label>`:''}</div><div class="perBox oculto" id="perBox"><div class="perEl" id="perEl"></div><input id="perB" type="search" placeholder="Buscar por nombre…" autocomplete="off"><div class="perLi" id="perLi"></div></div><div class="sub">Los ancianos ven también lo que va para ancianos, siervos ministeriales o precursores. Lo que va solo al Comité, a un cargo o a personas lo ven ellos y vos, nadie más.</div>`}
 // exigir: si se destilda todo no vuelve solo a “Todos los publicadores”; hay que elegir
 function activarVer(exigir){const cs=[...document.querySelectorAll('#verSel input')];cs.forEach(c=>c.onchange=()=>{if(c.dataset.v==='todos'||c.dataset.v==='yo'){if(c.checked)cs.forEach(x=>{if(x!==c)x.checked=false})}else if(c.checked){cs[0].checked=false;cs.forEach(x=>{if(x.dataset.v==='yo')x.checked=false})}if(!exigir&&!cs.some(x=>x.checked))cs[0].checked=true;verPersonas()});verPersonas()}
 function verPersonas(){
@@ -315,10 +324,10 @@ let _vistoOk=false;
 async function cargar(){
   if(!_vistoOk){_vistoOk=true;sb.rpc('marcar_visto',{p_app:'agenda'}).then(()=>{},()=>{})}
   if(EDITA)try{await sb.rpc('limpiar_anuncios')}catch(e){}
-  const r=await Promise.all([sb.from('turnos_eventos').select('*').order('fecha'),sb.from('ag_anuncios').select('*').order('mes',{ascending:false}).order('orden')]);
-  const err=r.find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
+  const r=await Promise.all([sb.from('turnos_eventos').select('*').order('fecha'),sb.from('ag_anuncios').select('*').order('mes',{ascending:false}).order('orden'),sb.from('ag_tipos_evento').select('*').order('nombre')]);
+  const err=r.slice(0,2).find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
   if(window.ES_SUPER&&!PERS.length){const {data}=await sb.rpc('agenda_personas');PERS=data||[]}
-  EV=r[0].data.sort((a,b)=>a.fecha<b.fecha?-1:1);AN=r[1].data;
+  EV=r[0].data.sort((a,b)=>a.fecha<b.fecha?-1:1);AN=r[1].data;PROPIOS=r[2].data||[];
 }
 function cuando(iso){
   const h=hoyISO(),n=Math.round((fD(iso)-fD(h))/864e5);
@@ -329,7 +338,7 @@ function pintar(){
   const h=hoyISO();
   const fin=e=>e.fecha_fin||(e.tipo==='visita'?masDias(e.fecha,5):e.fecha);
   const prox=EV.filter(e=>fin(e)>=h),pas=EV.filter(e=>fin(e)<h&&e.fecha>=masDias(h,-365)).reverse();
-  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button>${EDITA_AN?'<button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="bPdf">📄 Cargar desde PDF</button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto">':''}</div>
+  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button><button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="bPdf">📄 Cargar desde PDF</button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto"></div>
     <h2 class="tsec">📅 Próximos acontecimientos</h2>`;
   html+=prox.length?prox.map(tarjetaEv).join(''):'<div class="vacio">No hay acontecimientos próximos cargados</div>';
   if(pas.length)html+=`<button class="btn s" id="vPas" style="margin-top:6px">${verPasados?'Ocultar':'Ver'} los del último año (${pas.length})</button>${verPasados?'<div style="margin-top:8px;opacity:.7">'+pas.map(tarjetaEv).join('')+'</div>':''}`;
@@ -349,15 +358,16 @@ function pintar(){
       const av=verDe(a);const sec=(av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av,a.personas).replace('🔒 Solo ','Para '):'Para la congregación'));
       if(sec!==secAnt){secAnt=sec;html+=`<div class="secA ${a.para}">${esc(sec)}</div>`}
       const plano=rtPlano(a.texto),largo=plano.length>260;
-      html+=`<div class="card an ${a.para}"><div class="anT"><b>${esc(a.titulo)}</b>${av.length&&(EDITA||av.some(k=>CLAVES_DIR.includes(k)))?`<span class="tag">${esc(etiqVer(av,a.personas))}</span>`:''}${EDITA_AN?`<button class="btn s" data-an="${a.id}">Editar</button>`:''}</div>
+      html+=`<div class="card an ${a.para}"><div class="anT"><b>${esc(a.titulo)}</b>${av.length&&(EDITA||av.some(k=>CLAVES_DIR.includes(k)))?`<span class="tag">${esc(etiqVer(av,a.personas))}</span>`:''}${CARGA?`<button class="btn s" data-an="${a.id}">Editar</button>`:''}</div>
         ${largo?`<details><summary><span class="ini">${esc(plano.slice(0,220))}…</span> <span class="mas">Leer más</span></summary><div class="txt">${rtMostrar(a.texto)}</div></details>`:`<div class="txt">${rtMostrar(a.texto)}</div>`}</div>`;
     }
   }
   $('#vista').innerHTML=html;
   if($('#vPas'))$('#vPas').onclick=()=>{verPasados=!verPasados;pintar()};
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroAn=b.dataset.f;pintar()});
-  if(EDITA){
-    $('#nEv').onclick=()=>editarEv({tipo:'otro',fecha:'',solo_ancianos:false});if(EDITA_AN){$('#nAn').onclick=()=>editarAn({mes:h.slice(0,8)+'01',para:'congregacion'});$('#bPdf').onclick=()=>$('#fPdf').click();$('#fPdf').onchange=e=>{const f=e.target.files[0];e.target.value='';elegirPdf(f)}}
+  if(CARGA){
+    $('#nEv').onclick=()=>editarEv({tipo:'otro',fecha:'',solo_ancianos:false});
+    $('#nAn').onclick=()=>editarAn({mes:h.slice(0,8)+'01',para:'congregacion'});$('#bPdf').onclick=()=>$('#fPdf').click();$('#fPdf').onchange=e=>{const f=e.target.files[0];e.target.value='';elegirPdf(f)};
     document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>editarEv(EV.find(e=>e.id==b.dataset.ev)));
     document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>editarAn(AN.find(a=>a.id==b.dataset.an)));
   }
@@ -368,24 +378,27 @@ function tarjetaEv(e){
   if(e.fecha_fin&&e.fecha_fin!==e.fecha)sub=d.getDate()+' de '+MESES[d.getMonth()]+' al '+fLarga(e.fecha_fin);
   if(e.tipo==='discurso_especial'&&fD(e.fecha).getDay()===1)sub='Semana del '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear();
   const vv=verDe(e);return `<div class="card ev ${vv.length?'anc':''}"><div class="fe"><b>${d.getDate()}</b><span>${MESES[d.getMonth()].slice(0,3)}</span></div>
-    <div style="flex:1;min-width:0"><div class="et">${ic} ${esc(nomEv(e))} ${vv.length?`<span class="tag">${esc(etiqVer(vv))}</span>`:''}</div>
+    <div style="flex:1;min-width:0"><div class="et">${ic} ${esc(nomEv(e))} ${vv.length?`<span class="tag">${esc(etiqVer(vv,e.personas))}</span>`:''}</div>
       <div class="sub">${esc(sub)} · <b>${cuando(e.fecha)}</b></div>
       ${e.tipo==='visita'&&e.fecha_precursores?`<div class="sub">Reunión con los precursores: ${fLarga(e.fecha_precursores)}</div>`:''}
-      ${e.detalle?`<div class="det">${esc(e.detalle)}</div>`:''}</div>
-    ${EDITA?`<button class="btn s" data-ev="${e.id}">Editar</button>`:''}</div>`;
+      ${e.detalle?`<div class="det">${rtMostrar(e.detalle)}</div>`:''}</div>
+    ${CARGA?`<button class="btn s" data-ev="${e.id}">Editar</button>`:''}</div>`;
 }
 function editarEv(e){
-  const nuevo=!e.id;
+  const nuevo=!e.id;perSel=[...(e.personas||[])];
   modal(`<h2>${nuevo?'Nuevo acontecimiento':'Editar acontecimiento'}</h2>
-    <label>Tipo</label><select id="eT">${TIPOS.map(t=>`<option value="${t[0]}">${t[2]} ${t[1]}</option>`).join('')}</select>
-    <div id="eTitC"><label>Nombre</label><input id="eTi" value="${esc(e.titulo||'')}" placeholder="Ej.: Reunión trimestral de ancianos"></div>
+    <label>Tipo</label><select id="eT"></select>
+    <button type="button" class="btn s oculto" id="eTCam" style="margin-top:8px">✏️ Cambiar o quitar este tipo</button>
+    <div class="perBox oculto" id="eTBox"></div>
+    <div id="eTitC"><label id="eTiL">Nombre</label><input id="eTi" value="${esc(e.titulo||'')}" placeholder="Ej.: Reunión trimestral de ancianos"></div>
     <div class="fila"><div><label id="eFL">Fecha</label><input type="date" id="eF" value="${e.fecha||''}"></div><div id="eFinC"><label>Hasta (opcional)</label><input type="date" id="eFin" value="${e.fecha_fin||''}"></div></div>
     <div id="ePC"><label>Reunión con los precursores (miércoles o jueves)</label><input type="date" id="eP" value="${e.fecha_precursores||''}"><div class="sub" id="ePD"></div></div>
-    <label>Detalle</label><textarea id="eD">${esc(e.detalle||'')}</textarea>
+    <label>Detalle</label>${rtEditor('eD',e.detalle||'')}
     ${selVer(verDe(e))}
     <div class="sub" id="eEf" style="margin-top:6px"></div>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="eDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="eOk">Guardar</button></div>`);
-  $('#eT').value=e.tipo;activarVer(true);if(nuevo&&e.tipo==='otro')sinElegir();
+  const pintarTipos=v=>{$('#eT').innerHTML=tiposElegir(e.tipo).map(t=>`<option value="${esc(t[0])}">${esc(t[2]+' '+t[1])}</option>`).join('')+'<option value="_nuevo">➕ Crear un tipo nuevo…</option>';$('#eT').value=v};
+  pintarTipos(e.tipo);activarVer(true);rtActivar('eD');if(nuevo&&e.tipo==='otro')sinElegir();
   let toco=false;$('#verSel').addEventListener('change',()=>{toco=true});
   const ajustarPrec=()=>{const f=$('#eF').value,p=$('#eP');
     if($('#eT').value!=='visita'||!f||fD(f).getDay()!==2){p.removeAttribute('min');p.removeAttribute('max');p.disabled=true;$('#ePD').textContent='Primero elegí el martes de la visita';return}
@@ -393,30 +406,58 @@ function editarEv(e){
     $('#ePD').textContent=fD(p.value).getDay()===3?'Miércoles '+fD(mi).getDate()+'/'+(fD(mi).getMonth()+1)+' (o elegí el jueves)':'Jueves '+fD(ju).getDate()+'/'+(fD(ju).getMonth()+1)+' (o elegí el miércoles)'};
   let tipoAnt=e.tipo;
   const ui=()=>{const t=$('#eT').value;
-    $('#eTitC').classList.toggle('oculto',!['otro','campana','reunion_ancianos'].includes(t));$('#ePC').classList.toggle('oculto',t!=='visita');$('#eFinC').classList.toggle('oculto',!['otro','campana','asamblea_regional'].includes(t));
+    if(t==='_nuevo'){$('#eTCam').classList.add('oculto');return editarTipo(null,v=>{pintarTipos(v||tipoAnt);ui()})}
+    $('#eTBox').classList.add('oculto');$('#eTBox').innerHTML='';$('#eTCam').classList.toggle('oculto',!esPropio(t));
+    $('#eTiL').textContent=esPropio(t)?'Nombre (opcional, si querés que diga otra cosa)':'Nombre';
+    $('#eTitC').classList.toggle('oculto',!conNombre(t));$('#ePC').classList.toggle('oculto',t!=='visita');$('#eFinC').classList.toggle('oculto',!conHasta(t));
     $('#eFL').textContent=t==='visita'?'Martes en que comienza la visita':t==='discurso_especial'?'Fecha (o lunes de esa semana)':'Fecha';
-    if(t!==tipoAnt){if(VER_TIPO[t])ponerVer(VER_TIPO[t]);else if((nuevo||VER_TIPO[tipoAnt])&&!(toco&&leerVer().length)){if(t==='otro')sinElegir();else ponerVer([])}tipoAnt=t}
+    if(t!==tipoAnt){if(VER_TIPO[t])ponerVer(VER_TIPO[t]);else if((nuevo||VER_TIPO[tipoAnt])&&!(toco&&leerVer().length)){if(t==='otro'||esPropio(t))sinElegir();else ponerVer([])}tipoAnt=t;verPersonas()}
     ajustarPrec();
-    $('#eEf').textContent=['visita','conmemoracion'].includes(t)||t.startsWith('asamblea')?'ℹ️ También cambia automáticamente las reuniones en Turnos de servicio.':''};
+    $('#eEf').textContent=['visita','conmemoracion'].includes(t)||t.startsWith('asamblea')?'ℹ️ También cambia automáticamente las reuniones en Turnos de servicio, siempre que lo vean todos los publicadores.':''};
+  $('#eTCam').onclick=()=>{$('#eTCam').classList.add('oculto');const t=$('#eT').value;editarTipo(PROPIOS.find(p=>'propio_'+p.id===t),v=>{pintarTipos(v||(t===e.tipo?t:'otro'));ui()})};
   $('#eT').onchange=ui;$('#eF').onchange=ui;$('#eP').onchange=ui;ui();
   $('#eOk').onclick=()=>{
     const t=$('#eT').value,f=$('#eF').value,p=t==='visita'?($('#eP').value||null):null,fin=$('#eFin').value||null;
+    if(!$('#eTBox').classList.contains('oculto'))return toast('Primero terminá con el tipo: guardalo o tocá “Volver”');
     if(!f)return toast('Falta la fecha');
     if(t==='visita'&&fD(f).getDay()!==2)return toast('Elegí el martes en que comienza la visita');
     if(t==='visita'&&!p)return toast('Elegí el día de la reunión con los precursores');
     if(fin&&fin<f)return toast('“Hasta” no puede ser antes de la fecha');
     if(!$('#verSel input:checked'))return toast('Elegí quiénes lo ven');
-    const fila={tipo:t,fecha:f,fecha_precursores:p,fecha_fin:['otro','campana','asamblea_regional'].includes(t)?fin:null,titulo:['otro','campana','reunion_ancianos'].includes(t)?$('#eTi').value.trim():'',detalle:$('#eD').value.trim(),ver:leerVer()};fila.solo_ancianos=fila.ver.length===1&&fila.ver[0]==='ancianos';
+    const ver=leerVer();if(ver.includes('personas')&&!perSel.length)return toast('Elegí al menos una persona');
+    const fila={tipo:t,fecha:f,fecha_precursores:p,fecha_fin:conHasta(t)?fin:null,titulo:conNombre(t)?$('#eTi').value.trim():'',detalle:rtValor('eD'),ver,personas:ver.includes('personas')?perSel:[]};fila.solo_ancianos=fila.ver.length===1&&fila.ver[0]==='ancianos';
     if(nuevo)fila.creado_por=yoNombre();
     if(!fila.ver.length&&evDeAncianos(fila))return toast('Esto parece ser de los ancianos o de un cargo: no puede ir para todos. Corregí quiénes lo ven.');
     const va=()=>guardar(nuevo?sb.from('turnos_eventos').insert(fila):sb.from('turnos_eventos').update(fila).eq('id',e.id));
-    const menciona=evMenciona(fila)&&fila.detalle!==(e.detalle||'').trim();
+    const menciona=evMenciona(fila)&&rtPlano(fila.detalle)!==rtPlano(e.detalle).trim();
     if(!fila.ver.length&&(nuevo||verDe(e).length||menciona))confirmarTodos([nomEv(fila)],va,0,'acontecimiento',menciona?'El detalle menciona a los ancianos o a un cargo. Fijate que se pueda mostrar a todos.':'');else va();
   };
   if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('turnos_eventos').delete().eq('id',e.id),'Borrado'));
 }
 
-// ===== Texto con formato (anuncios) =====
+// ----- Crear, cambiar o quitar un tipo propio (dentro del formulario) -----
+const ICONOS=['📌','📅','👥','🤝','📖','🎓','🎤','🎶','🍽️','🧹','🔧','🏠','🚌','💻','❤️','⭐'];
+function editarTipo(p,listo){
+  const caja=$('#eTBox');let ic=p?p.icono:ICONOS[0];caja.classList.remove('oculto');
+  caja.innerHTML=`<b>${p?'Cambiar este tipo':'Nuevo tipo de acontecimiento'}</b><label>¿Cómo se llama?</label><input id="tN" maxlength="80" value="${esc(p?p.nombre:'')}" placeholder="Ej.: Limpieza del Salón" autocomplete="off">
+    <label>Elegí un dibujo</label><div class="icoSel" id="tI">${[...new Set([ic,...ICONOS])].map(i=>`<button type="button" data-i="${esc(i)}" class="${i===ic?'on':''}">${esc(i)}</button>`).join('')}</div>
+    ${p?'<div class="sub" style="margin-top:8px">Si lo quitás de la lista, los acontecimientos que ya lo usan no cambian.</div>':''}
+    <div class="pie">${p&&p.activo?'<button type="button" class="btn d izq" id="tQ">Quitar de la lista</button>':''}<button type="button" class="btn" id="tV">Volver</button><button type="button" class="btn p" id="tG">${p?'Guardar tipo':'Crear tipo'}</button></div>`;
+  caja.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ic=b.dataset.i;caja.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',x===b))});
+  const actual=p?'propio_'+p.id:'';
+  $('#tV').onclick=()=>listo(actual);
+  const grabar=async(q,msg,quitado)=>{const {data,error}=await q.select().single();if(error)return toast('Error: '+error.message);
+    PROPIOS=PROPIOS.filter(x=>x.id!==data.id).concat(data).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));listo(quitado?'':'propio_'+data.id);pintar();toast(msg)};
+  if($('#tQ'))$('#tQ').onclick=()=>grabar(sb.from('ag_tipos_evento').update({activo:false}).eq('id',p.id),'Quitado de la lista',true);
+  $('#tG').onclick=()=>{
+    const nombre=$('#tN').value.trim().replace(/\s+/g,' ');if(!nombre)return toast('Escribí cómo se llama');
+    if(TIPOS.some(t=>norm(t[1])===norm(nombre))||PROPIOS.some(x=>x!==p&&x.activo&&norm(x.nombre)===norm(nombre)))return toast('Ya hay un tipo con ese nombre');
+    const viejo=!p&&PROPIOS.find(x=>norm(x.nombre)===norm(nombre)),f={nombre,icono:ic,activo:true},id=p?p.id:viejo&&viejo.id;   // si se había quitado, vuelve
+    grabar(id?sb.from('ag_tipos_evento').update(f).eq('id',id):sb.from('ag_tipos_evento').insert(f),p?'Tipo guardado':'Tipo creado')};
+  $('#tN').focus();
+}
+
+// ===== Texto con formato (anuncios y acontecimientos) =====
 const RT='<!--rt-->';
 const RT_FUENTES={'':'',serif:'Georgia, "Times New Roman", serif',mono:'"Courier New", monospace',redonda:'"Trebuchet MS", Verdana, sans-serif'};
 const RT_TAM={'':'',p:'0.85em',g:'1.25em',xg:'1.55em'};
@@ -477,7 +518,7 @@ function editarAn(a){
   const nuevo=!a.id;perSel=[...(a.personas||[])];
   modal(`<h2>${nuevo?'Nuevo anuncio':'Editar anuncio'}</h2>
     <div class="fila"><div><label>Mes</label><input type="month" id="aM" value="${(a.mes||'').slice(0,7)}"></div>
-    </div>${selVer(verDe(a),true)}
+    </div>${selVer(verDe(a))}
     <label>Sección</label><input id="aS" list="dlS" value="${esc(a.seccion||'')}" placeholder="Ej.: Para las congregaciones de Argentina y Uruguay"><datalist id="dlS">${secciones().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
     <label>Título</label><input id="aT" value="${esc(a.titulo||'')}">
     <label>Texto</label>${rtEditor('aX',a.texto||'')}
@@ -503,8 +544,8 @@ const esEncabezado=t=>!/^\d/.test(t)&&t===t.toUpperCase()&&/[A-Z]{3}/.test(t)&&(
 const sinElegir=()=>document.querySelectorAll('#verSel input').forEach(c=>c.checked=false);
 const avisoAncianos=()=>toast('La sección o el texto dice que es para los ancianos o un cargo: no puede ir para todos. Corregí quiénes lo ven o la sección.');
 // Acontecimientos: ¿es algo de los ancianos? (los hogares de ancianos no cuentan)
-const evDeAncianos=e=>['reunion_ancianos','reunion_pr_ancianos'].includes(e.tipo)||/ancian|comite de servicio|siervos? ministerial/.test(norm(e.titulo).replace(/(hogar|residencia)(es|s)? de ancianos/g,''))||esDeAncianos({titulo:'',texto:e.detalle});
-const evMenciona=e=>/ancian|comite de servicio|siervos? ministerial/.test(norm(e.detalle).replace(/(hogar|residencia)(es|s)? de ancianos/g,''));
+const evDeAncianos=e=>['reunion_ancianos','reunion_pr_ancianos'].includes(e.tipo)||/ancian|comite de servicio|siervos? ministerial/.test(norm((e.titulo||'')+' '+(esPropio(e.tipo)?tipo(e.tipo)[1]:'')).replace(/(hogar|residencia)(es|s)? de ancianos/g,''))||esDeAncianos({titulo:'',texto:rtPlano(e.detalle)});
+const evMenciona=e=>/ancian|comite de servicio|siervos? ministerial/.test(norm(rtPlano(e.detalle)).replace(/(hogar|residencia)(es|s)? de ancianos/g,''));
 function confirmarTodos(titulos,si,otros,cosa,ojo){
   cosa=cosa||'anuncio';
   const f=document.createElement('div');f.className='fondoM';
@@ -680,7 +721,7 @@ function revisarPdf(xs,mes,imagenes){
   const editar=i=>{
     const x=xs[i],y=$('#capa .fondoM').scrollTop;perSel=[...x.personas];
     const volver=()=>{lista();$('#capa .fondoM').scrollTop=y};
-    const f=modal(`<h2>Corregir antes de publicar</h2>${selVer(x.ver||[],true)}
+    const f=modal(`<h2>Corregir antes de publicar</h2>${selVer(x.ver||[])}
       <label>Sección</label><input id="aS" value="${esc(x.seccion)}"><label>Título</label><input id="aT" value="${esc(x.titulo)}">
       <label>Texto</label>${rtEditor('aX',RT+x.html)}
       <div class="pie rvPie"><button class="btn" data-x>Volver sin cambiar</button><button class="btn p" id="aOk">Listo</button></div>`);
