@@ -561,7 +561,7 @@ function efectoEv(e){
 }
 function confirmarTodosEv(titulo){return new Promise(ok=>{
   const f=document.createElement('div');f.className='fondoM';
-  f.innerHTML=`<div class="modal"><button class="xCerrar" title="Volver" aria-label="Volver">✕</button><h2>👥 ¿Es para todos los publicadores?</h2><p>Este acontecimiento lo va a ver <b>toda la congregación</b>:</p><p style="font-size:16.5px"><b>${esc(titulo)}</b></p>
+  f.innerHTML=`<div class="modal"><button class="xAuto xCerrar" title="Volver" aria-label="Volver">✕</button><h2>👥 ¿Es para todos los publicadores?</h2><p>Este acontecimiento lo va a ver <b>toda la congregación</b>:</p><p style="font-size:16.5px"><b>${esc(titulo)}</b></p>
     <div class="pie"><button class="btn" data-no>Volver</button><button class="btn p" data-si>Sí, es para todos</button></div></div>`;
   $('#capa').appendChild(f);const fin=v=>{f.remove();ok(v)};
   f.querySelector('.xCerrar').onclick=f.querySelector('[data-no]').onclick=()=>fin(false);f.querySelector('[data-si]').onclick=()=>fin(true)})}
