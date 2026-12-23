@@ -115,7 +115,11 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--abg);color:var(--atx)}
 .anios{display:flex;flex-wrap:wrap;gap:6px}
 .mesA{margin:18px 0 6px;font-size:14px;font-weight:800;color:var(--mes);text-transform:uppercase;letter-spacing:.05em}
-.verSel{display:flex;flex-wrap:wrap;gap:4px 16px}.verSel .chk{margin:4px 0}.verSel .yoChk{color:#b06000;font-weight:700}
+.verSel{display:flex;flex-wrap:wrap;gap:4px 16px}.verSel .chk{margin:4px 0}.verSel .yoChk{color:var(--atx);font-weight:700}
+.verT{flex-basis:100%;font-size:13px;font-weight:700;color:var(--sub);margin-top:6px}
+.perBox{border:1px solid var(--linea);border-radius:10px;padding:10px;margin-top:6px;background:var(--card2)}
+.perEl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.perEl button{border:0;border-radius:18px;padding:9px 13px;background:var(--nbg);color:var(--ntx);font-weight:700;font-size:15px;cursor:pointer}
+.perLi{max-height:230px;overflow:auto;margin-top:8px}.perLi button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;min-height:46px;padding:8px 10px;border:0;border-bottom:1px solid var(--linea);background:transparent;color:var(--txt);font-size:16px;cursor:pointer}.perLi button .sub{margin-left:auto;white-space:nowrap}
 .secA{font-size:12.5px;font-weight:700;color:var(--sub);text-transform:uppercase;margin:10px 0 6px}
 .secA.ancianos{color:var(--atx)}
 .an{padding:11px 13px;margin-bottom:7px}.an.ancianos{border-left:4px solid var(--ama)}
@@ -235,7 +239,7 @@ function modal(html){$('#capa').innerHTML=`<div class="fondoM"><div class="modal
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
 function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
-let YO=null,EDITA=false;
+let YO=null,EDITA=false,EDITA_AN=false;   // los anuncios los carga solo el superusuario; los acontecimientos, también los ancianos
 const yoNombre=()=>YO.nombre||YO.usuario||'';
 async function guardar(q,msg){const {error}=await q;if(error){toast('Error: '+error.message);return false}await cargar();cerrar();pintar();toast(msg||'Guardado');return true}
 async function iniciar(){
@@ -248,7 +252,7 @@ async function iniciar(){
     window.ES_SUPER=!!ses.es_super;let p=ses.es_super?{rol:'admin'}:(ses.permisos||[]).find(x=>x.app===APP);
     if(!p&&true)p={rol:'ver'};
     if(!p){location.href='./';return}
-    EDITA=p.rol==='admin';
+    EDITA=p.rol==='admin';EDITA_AN=!!ses.es_super;
     document.body.classList.toggle('solover',!EDITA);
     $('#quien').textContent=(ses.nombre||ses.usuario||'')+(EDITA?' · Puede editar':' · Solo ver');
     document.body.classList.remove('sin-sesion');
@@ -267,10 +271,32 @@ let EV=[],AN=[],verPasados=false,filtroAn='todos';
 // ¿Quiénes lo ven? (vacío = todos los publicadores; los ancianos ven todo)
 const AUD=[['ancianos','Ancianos'],['sm','Siervos ministeriales'],['pr','Precursores regulares']];
 const VER_TIPO={reunion_ancianos:['ancianos'],reunion_pr_ancianos:['ancianos','pr'],reunion_pr_circuito:['ancianos','pr']};
+// Dirigidos a un cargo o a personas: los ve solo quien corresponde y el superusuario (lo controla Supabase)
+const DIR=[['secretario','Secretario'],['servicio','Superintendente de Servicio']];
+const CLAVES_DIR=['secretario','servicio','personas'];
+let PERS=[],perSel=[];   // personas para elegir (solo superusuario) y las elegidas en el formulario
+const nomPer=id=>(PERS.find(p=>p.id===id)||{}).nombre||'(sin usuario)';
 const verDe=x=>(x.ver&&x.ver.length)?x.ver:((x.solo_ancianos||x.para==='ancianos')?['ancianos']:[]);
-const etiqVer=v=>v.includes('yo')?'🔒 Solo vos (recordatorio)':v.length?'🔒 Solo '+v.map(k=>(AUD.find(a=>a[0]===k)||[k,k])[1].toLowerCase()).join(', ').replace(/, ([^,]*)$/,' y $1'):'';
-function selVer(v){return `<label>¿Quiénes lo ven?</label><div class="verSel" id="verSel"><label class="chk"><input type="checkbox" data-v="todos" ${!v.length?'checked':''}> Todos los publicadores</label>${AUD.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}</label>`).join('')}${window.ES_SUPER?`<label class="chk yoChk"><input type="checkbox" data-v="yo" ${v.includes('yo')?'checked':''}> 🔒 Solo yo (recordatorio personal)</label>`:''}</div><div class="sub">Los ancianos ven todo. Se puede elegir más de un grupo.</div>`}
-function activarVer(){const cs=[...document.querySelectorAll('#verSel input')];cs.forEach(c=>c.onchange=()=>{if(c.dataset.v==='todos'||c.dataset.v==='yo'){if(c.checked)cs.forEach(x=>{if(x!==c)x.checked=false})}else if(c.checked){cs[0].checked=false;cs.forEach(x=>{if(x.dataset.v==='yo')x.checked=false})}if(!cs.some(x=>x.checked))cs[0].checked=true})}
+const etiqVer=(v,per)=>{
+  if(v.includes('yo'))return '🔒 Solo vos (recordatorio)';if(!v.length)return '';
+  const t=[];v.forEach(k=>{
+    if(k==='personas'){if(window.ES_SUPER){const n=(per||[]).map(nomPer);t.push(...(n.length>4?n.slice(0,3).concat((n.length-3)+' personas más'):n))}else t.push(v.length===1?'vos':'algunas personas')}
+    else{const d=DIR.find(a=>a[0]===k);t.push(d?'el '+d[1]:(AUD.find(a=>a[0]===k)||[k,k])[1].toLowerCase())}});
+  return '🔒 Solo '+t.join(', ').replace(/, ([^,]*)$/,' y $1')};
+function selVer(v,dirigir){return `<label>¿Quiénes lo ven?</label><div class="verSel" id="verSel"><label class="chk"><input type="checkbox" data-v="todos" ${!v.length?'checked':''}> Todos los publicadores</label>${AUD.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}</label>`).join('')}${dirigir?`<span class="verT">Solo para un cargo o para personas</span>${DIR.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}</label>`).join('')}<label class="chk"><input type="checkbox" data-v="personas" ${v.includes('personas')?'checked':''}> 👤 Elegir personas</label>`:''}${window.ES_SUPER?`<label class="chk yoChk"><input type="checkbox" data-v="yo" ${v.includes('yo')?'checked':''}> 🔒 Solo yo (recordatorio personal)</label>`:''}</div>${dirigir?'<div class="perBox oculto" id="perBox"><div class="perEl" id="perEl"></div><input id="perB" type="search" placeholder="Buscar por nombre…" autocomplete="off"><div class="perLi" id="perLi"></div></div><div class="sub">Los ancianos ven también lo que va para cualquier grupo. Lo que va solo a un cargo o a personas lo ven ellas y vos, nadie más.</div>':'<div class="sub">Los ancianos ven todo. Se puede elegir más de un grupo.</div>'}`}
+function activarVer(){const cs=[...document.querySelectorAll('#verSel input')];cs.forEach(c=>c.onchange=()=>{if(c.dataset.v==='todos'||c.dataset.v==='yo'){if(c.checked)cs.forEach(x=>{if(x!==c)x.checked=false})}else if(c.checked){cs[0].checked=false;cs.forEach(x=>{if(x.dataset.v==='yo')x.checked=false})}if(!cs.some(x=>x.checked))cs[0].checked=true;verPersonas()});verPersonas()}
+function verPersonas(){
+  const caja=$('#perBox');if(!caja)return;
+  caja.classList.toggle('oculto',!document.querySelector('#verSel [data-v=personas]').checked);
+  const pintarP=()=>{
+    $('#perEl').innerHTML=perSel.length?perSel.map(id=>`<button type="button" data-q="${id}" title="Sacar">${esc(nomPer(id))} ✕</button>`).join(''):'<span class="sub">Todavía no elegiste a nadie</span>';
+    const q=norm($('#perB').value).split(/\s+/).filter(Boolean),xs=PERS.filter(p=>p.activo&&q.every(t=>norm(p.nombre).includes(t)));
+    $('#perLi').innerHTML=xs.map(p=>`<button type="button" data-p="${p.id}"><span>${perSel.includes(p.id)?'✅':'⬜'}</span><span>${esc(p.nombre)}</span>${p.grupo?`<span class="sub">Grupo ${p.grupo}</span>`:''}</button>`).join('')||'<div class="sub" style="padding:10px">No se encontró a nadie. Solo aparecen los que tienen usuario.</div>';
+    const alternar=id=>{perSel=perSel.includes(id)?perSel.filter(x=>x!==id):perSel.concat(id);const y=$('#perLi').scrollTop;pintarP();$('#perLi').scrollTop=y};
+    caja.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>alternar(b.dataset.q));caja.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>alternar(b.dataset.p));
+  };
+  $('#perB').oninput=pintarP;pintarP();
+}
 function ponerVer(v){document.querySelectorAll('#verSel input').forEach(c=>c.checked=c.dataset.v==='todos'?!v.length:v.includes(c.dataset.v))}
 const leerVer=()=>[...document.querySelectorAll('#verSel input:checked')].map(c=>c.dataset.v).filter(v=>v!=='todos');
 let _vistoOk=false;
@@ -279,6 +305,7 @@ async function cargar(){
   if(EDITA)try{await sb.rpc('limpiar_anuncios')}catch(e){}
   const r=await Promise.all([sb.from('turnos_eventos').select('*').order('fecha'),sb.from('ag_anuncios').select('*').order('mes',{ascending:false}).order('orden')]);
   const err=r.find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
+  if(window.ES_SUPER&&!PERS.length){const {data}=await sb.rpc('agenda_personas');PERS=data||[]}
   EV=r[0].data.sort((a,b)=>a.fecha<b.fecha?-1:1);AN=r[1].data;
 }
 function cuando(iso){
@@ -290,7 +317,7 @@ function pintar(){
   const h=hoyISO();
   const fin=e=>e.fecha_fin||(e.tipo==='visita'?masDias(e.fecha,5):e.fecha);
   const prox=EV.filter(e=>fin(e)>=h),pas=EV.filter(e=>fin(e)<h&&e.fecha>=masDias(h,-365)).reverse();
-  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button><button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="pegar">📋 Pegar anuncios del mes</button></div>
+  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button>${EDITA_AN?'<button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="pegar">📋 Pegar anuncios del mes</button>':''}</div>
     <h2 class="tsec">📅 Próximos acontecimientos</h2>`;
   html+=prox.length?prox.map(tarjetaEv).join(''):'<div class="vacio">No hay acontecimientos próximos cargados</div>';
   if(pas.length)html+=`<button class="btn s" id="vPas" style="margin-top:6px">${verPasados?'Ocultar':'Ver'} los del último año (${pas.length})</button>${verPasados?'<div style="margin-top:8px;opacity:.7">'+pas.map(tarjetaEv).join('')+'</div>':''}`;
@@ -302,15 +329,15 @@ function pintar(){
   if(!meses.length)html+='<div class="vacio">No hay anuncios</div>';
   for(const m of meses){
     const d=fD(m);html+=`<div class="mesA">${MESES[d.getMonth()]} ${d.getFullYear()}</div>`;
-    const secDe=a=>{const av=verDe(a);return (av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av).replace('🔒 Solo ','Para '):'Para la congregación'))};
+    const secDe=a=>{const av=verDe(a);return (av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av,a.personas).replace('🔒 Solo ','Para '):'Para la congregación'))};
     const minSec={};vis.filter(a=>a.mes===m).forEach(a=>{const k=secDe(a);minSec[k]=Math.min(minSec[k]??1e9,a.orden)});   // lo más nuevo arriba
     const delMes=vis.filter(a=>a.mes===m).sort((a,b)=>(minSec[secDe(a)]-minSec[secDe(b)])||(secDe(a)<secDe(b)?-1:secDe(a)>secDe(b)?1:0)||a.orden-b.orden||b.id-a.id);
     let secAnt=null;
     for(const a of delMes){
-      const av=verDe(a);const sec=(av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av).replace('🔒 Solo ','Para '):'Para la congregación'));
+      const av=verDe(a);const sec=(av.length?'🔒 ':'')+(a.seccion||(av.length?etiqVer(av,a.personas).replace('🔒 Solo ','Para '):'Para la congregación'));
       if(sec!==secAnt){secAnt=sec;html+=`<div class="secA ${a.para}">${esc(sec)}</div>`}
       const plano=rtPlano(a.texto),largo=plano.length>260;
-      html+=`<div class="card an ${a.para}"><div class="anT"><b>${esc(a.titulo)}</b>${av.length&&EDITA?`<span class="tag">${esc(etiqVer(av))}</span>`:''}${EDITA?`<button class="btn s" data-an="${a.id}">Editar</button>`:''}</div>
+      html+=`<div class="card an ${a.para}"><div class="anT"><b>${esc(a.titulo)}</b>${av.length&&(EDITA||av.some(k=>CLAVES_DIR.includes(k)))?`<span class="tag">${esc(etiqVer(av,a.personas))}</span>`:''}${EDITA_AN?`<button class="btn s" data-an="${a.id}">Editar</button>`:''}</div>
         ${largo?`<details><summary><span class="ini">${esc(plano.slice(0,220))}…</span> <span class="mas">Leer más</span></summary><div class="txt">${rtMostrar(a.texto)}</div></details>`:`<div class="txt">${rtMostrar(a.texto)}</div>`}</div>`;
     }
   }
@@ -318,7 +345,7 @@ function pintar(){
   if($('#vPas'))$('#vPas').onclick=()=>{verPasados=!verPasados;pintar()};
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroAn=b.dataset.f;pintar()});
   if(EDITA){
-    $('#nEv').onclick=()=>editarEv({tipo:'otro',fecha:'',solo_ancianos:false});$('#nAn').onclick=()=>editarAn({mes:h.slice(0,8)+'01',para:'congregacion'});$('#pegar').onclick=pegar;
+    $('#nEv').onclick=()=>editarEv({tipo:'otro',fecha:'',solo_ancianos:false});if(EDITA_AN){$('#nAn').onclick=()=>editarAn({mes:h.slice(0,8)+'01',para:'congregacion'});$('#pegar').onclick=pegar}
     document.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>editarEv(EV.find(e=>e.id==b.dataset.ev)));
     document.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>editarAn(AN.find(a=>a.id==b.dataset.an)));
   }
@@ -430,10 +457,10 @@ function rtValor(id){const ed=document.getElementById(id);const h=rtLimpio(ed.in
 
 const secciones=()=>[...new Set(AN.map(a=>a.seccion).concat(['Para los ancianos','Para las congregaciones']).filter(Boolean))];
 function editarAn(a){
-  const nuevo=!a.id;
+  const nuevo=!a.id;perSel=[...(a.personas||[])];
   modal(`<h2>${nuevo?'Nuevo anuncio':'Editar anuncio'}</h2>
     <div class="fila"><div><label>Mes</label><input type="month" id="aM" value="${(a.mes||'').slice(0,7)}"></div>
-    </div>${selVer(verDe(a))}
+    </div>${selVer(verDe(a),true)}
     <label>Sección</label><input id="aS" list="dlS" value="${esc(a.seccion||'')}" placeholder="Ej.: Para las congregaciones de Argentina y Uruguay"><datalist id="dlS">${secciones().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
     <label>Título</label><input id="aT" value="${esc(a.titulo||'')}">
     <label>Texto</label>${rtEditor('aX',a.texto||'')}
@@ -441,7 +468,8 @@ function editarAn(a){
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="aDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">Guardar</button></div>`);
   activarVer();rtActivar('aX');
   $('#aOk').onclick=()=>{const m=$('#aM').value;if(!m)return toast('Falta el mes');
-    const ver=leerVer();const f={mes:m+'-01',para:ver.length?'ancianos':'congregacion',ver,seccion:$('#aS').value.trim(),titulo:$('#aT').value.trim(),texto:rtValor('aX'),orden:a.orden??(Math.min(1,...AN.filter(x=>x.mes===m+'-01').map(x=>x.orden))-1),actualizado:new Date().toISOString(),por:yoNombre()};
+    const ver=leerVer();if(ver.includes('personas')&&!perSel.length)return toast('Elegí al menos una persona');
+    const f={personas:ver.includes('personas')?perSel:[],mes:m+'-01',para:ver.length?'ancianos':'congregacion',ver,seccion:$('#aS').value.trim(),titulo:$('#aT').value.trim(),texto:rtValor('aX'),orden:a.orden??(Math.min(1,...AN.filter(x=>x.mes===m+'-01').map(x=>x.orden))-1),actualizado:new Date().toISOString(),por:yoNombre()};
     if(!f.titulo&&!f.texto)return toast('Escribí el anuncio');
     guardar(nuevo?sb.from('ag_anuncios').insert(f):sb.from('ag_anuncios').update(f).eq('id',a.id))};
   if(!nuevo)confirmarBorrar($('#aDel'),()=>guardar(sb.from('ag_anuncios').delete().eq('id',a.id),'Borrado'));

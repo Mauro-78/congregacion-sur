@@ -9,7 +9,7 @@
   const ROLES={
     publicadores:{admin:'Administradores',cargador:'Cargan informes',ver:'Solo ver'},
     territorios:{admin:'Encargados',aux:'Auxiliares',ver:'Solo ver'},
-    agenda:{admin:'Editan y ven lo de ancianos'},
+    agenda:{admin:'Cargan acontecimientos y ven lo de ancianos'},
     conferencias:{admin:'Encargados',ver:'Solo ver'},
     turnos:{admin:'Encargados',ver:'Solo ver'},
     necesidades:{admin:'Pueden editar',ver:'Solo ver'},
