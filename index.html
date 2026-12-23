@@ -229,7 +229,7 @@ const APPS=[
   {id:'ancianos',ic:'🗂️',nom:'Reuniones de ancianos',desc:'Agenda, lo que se resuelve y puntos para la próxima trimestral',url:'ancianos.html',soloSuper:true},
   {id:'visita',ic:'🧳',nom:'Visita del superintendente',desc:'S-61, formularios y arreglos de la semana de la visita',url:'visita.html'}
 ];
-const ROLES={programa:[['','Publicador (ve el programa)']],publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['','Publicador (llama en la calle que le asignan)'],['admin','Administra todos los grupos']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['','Publicador (ve todo menos lo de ancianos)'],['admin','Anciano (edita y ve lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']],vmc:[['admin','Superintendente (hace todo)'],['aux','Auxiliar (lo que se tilde en Vida y Ministerio → SupUsuario)'],['envios','Solo envía los S-89']],misdatos:[['','Publicador (ve e informa sus datos)'],['admin','Revisa los cambios que informan']]};
+const ROLES={programa:[['','Publicador (ve el programa)']],publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['','Publicador (llama en la calle que le asignan)'],['admin','Administra todos los grupos']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['','Publicador (ve todo menos lo de ancianos)'],['admin','Anciano (carga acontecimientos y ve lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']],vmc:[['admin','Superintendente (hace todo)'],['aux','Auxiliar (lo que se tilde en Vida y Ministerio → SupUsuario)'],['envios','Solo envía los S-89']],misdatos:[['','Publicador (ve e informa sus datos)'],['admin','Revisa los cambios que informan']]};
 const GRUPOS=[['','Todos los grupos'],['1','Grupo 1'],['2','Grupo 2'],['3','Grupo 3'],['4','Grupo 4'],['5','Grupo 5'],['6','Grupo 6'],['7','Grupo 7'],['cong','Congregación']];
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,storageKey:'congsur-sesion'}});
 const $=s=>document.querySelector(s);
@@ -411,6 +411,17 @@ async function cargarUsuarios(){
   CLAVES={};(r3.data||[]).forEach(c=>CLAVES[c.user_id]=c);CONT={};(r4.data||[]).forEach(c=>CONT[c.user_id]=c);
   lista=r1.data.map(p=>({...p,perm:r2.data.filter(x=>x.user_id===p.id)}));
 }
+// ---- responsabilidades (a quién le llegan los anuncios dirigidos a un cargo) ----
+const RESP=['Secretario','Superintendente de Servicio'];
+function cajaResp(){
+  const op=(c,k,t)=>{const xs=lista.filter(u=>(u.categoria||'pub')===k&&(u.activo||u.cargo===c));return xs.length?`<optgroup label="${t}">${xs.map(u=>`<option value="${u.id}" ${u.cargo===c?'selected':''}>${esc(tcN(u.nombre))}${u.activo?'':' (dado de baja)'}</option>`).join('')}</optgroup>`:''};
+  return `<div class="panel" style="padding:14px;margin-bottom:14px"><h3 style="margin:0 0 4px">Responsabilidades</h3><div class="sub">Los anuncios para el Secretario o el Superintendente de Servicio los ve quien figure acá.</div>
+   ${RESP.map((c,i)=>`<label for="rs${i}">${c}</label><div class="fila" style="gap:8px"><select id="rs${i}" data-resp="${c}" style="flex:1;min-width:0;font-size:16px;min-height:44px"><option value="">Nadie</option>${op(c,'anciano','Ancianos')}${op(c,'sm','Siervos ministeriales')}${op(c,'pub','Publicadores')}</select><button class="btn p oculto" data-rg="${i}">Guardar</button></div>`).join('')}<div class="error" id="rsErr"></div></div>`}
+function activarResp(){
+  RESP.forEach((c,i)=>{const s=$('#rs'+i),b=document.querySelector(`[data-rg="${i}"]`),ini=s.value;
+    s.onchange=()=>{b.classList.toggle('oculto',s.value===ini);$('#rsErr').textContent=''};
+    b.onclick=async()=>{b.disabled=true;const {error}=await sb.rpc('admin_asignar_cargo',{p_cargo:c,p_user:s.value||null});
+      if(error){b.disabled=false;$('#rsErr').textContent=errEs(error.message);return}toast('Guardado');vUsuarios()}})}
 async function vUsuarios(){
   $('#pMain').innerHTML='<p class="sub">Cargando…</p>';
   try{await cargarUsuarios()}catch(e){$('#pMain').innerHTML='<p class="error">'+esc(errEs(e.message))+'</p>';return}
@@ -423,7 +434,7 @@ async function vUsuarios(){
    <td style="white-space:nowrap">${u.activo&&CLAVES[u.id]?`<button class="btn s" data-env="${u.id}" title="Mandar usuario y contraseña">📲</button>`:''}<button class="btn s" data-ed="${u.id}">Editar</button></td></tr>`;
   $('#pMain').innerHTML=`<div class="fila" style="margin-bottom:14px;flex-wrap:wrap"><h2 style="flex:1;margin:0">Usuarios (${lista.filter(u=>u.activo).length} activos)</h2><input id="uBus" placeholder="Buscar…" style="width:180px" value="${esc(filtroU)}">
     ${nFal?`<button class="btn p" id="uFal">👥 Crear usuarios que faltan (${nFal})</button>`:''}${pend?`<button class="btn p" id="uEnv">📲 Mandar accesos (${pend})</button>`:''}${nSin?`<button class="btn" id="uSin">🚫 Sin usuario (${nSin})</button>`:''}${nBajas?`<button class="btn" id="uBajas">${verBajas?'🙈 Ocultar':'👁 Mostrar'} dados de baja (${nBajas})</button>`:''}<button class="btn" id="uNuevo">＋ Usuario a mano</button></div>
-   ${CATS.map(([k,t])=>{const falt=(fl||[]).filter(p=>(p.resp||'pub')===k).map(p=>({id:'f'+p.id,falta:p,usuario:'',nombre:(p.uso||(t=>t.length>=4?t[2]+' '+t[0]:t.length>=2?t[1]+' '+t[0]:t[0]||'')(tcN(p.completo).split(/\s+/).filter(Boolean))).toUpperCase(),activo:true,perm:[]}));
+   ${cajaResp()}${CATS.map(([k,t])=>{const falt=(fl||[]).filter(p=>(p.resp||'pub')===k).map(p=>({id:'f'+p.id,falta:p,usuario:'',nombre:(p.uso||(t=>t.length>=4?t[2]+' '+t[0]:t.length>=2?t[1]+' '+t[0]:t[0]||'')(tcN(p.completo).split(/\s+/).filter(Boolean))).toUpperCase(),activo:true,perm:[]}));
      const xs=lista.filter(u=>(u.categoria||'pub')===k&&(u.activo||verBajas)).concat(falt).sort((a,b)=>(b.activo-a.activo)||a.nombre.localeCompare(b.nombre,'es'));
      const cab='<tr><th>Usuario</th><th>Nombre</th><th class="ocm">Permisos</th><th>Estado</th><th></th></tr>';
      const sel=k==='pub'?`<span class="ordU"><button class="btn s ${ordenPub==='az'?'p':''}" data-ord="az">A-Z</button><button class="btn s ${ordenPub==='grupo'?'p':''}" data-ord="grupo">Por grupo</button></span>`:'';
@@ -432,7 +443,7 @@ async function vUsuarios(){
        cuerpo=gs.map(g=>{const ys=xs.filter(u=>gr(u)===g);return `<tr class="grpU"><td colspan="5">${g?'Grupo '+esc(g):'Sin grupo en Gestión'} <span class="sub">(${ys.filter(u=>u.activo&&!u.falta).length})</span></td></tr>`+ys.map(fila).join('')}).join('')}
      else cuerpo=xs.map(fila).join('');
      return `<h3 class="catU">${t} <span class="sub">(${xs.filter(u=>u.activo&&!u.falta).length})</span>${sel}</h3><div class="panel" style="padding:8px 14px"><table class="tU">${cab}${cuerpo||'<tr><td colspan="5" class="sub">Nadie</td></tr>'}</table></div>`}).join('')}`;
-  modoUsuarios(true);$('#uNuevo').onclick=()=>editarUsuario(null);
+  activarResp();modoUsuarios(true);$('#uNuevo').onclick=()=>editarUsuario(null);
   document.querySelectorAll('[data-ord]').forEach(b=>b.onclick=()=>{ordenPub=b.dataset.ord;try{localStorage.setItem('ordenPubU',ordenPub)}catch(e){}vUsuarios()});
   if($('#uFal'))$('#uFal').onclick=()=>vFaltan(fl);if($('#uEnv'))$('#uEnv').onclick=vAccesos;if($('#uSin'))$('#uSin').onclick=vSinUsuario;if($('#uBajas'))$('#uBajas').onclick=()=>{verBajas=!verBajas;vUsuarios()};
   const filtrar=()=>{const q=filtroU.toLowerCase();document.querySelectorAll('tr[data-q]').forEach(t=>t.style.display=t.dataset.q.includes(q)?'':'none')};
@@ -535,7 +546,7 @@ function editarUsuario(u){
    ${nuevo?`<label>Usuario (para ingresar)</label><input id="eU" placeholder="ej. jperez" autocapitalize="none">`:''}
    <label>Nombre y apellido</label><input id="eN" value="${esc(u?u.nombre:'')}" style="text-transform:uppercase">
    <div class="fila" style="gap:10px"><div style="flex:1"><label>Categoría</label><select id="eCat">${[['anciano','Anciano'],['sm','Siervo ministerial'],['pub','Publicador']].map(c=>`<option value="${c[0]}" ${(u?u.categoria:'pub')===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select></div>
-     <div style="flex:1"><label>Cargo (opcional)</label><input id="eCar" value="${esc(u&&u.cargo||'')}" placeholder="ej. Secretario"></div></div>
+     <div style="flex:1"><label>Cargo (opcional)</label><input id="eCar" value="${esc(u&&u.cargo||'')}" ${u&&RESP.includes(u.cargo)?'disabled':''} placeholder="ej. Coordinador">${u&&RESP.includes(u.cargo)?'<div class="sub">Se cambia en Responsabilidades, arriba de la lista de usuarios.</div>':''}</div></div>
    ${u&&u.es_super?'<div class="aviso">Es superusuario: ve y administra todo.</div>':`<label>¿A qué más puede entrar? <span class="sub">(Agenda, Programa y Predicación telefónica las ven todos como publicador)</span></label>${bloquePermisos(u)}`}
    ${u&&u.id!==yoId?`<div class="fila" style="margin-top:16px"><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="eAct" style="width:auto" ${u.activo?'checked':''}> Activo (si lo destildás no puede ingresar)</label></div>${u.baja_auto&&!u.activo?'<div class="sub">Se dio de baja sola porque en Gestión figura inactivo. Vuelve sola si en Gestión vuelve a estar activo.</div>':''}`:''}
    <div class="error" id="eErr"></div>
@@ -548,6 +559,7 @@ function editarUsuario(u){
     try{
       const nom=$('#eN').value.trim().toUpperCase();if(!nom)throw new Error('Falta el nombre');
       const ps=(u&&u.es_super)?null:leerPermisos(m);const extra={categoria:$('#eCat').value,cargo:$('#eCar').value.trim()};
+      if(!$('#eCar').disabled&&RESP.some(c=>c.toLowerCase()===extra.cargo.toLowerCase()))throw new Error('Ese cargo se asigna en Responsabilidades, arriba de la lista de usuarios.');
       if(nuevo){
         const usr=$('#eU').value.trim().toLowerCase();if(!/^[a-z0-9._-]{2,30}$/.test(usr))throw new Error('El usuario solo puede tener letras, números, punto o guion (sin espacios ni acentos).');
         const {data,error}=await sb.rpc('admin_crear_usuario',{p_usuario:usr,p_nombre:nom,p_super:false});if(error)throw error;
