@@ -144,6 +144,26 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .card.nuevo{background:var(--nvf);box-shadow:0 0 0 2px var(--nvb) inset}
 .nvTag{display:inline-block;font-size:14px;font-weight:800;border-radius:8px;padding:3px 10px;margin-bottom:6px;background:#bf3f00;color:#fff}
 .btn.nvBtn{width:100%;min-height:50px;font-size:17px;white-space:normal;margin-bottom:12px;border:2px solid var(--nvb);background:var(--nvf)}
+/* calendario: feriados en rojo, acontecimientos con borde amarillo, días que figuran 5 veces en verde (solo precursores regulares) */
+.verC{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}.verC .esp{flex:1}
+.calN{display:flex;align-items:center;gap:8px;margin-bottom:10px}.calN b{flex:1;text-align:center;font-size:20px}.calN b::first-letter{text-transform:uppercase}.calN .btn{min-width:48px;font-size:20px}
+.calG{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.calM{padding:10px 10px 12px}.calM h3{margin:0 0 6px;font-size:17px}.calM h3 button{font:inherit;width:100%;min-height:44px;text-align:left;border:0;background:none;color:var(--mes);cursor:pointer;padding:4px 6px;text-transform:capitalize}
+.calT{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.calT span{font-size:14px;font-weight:700;color:var(--sub);padding:4px 0;border-radius:6px}.calT span.c5{background:var(--gbg);color:var(--gtx)}
+.calD{font:inherit;font-size:16px;min-height:40px;padding:0;border:2px solid transparent;border-radius:8px;background:none;color:var(--txt)}button.calD{cursor:pointer}
+.calD.c5{background:var(--gbg);color:var(--gtx);font-weight:700}.calD.ac{background:var(--abg);color:var(--atx);border-color:var(--ama);font-weight:800}
+.calD.fe{background:var(--rbg);color:var(--rtx);font-weight:800}.calD.hoy{outline:3px solid var(--azul);outline-offset:-1px}
+.cal1 .calD{font-size:19px;min-height:50px}.cal1 .calT span{font-size:16px}
+.cal5{margin:8px 6px 0;font-size:14.5px;font-weight:700;color:var(--gtx)}
+.calL{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 2px;font-size:15px;color:var(--lab)}.calL i{display:inline-block;width:18px;height:18px;border-radius:5px;border:2px solid transparent;vertical-align:-4px;margin-right:6px}
+.calL .ac{background:var(--abg);border-color:var(--ama)}.calL .fe{background:var(--rbg);border-color:var(--rtx)}.calL .c5{background:var(--gbg);border-color:var(--gtx)}.calL .hoy{border:3px solid var(--azul)}
+.calR{display:flex;gap:10px;align-items:center;width:100%;min-height:50px;padding:8px 10px;margin-bottom:6px;font:inherit;font-size:16.5px;line-height:1.3;text-align:left;color:var(--txt);border:1px solid var(--linea);border-left:6px solid var(--ama);border-radius:10px;background:var(--card);cursor:pointer}
+.calR.fe{border-left-color:var(--mal)}.calR b{flex:none;min-width:64px}.calR .sub{font-size:14px}
+.calP{display:grid;gap:14px;margin-top:14px}.calP h3{margin:0 0 8px;font-size:17px}
+@media(min-width:900px){.calP{grid-template-columns:1fr 1fr}.calMes{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}.calMes .calP{grid-template-columns:1fr;margin-top:0}}
+.pasaC{display:flex!important;gap:12px;align-items:flex-start;font-size:17px!important;color:var(--txt)!important;font-weight:600!important;padding:10px 0;margin:0!important}.pasaC input{width:24px;height:24px;flex:none}
+.ferF{border:1px solid var(--linea);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:var(--card)}.ferF .fc{display:flex;gap:10px;align-items:center}.ferF .fc input[type=checkbox]{width:24px;height:24px;flex:none}.ferF .fc label{flex:1;margin:0;font-size:16px;color:var(--txt);font-weight:500}.ferF .sub{font-size:14px;margin:4px 0 0 34px}
 /* revisión del PDF */
 .cTod{padding-left:22px;font-weight:700;font-size:16.5px;line-height:1.4}.cTod li{margin:6px 0}
 .rvA{margin-bottom:10px}.rvA.fuera>:not(.rvB){opacity:.45}
@@ -290,7 +310,7 @@ async function iniciar(){
 let ultCarga=0;
 document.addEventListener('visibilitychange',async()=>{
   if(document.visibilityState!=='visible'||!YO||!ultCarga||Date.now()-ultCarga<15000||$('#capa').innerHTML)return;
-  const foto=()=>JSON.stringify([EV,AN,PEDIDOS,PROPIOS]),antes=foto();
+  const foto=()=>JSON.stringify([EV,AN,PEDIDOS,PROPIOS,FER,VE5]),antes=foto();
   _vistoOk=false;try{await cargar()}catch(e){return pintar()}   // sin señal: queda lo que ya se veía
   if(foto()!==antes&&!$('#capa').innerHTML)pintar();
 });
@@ -310,7 +330,7 @@ const conHasta=t=>['otro','campana','asamblea_regional'].includes(t)||esPropio(t
 const nomEv=e=>conNombre(e.tipo)&&e.titulo?e.titulo:tipo(e.tipo)[1];
 const masDias=(iso,n)=>{const d=fD(iso);d.setDate(d.getDate()+n);return isoD(d)};
 const lunes=iso=>{const d=fD(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d)};
-let EV=[],AN=[],PEDIDOS=[],verPasados=false,filtroAn='todos',soloNuevo=false;
+let EV=[],AN=[],PEDIDOS=[],FER=[],VE5=false,verPasados=false,filtroAn='todos',soloNuevo=false;
 // Lo cargado en los últimos 7 días se ve destacado
 const DIAS_NUEVO=7,esNuevo=x=>Date.now()-new Date(x.creado).getTime()<DIAS_NUEVO*864e5;
 const marcaNuevo=x=>esNuevo(x)?'<div><span class="nvTag">🆕 Nuevo</span></div>':'';
@@ -350,11 +370,12 @@ let _vistoOk=false;
 async function cargar(){
   if(!_vistoOk){_vistoOk=true;sb.rpc('marcar_visto',{p_app:'agenda'}).then(()=>{},()=>{})}
   if(EDITA)try{await sb.rpc('limpiar_anuncios')}catch(e){}
-  const r=await Promise.all([sb.from('turnos_eventos').select('*').order('fecha'),sb.from('ag_anuncios').select('*').order('mes',{ascending:false}).order('orden'),sb.from('ag_tipos_evento').select('*').order('nombre')]);
+  const r=await Promise.all([sb.from('turnos_eventos').select('*').order('fecha'),sb.from('ag_anuncios').select('*').order('mes',{ascending:false}).order('orden'),sb.from('ag_tipos_evento').select('*').order('nombre'),sb.from('ag_feriados').select('*').order('fecha'),sb.rpc('mi_audiencia')]);
   const err=r.slice(0,2).find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
   if(window.ES_SUPER&&!PERS.length){const {data}=await sb.rpc('agenda_personas');PERS=data||[]}
   if(CARGA){const {data}=await sb.from('turnos_pedidos').select('*').eq('estado','pendiente').order('creado');PEDIDOS=data||[]}
-  ultCarga=Date.now();EV=r[0].data.sort((a,b)=>a.fecha<b.fecha?-1:1);AN=r[1].data;PROPIOS=r[2].data||[];
+  ultCarga=Date.now();EV=r[0].data.sort((a,b)=>a.fecha<b.fecha?-1:1);AN=r[1].data;PROPIOS=r[2].data||[];FER=r[3].data||[];
+  VE5=!!window.ES_SUPER||(r[4].data||[]).includes('pr');   // los días que figuran 5 veces: solo precursores regulares, según Gestión
 }
 function cuando(iso){
   const h=hoyISO(),n=Math.round((fD(iso)-fD(h))/864e5);
@@ -363,15 +384,16 @@ function cuando(iso){
 }
 function pintar(){
   const h=hoyISO();
-  const fin=e=>e.fecha_fin||(e.tipo==='visita'?masDias(e.fecha,5):e.fecha);
+  const fin=finEv;
   const proxT=EV.filter(e=>fin(e)>=h),nNuevo=proxT.filter(esNuevo).length+AN.filter(esNuevo).length;
   if(!nNuevo)soloNuevo=false;
   const prox=soloNuevo?proxT.filter(esNuevo):proxT,pas=soloNuevo?[]:EV.filter(e=>fin(e)<h&&e.fecha>=masDias(h,-365)).reverse();
   let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button><button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="bPdf">📄 <span class="tl">Cargar desde PDF</span><span class="tc">PDF</span></button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto"></div>${pedidosHtml()}
     ${nNuevo?`<button class="btn nvBtn" id="bNuevo">${soloNuevo?'← Volver a ver todo':`🆕 Ver solo lo nuevo (${nNuevo})`}</button>`:''}
-    ${soloNuevo&&!prox.length?'':'<h2 class="tsec">📅 Próximos acontecimientos</h2>'}`;
-  html+=soloNuevo&&!prox.length?'':prox.length?prox.map(tarjetaEv).join(''):'<div class="vacio">No hay acontecimientos próximos cargados</div>';
-  if(pas.length)html+=`<button class="btn s" id="vPas" style="margin-top:6px">${verPasados?'Ocultar':'Ver'} los del último año (${pas.length})</button>${verPasados?'<div style="margin-top:8px;opacity:.7">'+pas.map(tarjetaEv).join('')+'</div>':''}`;
+    ${soloNuevo?(prox.length?'<h2 class="tsec">📅 Próximos acontecimientos</h2>':''):`<h2 class="tsec">📅 ${enCal?'Acontecimientos':'Próximos acontecimientos'}</h2>${barraVista()}`}`;
+  if(enCal&&!soloNuevo)html+=calendarioHtml();
+  else html+=soloNuevo&&!prox.length?'':prox.length?prox.map(tarjetaEv).join(''):'<div class="vacio">No hay acontecimientos próximos cargados</div>';
+  if(pas.length&&!enCal)html+=`<button class="btn s" id="vPas" style="margin-top:6px">${verPasados?'Ocultar':'Ver'} los del último año (${pas.length})</button>${verPasados?'<div style="margin-top:8px;opacity:.7">'+pas.map(tarjetaEv).join('')+'</div>':''}`;
   // anuncios
   const vis=AN.filter(a=>soloNuevo?esNuevo(a):filtroAn==='todos'||a.para===filtroAn);
   const meses=[...new Set(vis.map(a=>a.mes))];
@@ -393,6 +415,7 @@ function pintar(){
     }
   }
   $('#vista').innerHTML=html;
+  activarCal();
   if($('#bNuevo'))$('#bNuevo').onclick=()=>{soloNuevo=!soloNuevo;pintar();scrollTo(0,0)};
   if($('#vPas'))$('#vPas').onclick=()=>{verPasados=!verPasados;pintar()};
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroAn=b.dataset.f;pintar()});
@@ -406,6 +429,152 @@ function pintar(){
 }
 // Lo que pidieron los encargados de Turnos de servicio (solo lo ve el superusuario)
 const pedidosHtml=()=>PEDIDOS.length?`<h2 class="tsec">✉️ Pedidos de Turnos de servicio</h2>`+PEDIDOS.map(p=>`<div class="card an ancianos"><div class="anT"><b>${esc(p.nombre)}</b><span class="sub">${fCorta(isoD(new Date(p.creado)))}</span></div><div class="txt">${esc(p.texto)}</div><div style="text-align:right;margin-top:8px"><button class="btn" data-ped="${p.id}">✅ Ya está</button></div></div>`).join(''):'';
+// ---------- Calendario ----------
+const finEv=e=>e.fecha_fin||(e.tipo==='visita'?masDias(e.fecha,5):e.fecha);
+const leerCfg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ponerCfg=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let enCal=leerCfg('agenda-vista')==='cal',calAnio=innerWidth>=900,calF=hoyISO().slice(0,7);   // en la PC arranca con todo el año; en el celular, con un mes
+const may=s=>s.charAt(0).toUpperCase()+s.slice(1),dosD=n=>String(n).padStart(2,'0');
+const evDe=iso=>EV.filter(e=>e.fecha<=iso&&finEv(e)>=iso),ferDe=iso=>FER.filter(f=>f.fecha===iso);
+// Días de la semana (0=domingo) que figuran 5 veces en el mes: son los del 1 al 3 cuando el mes llega al 29, 30 o 31
+const cincoDe=ym=>{const [a,m]=ym.split('-').map(Number),n=new Date(a,m,0).getDate(),r=[];for(let d=29;d<=n;d++)r.push(new Date(a,m-1,d).getDay());return r};
+const es5=iso=>VE5&&cincoDe(iso.slice(0,7)).includes(fD(iso).getDay());
+const barraVista=()=>`<div class="verC"><button class="btn ${enCal?'':'p'}" data-vis="lista" aria-pressed="${!enCal}">☰ Lista</button><button class="btn ${enCal?'p':''}" data-vis="cal" aria-pressed="${enCal}">📅 Calendario</button><span class="esp"></span><button class="btn" id="bPasar">📲 <span class="tl">Pasar al calendario de mi celular</span><span class="tc">A mi celular</span></button></div>`;
+function mesHtml(ym,solo){
+  const [a,m]=ym.split('-').map(Number),n=new Date(a,m,0).getDate(),c5=VE5?cincoDe(ym):[],hoy=hoyISO();
+  let h=[1,2,3,4,5,6,0].map(d=>`<span class="${c5.includes(d)?'c5':''}">${'DLMMJVS'[d]}</span>`).join('')+'<i></i>'.repeat((new Date(a,m-1,1).getDay()+6)%7);
+  for(let d=1;d<=n;d++){
+    const iso=ym+'-'+dosD(d),ev=evDe(iso),fe=ferDe(iso),cl=['calD',c5.includes(fD(iso).getDay())?'c5':'',ev.length?'ac':'',fe.length?'fe':'',iso===hoy?'hoy':''].filter(Boolean).join(' ');
+    const que=fe.map(f=>f.nombre).concat(ev.map(nomEv)).join(', ');
+    h+=que?`<button type="button" class="${cl}" data-dia="${iso}" title="${esc(que)}" aria-label="${esc(d+' de '+MESES[m-1]+': '+que)}">${d}</button>`:`<div class="${cl}" style="display:flex;align-items:center;justify-content:center">${d}</div>`;
+  }
+  return `<div class="card calM ${solo?'cal1':''}">${solo?'':`<h3><button type="button" data-mes="${ym}">${MESES[m-1]} ›</button></h3>`}<div class="calT">${h}</div>${VE5?`<div class="cal5">${c5.length?'5 veces: '+c5.map(d=>DIAS[d]).join(', '):'Ningún día figura 5 veces'}</div>`:''}</div>`;
+}
+const cortaF=iso=>{const d=fD(iso);return d.getDate()+' '+MESES[d.getMonth()].slice(0,3)};
+const filaCal=(iso,cl,txt,hasta)=>`<button type="button" class="calR ${cl}" data-dia="${iso}"><b>${hasta&&hasta!==iso?fD(iso).getDate()+(hasta.slice(0,7)===iso.slice(0,7)?'':' '+MESES[fD(iso).getMonth()].slice(0,3))+' al '+cortaF(hasta):cortaF(iso)}</b><span>${txt}</span></button>`;
+function calendarioHtml(){
+  const a=+calF.slice(0,4),de=calAnio?a+'-01-01':calF+'-01',hasta=calAnio?a+'-12-31':calF+'-31';
+  const fe=FER.filter(f=>f.fecha>=de&&f.fecha<=hasta),ev=EV.filter(e=>e.fecha<=hasta&&finEv(e)>=de);
+  const lista=(t,xs,vacio)=>xs.length||vacio?`<div><h3>${t}</h3>${xs.join('')||`<div class="sub" style="font-size:15px">${vacio}</div>`}</div>`:'';
+  const listas=`<div class="calP">${lista('Acontecimientos',ev.map(e=>filaCal(e.fecha,'',tipo(e.tipo)[2]+' '+esc(nomEv(e)),finEv(e))),'No hay acontecimientos cargados')}${lista('Feriados nacionales',fe.map(f=>filaCal(f.fecha,'fe',esc(f.nombre)+(f.tipo==='no_laborable'?' <span class="sub">(día no laborable)</span>':''))),'')}</div>`;
+  const ley=`<div class="calL"><span><i class="ac"></i>Acontecimiento</span><span><i class="fe"></i>Feriado</span>${VE5?`<span><i class="c5"></i>Figura 5 veces en el mes${window.ES_SUPER?' (🔒 solo precursores regulares)':''}</span>`:''}<span><i class="hoy"></i>Hoy</span></div>`;
+  const falta=CARGA?`<div class="barra">${FER.some(f=>f.fecha.startsWith(a+'-'))?`<button class="btn" id="bFer">✏️ Feriados de ${a}</button>`:`<button class="btn p" id="bFer">📥 Buscar los feriados de ${a}</button><span class="sub" style="font-size:15px">Todavía no están cargados</span>`}</div>`:'';
+  return `<div class="verC"><button class="btn" id="cAnio">${calAnio?'Ver un mes':'Ver todo el año'}</button>${hoyISO().startsWith(calAnio?String(a):calF)?'':'<button class="btn" id="cHoy">Volver a hoy</button>'}</div>
+    <div class="calN"><button class="btn" data-paso="-1" aria-label="Anterior">‹</button><b>${calAnio?a:may(MESES[+calF.slice(5)-1])+' '+a}</b><button class="btn" data-paso="1" aria-label="Siguiente">›</button></div>
+    ${calAnio?`<div class="calG">${MESES.map((_,i)=>mesHtml(a+'-'+dosD(i+1))).join('')}</div>${ley}${listas}`:`<div class="calMes"><div>${mesHtml(calF,true)}${ley}</div>${listas}</div>`}${falta}`;
+}
+function activarCal(){
+  const v=$('#vista');if(!v.querySelector('[data-vis]'))return;
+  const mover=n=>{const d=fD(calF+'-01');d.setMonth(d.getMonth()+n*(calAnio?12:1));calF=isoD(d).slice(0,7);pintar()};
+  v.querySelectorAll('[data-vis]').forEach(b=>b.onclick=()=>{enCal=b.dataset.vis==='cal';ponerCfg('agenda-vista',b.dataset.vis);pintar()});
+  $('#bPasar').onclick=()=>pasarCal();
+  if(!enCal)return;
+  v.querySelectorAll('[data-paso]').forEach(b=>b.onclick=()=>mover(+b.dataset.paso));
+  v.querySelectorAll('[data-dia]').forEach(b=>b.onclick=()=>verDia(b.dataset.dia));
+  v.querySelectorAll('[data-mes]').forEach(b=>b.onclick=()=>{calF=b.dataset.mes;calAnio=false;pintar();$('.verC').scrollIntoView({block:'center'})});
+  $('#cAnio').onclick=()=>{if(calAnio){const h=hoyISO().slice(0,7),a=calF.slice(0,4);calF=h.startsWith(a)?h:a+'-01'}calAnio=!calAnio;pintar()};
+  if($('#cHoy'))$('#cHoy').onclick=()=>{calF=hoyISO().slice(0,7);pintar()};
+  if($('#bFer'))$('#bFer').onclick=()=>cargarFeriados(+calF.slice(0,4));
+}
+function verDia(iso){
+  const ev=evDe(iso),fe=ferDe(iso),f=modal(`<h2 data-libre>${may(fLarga(iso))}</h2>
+    ${fe.map(x=>`<div class="card anu restriccion"><h3>${esc(x.nombre)}</h3><div class="sub">${x.tipo==='no_laborable'?'Día no laborable':'Feriado nacional'}</div></div>`).join('')}${ev.map(tarjetaEv).join('')}
+    ${es5(iso)?`<div class="cal5">Este mes tiene 5 ${DIAS[fD(iso).getDay()].replace(/o$/,'os')}</div>`:''}
+    <div class="pie"><button class="btn" id="dPasar">📲 Agregar al calendario de mi celular</button><button class="btn p" data-x>Cerrar</button></div>`);
+  if(CARGA)f.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>editarEv(EV.find(e=>e.id==b.dataset.ev)));
+  $('#dPasar').onclick=()=>bajarIcs(ev.map(icsEv).concat(fe.map(icsFer)),'acontecimiento');
+}
+// ----- Pasar al calendario del celular (archivo .ics, el que entienden todos los calendarios) -----
+// uid fijo: si se vuelve a pasar, el calendario actualiza el mismo día en lugar de repetirlo
+const icsEv=e=>({uid:'ev'+e.id,de:e.fecha,a:finEv(e),t:nomEv(e),d:[e.tipo==='visita'&&e.fecha_precursores?'Reunión con los precursores: '+fLarga(e.fecha_precursores):'',rtPlano(e.detalle).trim()].filter(Boolean).join('\n')});
+const icsFer=f=>({uid:'fer-'+f.clave,de:f.fecha,a:f.fecha,t:(f.tipo==='no_laborable'?'No laborable: ':'Feriado: ')+f.nombre,d:''});
+function icsTexto(xs){
+  const e=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'),f=iso=>iso.replace(/-/g,''),te=new TextEncoder();
+  // cada renglón del archivo puede tener hasta 75 bytes; lo que sobra sigue abajo con un espacio adelante
+  const corta=l=>{let r='',b=0;for(const c of l){const n=te.encode(c).length;if(b+n>73){r+='\r\n ';b=1}r+=c;b+=n}return r};
+  const ya=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Congregacion Sur//Agenda//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    ...xs.flatMap(x=>['BEGIN:VEVENT','UID:'+x.uid+'@congregacion-sur','DTSTAMP:'+ya,'DTSTART;VALUE=DATE:'+f(x.de),'DTEND;VALUE=DATE:'+f(masDias(x.a,1)),'SUMMARY:'+e(x.t),...(x.d?['DESCRIPTION:'+e(x.d)]:[]),'TRANSP:TRANSPARENT','END:VEVENT']),'END:VCALENDAR',''].map(corta).join('\r\n');
+}
+async function bajarIcs(xs,nombre){
+  const txt=icsTexto(xs),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  const arch=new File([txt],nombre+'.ics',{type:'text/calendar'});
+  // iPhone con el portal instalado: no deja descargar, se ofrece por el menú de compartir
+  if(ios&&navigator.standalone&&navigator.canShare&&navigator.canShare({files:[arch]})){try{await navigator.share({files:[arch]})}catch(e){if(e.name!=='AbortError')toast('No se pudo abrir el calendario')}return}
+  const u=URL.createObjectURL(arch);
+  if(ios){location.href=u;return}
+  const l=document.createElement('a');l.href=u;l.download=nombre+'.ics';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  modal(`<h2 data-libre>📲 Ya casi está</h2><ol class="cTod"><li>Se descargó el archivo <b>${nombre}.ics</b>.</li><li>Tocalo para abrirlo (en el aviso de la descarga o en “Descargas”).</li><li>Elegí tu calendario y confirmá.</li></ol><div class="pie"><button class="btn p" data-x>Entendido</button></div>`);
+}
+function pasarCal(){
+  const h=hoyISO(),ev=EV.filter(e=>finEv(e)>=h),fe=FER.filter(f=>f.fecha>=h),c5=[];
+  if(VE5){const ult=Math.max(+h.slice(0,4),+calF.slice(0,4),...fe.map(f=>+f.fecha.slice(0,4)));for(let d=h;d<=ult+'-12-31';d=masDias(d,1))if(es5(d))c5.push({uid:'c5-'+d,de:d,a:d,t:'Figura 5 veces este mes ('+DIAS[fD(d).getDay()]+')',d:''})}
+  const op=(k,t,n,on)=>n?`<label class="pasaC"><input type="checkbox" data-k="${k}" ${on?'checked':''}><span>${t} <span class="sub">(${n})</span></span></label>`:'';
+  modal(`<h2 data-libre>📲 Pasar al calendario de mi celular</h2><div class="sub" style="font-size:15px">Elegí qué querés pasar, de hoy en adelante:</div>
+    ${op('ev','Acontecimientos',ev.length,true)}${op('fe','Feriados nacionales',fe.length,true)}${op('c5','Días que figuran 5 veces en el mes',c5.length,false)}
+    <div class="sub" style="font-size:15px;margin-top:8px">Es una copia: si después cambia una fecha, volvé a pasarlo.</div>
+    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="pOk">Pasar</button></div>`);
+  $('#pOk').onclick=()=>{const k=[...document.querySelectorAll('.pasaC input:checked')].map(c=>c.dataset.k),xs=[...(k.includes('ev')?ev.map(icsEv):[]),...(k.includes('fe')?fe.map(icsFer):[]),...(k.includes('c5')?c5:[])];
+    if(!xs.length)return toast('Elegí al menos una opción');cerrar();bajarIcs(xs,'agenda-congregacion')};
+}
+// ----- Feriados nacionales (los carga el superusuario, un año entero de una vez) -----
+function pascua(a){const b=a%19,c=Math.floor(a/100),d=a%100,e=Math.floor(c/4),f=c%4,g=Math.floor((c+8)/25),h=Math.floor((c-g+1)/3),i=(19*b+c-e-h+15)%30,k=Math.floor(d/4),l=d%4,m=(32+2*f+2*k-i-l)%7,n=Math.floor((b+11*i+22*m)/451),t=i+m-7*n+114;return a+'-'+dosD(Math.floor(t/31))+'-'+dosD(t%31+1)}
+// Según la ley 27.399: los fijos, los que dependen de la Pascua y los que se pasan al lunes
+function feriadosLey(a){
+  const p=pascua(a),x=(clave,fecha,nombre,mas)=>({clave:clave+'-'+a,fecha,nombre,tipo:'feriado',...mas});
+  const tras=(clave,md,nombre)=>{const o=a+'-'+md,d=fD(o).getDay(),f=masDias(o,{2:-1,3:-2,4:4,5:3}[d]||0),de=fD(o).getDate()+'/'+(fD(o).getMonth()+1);
+    return x(clave,f,nombre+(f!==o?` (${de})`:''),{base:o,finde:d===0||d===6,nom:nombre})};
+  return [x('anio-nuevo',a+'-01-01','Año Nuevo'),x('carnaval-1',masDias(p,-48),'Carnaval'),x('carnaval-2',masDias(p,-47),'Carnaval'),x('memoria',a+'-03-24','Día de la Memoria por la Verdad y la Justicia'),
+    x('jueves-santo',masDias(p,-3),'Jueves Santo',{tipo:'no_laborable'}),x('viernes-santo',masDias(p,-2),'Viernes Santo'),x('malvinas',a+'-04-02','Día del Veterano y de los Caídos en Malvinas'),x('trabajador',a+'-05-01','Día del Trabajador'),
+    x('mayo',a+'-05-25','Día de la Revolución de Mayo'),tras('guemes','06-17','Paso a la Inmortalidad del Gral. Güemes'),x('belgrano',a+'-06-20','Paso a la Inmortalidad del Gral. Belgrano'),x('independencia',a+'-07-09','Día de la Independencia'),
+    tras('san-martin','08-17','Paso a la Inmortalidad del Gral. San Martín'),tras('diversidad','10-12','Día del Respeto a la Diversidad Cultural'),tras('soberania','11-20','Día de la Soberanía Nacional'),x('inmaculada',a+'-12-08','Inmaculada Concepción de María'),x('navidad',a+'-12-25','Navidad')];
+}
+// Lo que decide el Gobierno cada año (puentes, y los que caen en fin de semana) se consulta en ArgentinaDatos, que es gratis
+async function feriadosAnio(a){
+  const xs=feriadosLey(a);let of=null;
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000),r=await fetch('https://api.argentinadatos.com/v1/feriados/'+a,{signal:c.signal});clearTimeout(t);const j=await r.json();if(Array.isArray(j))of=j.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.fecha)&&x.fecha.startsWith(a+'-'));else if(r.status!==404)throw 0}catch(e){of=null}
+  (of||[]).filter(o=>o.tipo==='puente'&&!xs.some(x=>x.fecha===o.fecha)).forEach(o=>xs.push({clave:'puente-'+o.fecha,fecha:o.fecha,nombre:'Día no laborable con fines turísticos',tipo:'no_laborable'}));
+  xs.filter(x=>x.finde).forEach(x=>{const o=(of||[]).find(o=>o.tipo==='trasladable'&&[-1,-2,1,2].some(n=>masDias(x.base,n)===o.fecha)&&[1,5].includes(fD(o.fecha).getDay()));
+    if(o){x.fecha=o.fecha;x.oficial=true;x.nombre=x.nom+` (${fD(x.base).getDate()}/${fD(x.base).getMonth()+1})`}else x.nota='Cae '+DIAS[fD(x.base).getDay()]+'. El Gobierno puede pasarlo al viernes o al lunes.'});
+  return {xs,puentes:(of||[]).some(o=>o.tipo==='puente')?'si':of?'no':'error'};
+}
+async function cargarFeriados(a){
+  modal(`<h2>📥 Feriados de ${a}</h2><div class="vacio">Buscando…</div>`);const caja=$('#capa .modal');
+  const {xs,puentes}=await feriadosAnio(a);if(!caja.isConnected)return;
+  const ya=FER.filter(f=>f.fecha.startsWith(a+'-'));
+  // lo ya guardado se respeta, salvo que el Gobierno haya movido el día después
+  xs.forEach(x=>{const y=ya.find(f=>f.clave===x.clave);x.on=!ya.length||!!y;if(!y){if(ya.length){x.on=x.clave.startsWith('puente-');x.nota=(x.on?'🆕 Nuevo. ':'No está cargado. ')+(x.nota||'')}return}
+    if(x.oficial&&y.fecha!==x.fecha)x.nota='🆕 El Gobierno lo pasó: antes figuraba el '+cortaF(y.fecha)+'.';else{x.fecha=y.fecha;x.nombre=y.nombre;x.tipo=y.tipo}});
+  ya.filter(y=>!xs.some(x=>x.clave===y.clave)).forEach(y=>xs.push({...y,on:true}));
+  const lista=()=>{
+    xs.sort((p,q)=>p.fecha<q.fecha?-1:p.fecha>q.fecha?1:0);
+    const y=($('#capa .fondoM')||{}).scrollTop||0,f=modal(`<h2>📥 Feriados de ${a}</h2><div class="sub" style="font-size:15px;margin-bottom:10px">Revisalos y guardalos todos juntos. Los ve toda la congregación en el calendario y no se manda ningún aviso.</div>
+      ${puentes==='si'?'':`<div class="av a" style="font-size:15px;margin-bottom:10px">${puentes==='no'?`Los feriados puente de ${a} todavía no están publicados. Cuando salgan, volvé a entrar acá y se suman.`:'No se pudo consultar si hay feriados puente. Los demás están completos; probá de nuevo más tarde.'}</div>`}
+      ${xs.map((x,i)=>`<div class="ferF"><div class="fc"><input type="checkbox" id="fe${i}" data-i="${i}" ${x.on?'checked':''}><label for="fe${i}"><b>${DIAS[fD(x.fecha).getDay()].slice(0,3)} ${cortaF(x.fecha)}</b> · ${esc(x.nombre)}</label><button class="btn s" data-edf="${i}" aria-label="Cambiar">✏️</button></div>${x.nota?`<div class="sub">${esc(x.nota)}</div>`:x.tipo==='no_laborable'?'<div class="sub">Día no laborable</div>':''}</div>`).join('')}
+      <button class="btn" id="feMas">+ Agregar otro día</button>
+      <div class="pie rvPie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="feOk"></button></div>`);
+    f.scrollTop=y;const boton=()=>{const n=xs.filter(x=>x.on).length;$('#feOk').textContent=`Guardar ${n} ${n===1?'día':'días'}`};boton();
+    f.querySelectorAll('[data-i]').forEach(c=>c.onchange=()=>{xs[+c.dataset.i].on=c.checked;conCambios();boton()});
+    f.querySelectorAll('[data-edf]').forEach(b=>b.onclick=()=>editar(xs[+b.dataset.edf]));$('#feMas').onclick=()=>editar(null);
+    if(toco)conCambios();
+    $('#feOk').onclick=async()=>{
+      const van=xs.filter(x=>x.on).map(({clave,fecha,nombre,tipo})=>({clave,fecha,nombre,tipo})),fuera=ya.filter(y=>!van.some(v=>v.clave===y.clave)).map(y=>y.clave),b=$('#feOk');
+      if(!van.length&&!fuera.length)return toast('No hay ningún día marcado');
+      b.disabled=true;b.textContent='Guardando…';
+      if(van.length){const {error}=await sb.from('ag_feriados').upsert(van);if(error){boton();b.disabled=false;return toast('Error: '+error.message)}}
+      if(!await guardar(fuera.length?sb.from('ag_feriados').delete().in('clave',fuera):Promise.resolve({}),`Feriados de ${a} guardados`)){boton();b.disabled=false}
+    };
+  };
+  let toco=false;
+  const editar=x=>{
+    const f=modal(`<h2>${x?'Cambiar este día':'Agregar un día'}</h2><label>Fecha</label><input type="date" id="fxF" min="${a}-01-01" max="${a}-12-31" value="${x?x.fecha:''}"><label>Nombre</label><input id="fxN" maxlength="120" value="${esc(x?x.nombre:'')}">
+      <label>¿Qué es?</label><select id="fxT"><option value="feriado">Feriado</option><option value="no_laborable">Día no laborable</option></select>
+      <div class="pie"><button class="btn" id="fxV">Volver</button><button class="btn p" id="fxOk">Listo</button></div>`);
+    $('#fxT').value=x?x.tipo:'feriado';f.onclick=null;f.querySelector('.xCerrar').onclick=$('#fxV').onclick=lista;
+    $('#fxOk').onclick=()=>{const fecha=$('#fxF').value,nombre=$('#fxN').value.trim();if(!fecha.startsWith(a+'-'))return toast('Elegí una fecha de '+a);if(!nombre)return toast('Escribí el nombre');
+      const n={fecha,nombre,tipo:$('#fxT').value,nota:'',on:true};if(x)Object.assign(x,n);else xs.push({clave:'propio-'+Date.now(),...n});toco=true;lista()};
+  };
+  lista();
+}
 function tarjetaEv(e){
   const d=fD(e.fecha),[,,ic]=tipo(e.tipo);
   let sub=e.tipo==='visita'?'Semana del '+d.getDate()+' de '+MESES[d.getMonth()]+' (comienza el martes)':fLarga(e.fecha);
