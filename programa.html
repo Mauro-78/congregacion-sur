@@ -510,7 +510,7 @@ async function actualizarDesdeDrive() {
     render();
   } catch(e) {
     document.getElementById('update-info').textContent = 'Error: ' + e.message;
-    showToast(discursos.length || turnos.length || reuniones.length ? 'Sin conexi\u00f3n \u2014 queda lo \u00faltimo que se carg\u00f3' : 'No se pudo cargar el programa. Revis\u00e1 internet y toc\u00e1 Actualizar');
+    showToast(discursos.length || turnos.length || reuniones.length ? 'Sin conexi\u00f3n. Queda lo \u00faltimo cargado' : 'No se pudo cargar. Toc\u00e1 \u21bb');
   }
 
   btn.classList.remove('loading');
