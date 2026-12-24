@@ -138,8 +138,18 @@ mark{background:#ffe066;color:#111;border-radius:3px;padding:0 1px}
 .rtSep{width:1px;height:24px;background:var(--linea);margin:0 2px}.rtCols{display:inline-flex;gap:3px}.rtCol{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linea);cursor:pointer;padding:0}
 .rtSel{font-size:13.5px!important;height:34px;padding:0 6px!important;width:auto!important;border-radius:8px}
 .rtEd{min-height:180px;max-height:50vh;overflow:auto;border:1px solid var(--linea);border-radius:0 0 10px 10px;padding:10px 12px;background:var(--card);color:var(--txt);font-size:16px;line-height:1.45;outline:none}.rtEd:focus{border-color:var(--azul)}
-.raP .rtEd{min-height:70px;font-size:15px}.raP .rtBar{padding:4px}.raP .rtB{min-width:32px;height:30px}.raP.nuevoP{box-shadow:0 0 0 3px var(--azul)}.raHist .hR{color:#d32f2f;padding-left:22px}body.oscuro .raHist .hR{color:#ff8a80}.raHist{white-space:pre-wrap;padding:14px 16px;font-size:14.5px;line-height:1.5}.accN input{font-size:14px!important}
+.raP .rtEd{min-height:70px;font-size:15px}.raP .rtBar{padding:4px}.raP .rtB{min-width:32px;height:30px}.raP.nuevoP{box-shadow:0 0 0 3px var(--azul)}.raHist .hR{color:#d32f2f;padding-left:22px}.raHist{white-space:pre-wrap;padding:14px 16px;font-size:14.5px;line-height:1.5}.accN input{font-size:14px!important}
 
+/* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
+[data-tema=oscuro]{color-scheme:dark}
+[data-tema=oscuro] .est.falta,[data-tema=oscuro] .hO.pend span{color:#ff9b9b}
+[data-tema=oscuro] .raHist .hR{color:#ff8a80}
+[data-tema=oscuro] [style*="color: rgb(198, 40, 40)"]:not(button),[data-tema=oscuro] [style*="color:rgb(198, 40, 40)"]:not(button),[data-tema=oscuro] [style*="color:#c62828"]:not(button),[data-tema=oscuro] font[color="#c62828"]{color:#ff9b9b!important}
+[data-tema=oscuro] [style*="color: rgb(230, 81, 0)"]:not(button),[data-tema=oscuro] [style*="color:rgb(230, 81, 0)"]:not(button),[data-tema=oscuro] [style*="color:#e65100"]:not(button),[data-tema=oscuro] font[color="#e65100"]{color:#ff9d4d!important}
+[data-tema=oscuro] [style*="color: rgb(46, 125, 50)"]:not(button),[data-tema=oscuro] [style*="color:rgb(46, 125, 50)"]:not(button),[data-tema=oscuro] [style*="color:#2e7d32"]:not(button),[data-tema=oscuro] font[color="#2e7d32"]{color:#7fd99a!important}
+[data-tema=oscuro] [style*="color: rgb(21, 101, 192)"]:not(button),[data-tema=oscuro] [style*="color:rgb(21, 101, 192)"]:not(button),[data-tema=oscuro] [style*="color:#1565c0"]:not(button),[data-tema=oscuro] font[color="#1565c0"]{color:#8fb8ff!important}
+[data-tema=oscuro] [style*="color: rgb(106, 27, 154)"]:not(button),[data-tema=oscuro] [style*="color:rgb(106, 27, 154)"]:not(button),[data-tema=oscuro] [style*="color:#6a1b9a"]:not(button),[data-tema=oscuro] font[color="#6a1b9a"]{color:#cf9bff!important}
+[data-tema=oscuro] [style*="color: rgb(141, 110, 99)"]:not(button),[data-tema=oscuro] [style*="color:rgb(141, 110, 99)"]:not(button),[data-tema=oscuro] [style*="color:#8d6e63"]:not(button),[data-tema=oscuro] font[color="#8d6e63"]{color:#cfb0a5!important}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */

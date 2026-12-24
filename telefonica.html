@@ -140,6 +140,15 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .modal.ancha{width:min(1000px,96vw);max-height:92vh;overflow:auto;resize:both;min-width:min(420px,96vw)}h2.mover{cursor:move;user-select:none}
 @media(max-width:640px){main,.cont{padding-left:10px!important;padding-right:10px!important}.actual .tel{font-size:26px}}
 
+/* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
+[data-tema=oscuro]{color-scheme:dark}
+[data-tema=oscuro] .nlb{color:#ff9b9b}
+[data-tema=oscuro] .notaP{color:#ffd98a}
+[data-tema=oscuro] .fl.tachado .fn{opacity:.75}
+[data-tema=oscuro] .man,[data-tema=oscuro] .man .intro{color:var(--txt)}
+[data-tema=oscuro] .man h1{color:#a9c8ff}
+[data-tema=oscuro] .man h2{background:#1a2638;color:#bcd3f7}
+[data-tema=oscuro] .man .tip{background:#3a3014;border-color:#6b5a1c;color:#ffe3a3}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */

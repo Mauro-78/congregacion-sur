@@ -151,6 +151,14 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .rvB{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--linea)}.rvB .btn{min-height:42px}.modal .rvB .chk{margin:0 8px 0 0;font-size:16px;color:var(--txt)}.rvB .chk input{width:22px;height:22px}
 .rvPie{position:sticky;bottom:-4vh;background:var(--modal);padding:12px 0;border-top:1px solid var(--linea);z-index:4}.rvPie .btn{min-height:46px;font-size:16px}.rvPie .btn:disabled{opacity:.5}
 
+/* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
+[data-tema=oscuro]{color-scheme:dark}
+[data-tema=oscuro] [style*="color: rgb(198, 40, 40)"]:not(button),[data-tema=oscuro] [style*="color:rgb(198, 40, 40)"]:not(button),[data-tema=oscuro] [style*="color:#c62828"]:not(button),[data-tema=oscuro] font[color="#c62828"]{color:#ff9b9b!important}
+[data-tema=oscuro] [style*="color: rgb(230, 81, 0)"]:not(button),[data-tema=oscuro] [style*="color:rgb(230, 81, 0)"]:not(button),[data-tema=oscuro] [style*="color:#e65100"]:not(button),[data-tema=oscuro] font[color="#e65100"]{color:#ff9d4d!important}
+[data-tema=oscuro] [style*="color: rgb(46, 125, 50)"]:not(button),[data-tema=oscuro] [style*="color:rgb(46, 125, 50)"]:not(button),[data-tema=oscuro] [style*="color:#2e7d32"]:not(button),[data-tema=oscuro] font[color="#2e7d32"]{color:#7fd99a!important}
+[data-tema=oscuro] [style*="color: rgb(21, 101, 192)"]:not(button),[data-tema=oscuro] [style*="color:rgb(21, 101, 192)"]:not(button),[data-tema=oscuro] [style*="color:#1565c0"]:not(button),[data-tema=oscuro] font[color="#1565c0"]{color:#8fb8ff!important}
+[data-tema=oscuro] [style*="color: rgb(106, 27, 154)"]:not(button),[data-tema=oscuro] [style*="color:rgb(106, 27, 154)"]:not(button),[data-tema=oscuro] [style*="color:#6a1b9a"]:not(button),[data-tema=oscuro] font[color="#6a1b9a"]{color:#cf9bff!important}
+[data-tema=oscuro] [style*="color: rgb(141, 110, 99)"]:not(button),[data-tema=oscuro] [style*="color:rgb(141, 110, 99)"]:not(button),[data-tema=oscuro] [style*="color:#8d6e63"]:not(button),[data-tema=oscuro] font[color="#8d6e63"]{color:#cfb0a5!important}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
