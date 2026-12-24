@@ -585,11 +585,30 @@ function save(){
   try{actualizarPend()}catch(e){}
 }
 save();pila.length=0;window.__arrancado=true;
+// Pone lo nuevo del servidor dentro de los mismos objetos que ya estaban en memoria: así, un formulario o una ventana que
+// alguien tiene abierto sigue apuntando a su salida (o edificio, registro…) y lo que guarde no se pierde.
+function ponerAlDia(viejo,nuevo){
+  const obj=x=>x&&typeof x==='object';
+  if(!obj(viejo)||!obj(nuevo)||Array.isArray(viejo)!==Array.isArray(nuevo))return nuevo;
+  if(Array.isArray(nuevo)){
+    const clave=x=>obj(x)?(x.id!=null?'id:'+x.id:'='+JSON.stringify(x)):null,antes=new Map();
+    viejo.forEach(x=>{const k=clave(x);if(k&&!antes.has(k))antes.set(k,x)});
+    const lista=nuevo.map(x=>{const k=clave(x);if(!k||!antes.has(k))return x;const v=antes.get(k);antes.delete(k);return ponerAlDia(v,x)});
+    viejo.length=0;lista.forEach(x=>viejo.push(x));return viejo;
+  }
+  const antes={...viejo};Object.keys(viejo).forEach(k=>delete viejo[k]);
+  Object.keys(nuevo).forEach(k=>{viejo[k]=ponerAlDia(antes[k],nuevo[k])});   // en el orden del servidor
+  return viejo;
+}
+// ¿Hay algo a medio cargar en la pantalla? (formulario de salida u otra actividad, o los comentarios de un edificio o una calle)
+const escribiendo=()=>{const c=$('#edC');return !!$('#sform .sfC')||!!(c&&c.value!==c.defaultValue)};
+// Si otra persona borró la salida mientras se la editaba, al guardar vuelve a la lista
+const reponerSalida=s=>{if(!(D.salidas=D.salidas||[]).includes(s))D.salidas.push(s)};
 window.__aplicarFusion=(datos,choques,silencioso)=>{
-  D=datos;foto=JSON.stringify(D);try{localStorage.setItem(KEY,foto)}catch(e){}
+  D=ponerAlDia(D,datos);foto=JSON.stringify(D);try{localStorage.setItem(KEY,foto)}catch(e){}
   pila.length=0;{const b=document.getElementById('deshacer');if(b)b.disabled=true}
   if(!silencioso)NUBE.programar(foto);
-  try{vistaSel();dibujar();if(sel&&!D.territorios.some(t=>t.id===sel))sel=null;const m=document.getElementById('modal');let fs=null;try{fs=formS}catch(e){}if(!(m&&m.style.display==='block')&&!fs)render();actualizarPend()}catch(e){console.error(e)}
+  try{vistaSel();dibujar();if(sel&&!D.territorios.some(t=>t.id===sel))sel=null;const m=document.getElementById('modal');if(!(m&&m.style.display==='block')&&!escribiendo())render();actualizarPend()}catch(e){console.error(e)}
   try{if(!silencioso)toast(choques?'Otra persona guardó al mismo tiempo. Se combinó todo; en '+choques+' cosa'+(choques>1?'s':'')+' que tocaron los dos quedó lo del otro.':'Otra persona guardó al mismo tiempo: se combinaron los cambios de los dos.')}catch(e){}
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1886,7 +1905,7 @@ function corregirNombres(txt){
 }
 const tituloCanon=t=>{const x=nT(t);return x.includes('telef')?'Predicación Telefónica':String(t||'').trim()};
 function formOtra(gsel,s){
-  const u=s||{titulo:'',detalle:'',diaTexto:'',hora:horaDef(gsel),fecha:'',conductor:''};const fj=s&&s.fija?fijaDe(s):null;
+  const u=s||{titulo:'',detalle:'',diaTexto:'',hora:horaDef(gsel),fecha:'',conductor:''};let fj=s&&s.fija?fijaDe(s):null;
   formS=null;salGrupo=gsel;$('#sres').innerHTML='';
   const wk=u.fecha?lunesDe(u.fecha):(s?semanaDe(s):semana),DC=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
   const varios=!u.fecha&&!!u.diaTexto;
@@ -1929,8 +1948,9 @@ function formOtra(gsel,s){
     if(v.fecha)v.diaTexto='';
     D.config.ultOtra={...(D.config.ultOtra||{}),[gsel]:{titulo:v.titulo,detalle:v.detalle,diaTexto:v.diaTexto}};
     if(v.fecha&&(v.fecha<semana||v.fecha>masDias(semana,6)))semana=lunesDe(v.fecha);
-    let obj=s;if(s)Object.assign(s,v);else{obj={id:uid(),grupo:gsel,tipo:'otra',semana:wk,...v};(D.salidas=D.salidas||[]).push(obj)}
+    let obj=s;if(s){Object.assign(s,v);reponerSalida(s)}else{obj={id:uid(),grupo:gsel,tipo:'otra',semana:wk,...v};(D.salidas=D.salidas||[]).push(obj)}
     if(s&&!v.fecha)s.semana=s.semana||wk;
+    if(fj&&!fijas().includes(fj))fj=null;   // otra persona dejó de repetirla mientras tanto
     const sem=semanaDe(obj),rep=$('#orep').checked,tpl={titulo:v.titulo,detalle:v.detalle,diaTexto:v.diaTexto,hora:v.hora,conductor:v.conductor,dow:v.fecha?Math.round((fechaD(v.fecha)-fechaD(sem))/864e5):null};
     if(rep&&!fj){const f={id:uid(),grupo:gsel,desde:sem,...tpl};D.config.fijas=fijas().concat(f);obj.fija=f.id;toast('Listo: se va a repetir todas las semanas')}
     else if(rep&&fj){if(!$('#oap')||$('#oap').value==='prox'){Object.assign(fj,tpl);(D.salidas||[]).forEach(x=>{if(x!==obj&&x.fija===fj.id&&semanaDe(x)>sem)Object.assign(x,copiaFija(fj,semanaDe(x)),{id:x.id})})}}
@@ -2064,7 +2084,7 @@ function guardarEdicion(F,terr,f){
   const s=F.ed,gsel=F.gsel,regs=regsSalida(s);
   const hechos=(s.terr||[]).filter(id=>!terr.includes(id)&&regs.some(r=>r.t===id&&r.fin));
   if(hechos.length)return toast('No se puede quitar '+hechos.join(', ')+': ya está marcado como hecho');
-  const cn=nombreV($('#sc').value);
+  const cn=nombreV($('#sc').value);reponerSalida(s);
   D.registros=D.registros.filter(r=>!(regs.includes(r)&&!r.fin&&!terr.includes(r.t)));
   s.mz={};
   terr.forEach(id=>{
