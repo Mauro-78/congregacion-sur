@@ -188,6 +188,8 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 })();
 </script>
 <!--/cab-->
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="avisos.js?v=2"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -225,7 +227,6 @@ const lunes=iso=>{const d=fD(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));retu
 const meses=(a,b)=>{const x=fD(a),y=fD(b);return (y.getFullYear()-x.getFullYear())*12+(y.getMonth()-x.getMonth())-(y.getDate()<x.getDate()?1:0)};
 function hace(iso){const h=hoyISO();if(iso>h){const m=meses(h,iso);return m<1?'próximamente':'en '+m+(m===1?' mes':' meses')}
   const m=meses(iso,h);if(m<1)return 'este mes';if(m<12)return 'hace '+m+(m===1?' mes':' meses');const a=Math.floor(m/12),r=m%12;return 'hace '+a+(a===1?' año':' años')+(r?' y '+r+' m':'')}
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
 
 // ---------- sesión ----------
 async function iniciar(){
@@ -519,7 +520,6 @@ function modal(html){
 }
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
-function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
 const nums=s=>[...new Set(String(s||'').split(/[^\d]+/).filter(Boolean).map(Number))];
 const yoNombre=()=>YO.nombre||YO.usuario||'';
 // Notas privadas (alojamiento, almuerzo…): solo las ven quien organiza y el orador de la salida
@@ -627,7 +627,7 @@ function editarSemana(x,nuevo){
     await guardarNota('p:'+fecha,$('#eN').value);
     guardar(sb.from('conf_programa').upsert(fila));
   };
-  if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('conf_programa').delete().eq('fecha',x.fecha),'Semana borrada'));
+  if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('conf_programa').delete().eq('fecha',x.fecha),'Semana borrada'),{titulo:'¿Borrar la semana?'});
 }
 
 const sinAcC=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
@@ -664,7 +664,7 @@ function editarSalida(s){
     await guardarNota('s:'+r.data.id,$('#sN').value,fila.conferenciante);
     guardar(Promise.resolve({}));
   };
-  if(!nuevo)confirmarBorrar($('#sDel'),async()=>{await guardarNota('s:'+s.id,'');guardar(sb.from('conf_salidas').delete().eq('id',s.id),'Salida borrada')});
+  if(!nuevo)confirmarBorrar($('#sDel'),async()=>{await guardarNota('s:'+s.id,'');guardar(sb.from('conf_salidas').delete().eq('id',s.id),'Salida borrada')},{titulo:'¿Borrar la salida?'});
 }
 
 let ASM=null;
@@ -693,7 +693,7 @@ async function editarLocal(l){
   $('#lOk').onclick=()=>{const fila={nombre:$('#lN').value.trim(),bosquejos:[...new Set(BS)].sort((a,b)=>a-b),no_usar:[],nota:$('#lNo').value.trim(),activo:$('#lA').checked};
     if(!fila.nombre)return toast('Falta el nombre');
     guardar(nuevo?sb.from('conf_locales').insert(fila):sb.from('conf_locales').update(fila).eq('id',l.id))};
-  if(!nuevo)confirmarBorrar($('#lDel'),()=>guardar(sb.from('conf_locales').delete().eq('id',l.id),'Borrado'));
+  if(!nuevo)confirmarBorrar($('#lDel'),()=>guardar(sb.from('conf_locales').delete().eq('id',l.id),'Borrado'),{titulo:'¿Borrar al conferenciante?'});
 }
 function editarContacto(c){
   const nuevo=!c.id;
@@ -704,7 +704,7 @@ function editarContacto(c){
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="cDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="cOk">Guardar</button></div>`);
   $('#cOk').onclick=()=>{const fila={congregacion:$('#cC').value.trim(),encargado:$('#cE').value.trim(),telefono:$('#cT').value.trim()};if(!fila.congregacion)return toast('Falta la congregación');
     guardar(nuevo?sb.from('conf_contactos').insert(fila):sb.from('conf_contactos').update(fila).eq('id',c.id))};
-  if(!nuevo)confirmarBorrar($('#cDel'),()=>guardar(sb.from('conf_contactos').delete().eq('id',c.id),'Borrado'));
+  if(!nuevo)confirmarBorrar($('#cDel'),()=>guardar(sb.from('conf_contactos').delete().eq('id',c.id),'Borrado'),{titulo:'¿Borrar el contacto?'});
 }
 function editarAnuncio(a){
   const nuevo=!a.id;
@@ -721,7 +721,7 @@ function editarAnuncio(a){
   $('#aOk').onclick=()=>{const fila={fecha:$('#aF').value||null,tipo:$('#aT').value,titulo:$('#aTi').value.trim(),texto:$('#aX').value.trim(),bosquejos:nums($('#aB').value),desde:$('#aD').value||null,hasta:$('#aH').value||null};
     if(!fila.titulo)return toast('Falta el título');if(fila.desde&&fila.hasta&&fila.hasta<fila.desde)return toast('“Hasta” no puede ser anterior a “Desde”');
     guardar(nuevo?sb.from('conf_anuncios').insert(fila):sb.from('conf_anuncios').update(fila).eq('id',a.id))};
-  if(!nuevo)confirmarBorrar($('#aDel'),()=>guardar(sb.from('conf_anuncios').delete().eq('id',a.id),'Borrado'));
+  if(!nuevo)confirmarBorrar($('#aDel'),()=>guardar(sb.from('conf_anuncios').delete().eq('id',a.id),'Borrado'),{titulo:'¿Borrar el anuncio?'});
 }
 // ---------- Revisar nombres (conferenciantes y congregaciones) ----------
 const nTx=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();

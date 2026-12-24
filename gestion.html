@@ -295,6 +295,8 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 })();
 </script>
 <!--/cab-->
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="avisos.js?v=2"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -319,11 +321,9 @@ const hoyISO=()=>isoD(new Date());
 const fCorta=iso=>{const d=fD(iso);return d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
 const fLarga=iso=>{const d=fD(iso);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear()};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
 function modal(html){$('#capa').innerHTML=`<div class="fondoM"><div class="modal"><button class="xCerrar" data-x title="Cerrar" aria-label="Cerrar">✕</button>${html}</div></div>`;const f=$('#capa .fondoM');f.onclick=e=>{if(e.target===f)cerrar()};f.querySelectorAll('[data-x]').forEach(b=>b.onclick=cerrar);return f}
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
-function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
 let YO=null,EDITA=false;
 const yoNombre=()=>YO.nombre||YO.usuario||'';
 async function guardar(q,msg){const {error}=await q;if(error){toast('Error: '+error.message);return false}await cargar();cerrar();pintar();toast(msg||'Guardado');return true}
@@ -419,7 +419,7 @@ function pintarLista(){
   const q=norm(F.q);VISTA=q?LISTA.filter(p=>norm(p.nombre).includes(q)):LISTA;
   const nomF={activos:'P. Activos',todos:'personas en total',publicador:'Publicadores','p. regular':'P. Regulares',sin_informe:'activos sin informe de '+perTxt(F.mes)}[F.filtro]||(FILTROS.find(x=>x[0]===F.filtro)||[,''])[1];
   $('#stats').innerHTML=`<span class="stN"><b>${VISTA.length}</b> ${esc(nomF)}${F.q?' (búsqueda)':''}</span>`+(RES?`<span class="stM"><span class="pt">— </span>${esc(perTxt(F.mes))}${F.grupo?' · Grupo '+esc(F.grupo):''}: <b>${RES.informaron}</b> P. informaron + <b>${RES.aux}</b> P. Aux. + <b>${RES.reg}</b> P. Reg. = <b>${RES.informaron+RES.aux+RES.reg}</b> informes</span>`:'');
-  $('#bVista').textContent=modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas';
+  $('#bVista').innerHTML=modoVista()==='tarjetas'?'📋 <span class="tl">Ver como tabla</span><span class="tc">Tabla</span>':'📱 <span class="tl">Ver como tarjetas</span><span class="tc">Tarjetas</span>';
   if(!VISTA.length){$('#res').innerHTML='<div class="vacio">No hay publicadores con esos filtros.</div>';return}
   const badge=c=>`<span class="badge ${String(c).toLowerCase()==='activo'?'act':'ina'}">${esc(c||'Inactivo')}</span>`;
   $('#res').innerHTML=modoVista()==='tabla'
@@ -551,7 +551,7 @@ async function vSucursal(){
   if(!SUC.per){const n=perNum(mesAct())-1;SUC.per=numPer(n)}
   const n=perNum(mesAct());let op='';for(let k=n;k>=n-36;k--){const p=numPer(k);op+=`<option value="${p}" ${p===SUC.per?'selected':''}>${perTxt(p)}</option>`}
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><label>Mes del informe <select id="sPer">${op}</select></label>
-    <span class="sp"></span><button class="btn s" id="sDes">${SUC.desg?'Ocultar':'Ver'} desglose</button><button class="btn s" id="sAtr">➕ Informes atrasados</button><button class="btn s" id="sCop">📋 Copiar texto</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div>
+    <span class="sp"></span><button class="btn s" id="sDes">${SUC.desg?'Ocultar':'Ver'} desglose</button><button class="btn s" id="sAtr">➕ <span class="tl">Informes atrasados</span><span class="tc">Atrasados</span></button><button class="btn s" id="sCop">📋 <span class="tl">Copiar texto</span><span class="tc">Copiar</span></button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div>
     <div id="sAtrBox"></div></div><div id="sRes"><div class="vacio">Calculando…</div></div>`;
   $('#sPer').onchange=e=>{SUC={per:e.target.value,atr:[],desg:SUC.desg,asis:null};vSucursal()};
   $('#sDes').onclick=()=>{SUC.desg=!SUC.desg;vSucursal()};
@@ -825,7 +825,7 @@ function eliminarPub(f){
     <div class="fAcc"><button class="btn" data-x>Cancelar</button><span class="sp"></span><button class="btn d" id="dOk">Eliminar</button></div>`);
   $('#capa [data-x].btn').onclick=cerrar;
   confirmarBorrar($('#dOk'),async()=>{const {data,error}=await sb.rpc('gest_eliminar_publicador',{p_nombre:f.nombre});if(error)return toast('Error: '+error.message);
-    cerrar();G=null;FICHAS.delete(f.nombre);toast(data.pendiente?'Eliminado; queda pendiente de aprobación':'Eliminado '+f.nombre);await recargar()});
+    cerrar();G=null;FICHAS.delete(f.nombre);toast(data.pendiente?'Eliminado; queda pendiente de aprobación':'Eliminado '+f.nombre);await recargar()},{titulo:'¿Eliminar a '+f.nombre+'?',texto:ES_SUPER?'Se elimina con todos sus meses de informes.':'Queda pendiente de aprobación de Mauro.',si:'Sí, eliminar'});
 }
 
 // adivina varón/mujer por el nombre (APELLIDO NOMBRE): "... DE" = casada; nombre terminado en "a" = mujer (con excepciones)
@@ -878,7 +878,7 @@ function formAsis(r,fecha){
     const {error}=await sb.rpc('gest_guardar_asistencia',{p:{id:r?r.id:'',fecha:f,tipo:$('#aT').value,presencial:$('#aP').value,videoconferencia:$('#aV').value,observac:$('#aO').value}});
     if(error){$('#aOk').disabled=false;return toast('Error: '+error.message)}
     cerrar();toast('Asistencia guardada');ASI.lista=null;G=null;vAsis()};
-  if($('#aDel'))confirmarBorrar($('#aDel'),async()=>{const {error}=await sb.rpc('gest_borrar_asistencia',{p_id:r.id});if(error)return toast('Error: '+error.message);cerrar();toast('Reunión borrada');ASI.lista=null;G=null;vAsis()});
+  if($('#aDel'))confirmarBorrar($('#aDel'),async()=>{const {error}=await sb.rpc('gest_borrar_asistencia',{p_id:r.id});if(error)return toast('Error: '+error.message);cerrar();toast('Reunión borrada');ASI.lista=null;G=null;vAsis()},{titulo:'¿Borrar la reunión?'});
   setTimeout(()=>$('#aP')&&$('#aP').focus(),50);
 }
 
@@ -917,7 +917,7 @@ async function vGrupos(){
   const ps=GR.personas.filter(p=>p.grupo===GRsel&&(GR_INAC||!p.inactivo)),nIn=GR.personas.filter(p=>p.grupo===GRsel&&p.inactivo).length,f=fun[GRsel]||{},peso=p=>p.nombre===f.sg?0:p.nombre===f.ag?1:p.inactivo?3:2;
   ps.sort((a,b)=>peso(a)-peso(b)||a.nombre.localeCompare(b.nombre,'es'));
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="segG">${gs.map(g=>`<button data-gr="${g}" class="${g===GRsel?'on':''}">Grupo ${g}</button>`).join('')}</div>
-    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><label class="chkG" style="padding:0"><input type="checkbox" id="grI" ${GR_INAC?'checked':''}> Mostrar inactivos (${nIn})</label><span class="sp"></span>${ADMIN?'<button class="btn s p" id="grF">⭐ Asignar funciones</button><button class="btn s '+(MOVER?'p':'')+'" id="grM">🔀 Cambiar de grupo</button>':''}<button class="btn s" id="grV">${modoVista()==='tarjetas'?'📋 Ver como tabla':'📱 Ver como tarjetas'}</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
+    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><label class="chkG" style="padding:0"><input type="checkbox" id="grI" ${GR_INAC?'checked':''}> Mostrar inactivos (${nIn})</label><span class="sp"></span>${ADMIN?'<button class="btn s p" id="grF">⭐ Asignar funciones</button><button class="btn s '+(MOVER?'p':'')+'" id="grM">🔀 Cambiar de grupo</button>':''}<button class="btn s" id="grV">${modoVista()==='tarjetas'?'📋 <span class="tl">Ver como tabla</span><span class="tc">Tabla</span>':'📱 <span class="tl">Ver como tarjetas</span><span class="tc">Tarjetas</span>'}</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
     <div class="tImp">Grupo ${esc(GRsel)} · ${ps.length-(GR_INAC?nIn:0)} publicadores activos${GR_INAC&&nIn?` y ${nIn} inactivo${nIn>1?'s':''}`:''}</div>
     ${modoVista()==='tabla'?`<div class="card tw"><table class="tL tG"><thead><tr><th>Nombre</th><th>Servicio</th><th>Dirección</th><th>Celular</th><th>Teléfono</th><th>DPA</th><th>S-290</th><th>Familiar o amigo</th>${PUEDE?'<th class="noPrint"></th>':''}</tr></thead><tbody>
       ${ps.map((p,k)=>`<tr class="${p.inactivo?'fInac':''} ${MOVER&&MOVSEL.has(p.nombre)?'movOn':''}" ${MOVER?`data-mv="${esc(p.nombre)}"`:''}><td class="nom">${MOVER?`<input type="checkbox" class="mvC" ${MOVSEL.has(p.nombre)?'checked':''}> `:''}${esc(p.nombre)}${p.inactivo?' <span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?' <span class="badge act">SG</span>':p.nombre===f.ag?' <span class="badge act">AG</span>':''}</td><td>${esc([p.servicio,p.resp].filter(Boolean).join(' · '))}</td><td>${esc(p.direccion||'')}</td>
@@ -1025,7 +1025,7 @@ function formNovedad(n,tipo){
       if(!COLS_NOV.some(([k])=>p[k]))return toast('Completá al menos un dato')}
     $('#nOk').disabled=true;const {error}=await sb.rpc('gest_guardar_novedad',{p});if(error){$('#nOk').disabled=false;return toast('Error: '+error.message)}
     cerrar();toast('Guardado');NOV=null;vNovedades()};
-  if($('#nDel'))confirmarBorrar($('#nDel'),async()=>{const {error}=await sb.rpc('gest_borrar_novedad',{p_id:n.id});if(error)return toast('Error: '+error.message);cerrar();toast('Borrado');NOV=null;vNovedades()});
+  if($('#nDel'))confirmarBorrar($('#nDel'),async()=>{const {error}=await sb.rpc('gest_borrar_novedad',{p_id:n.id});if(error)return toast('Error: '+error.message);cerrar();toast('Borrado');NOV=null;vNovedades()},{titulo:'¿Borrar la novedad?'});
 }
 // ===== Etapa 7: historial traído de otra congregación (PDF del S-21, CSV o a mano) =====
 const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -1164,7 +1164,6 @@ function interpretarS21(lineas){
 
 iniciar();
 </script>
-<script src="avisos.js"></script>
 <script src="compartido.js"></script>
 </body>
 </html>

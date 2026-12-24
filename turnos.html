@@ -154,15 +154,13 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .lst .add{display:flex;gap:6px;margin-top:8px}
 .prec{padding:10px 12px;font-size:14px}
 @media(max-width:760px){.dos{grid-template-columns:1fr}.slots{grid-template-columns:96px 1fr}}
-.chip.sacar{background:#c6282818;border-color:#c62828;color:#c62828;font-weight:600}.chip.sacar button{font:inherit;font-size:13px;border-radius:999px;padding:2px 10px;margin-left:6px;cursor:pointer;border:1px solid #c62828}.chip.sacar .si{background:#c62828;color:#fff}.chip.sacar .no{background:transparent;color:#c62828}
+
 /* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
 [data-tema=oscuro]{color-scheme:dark}
 [data-tema=oscuro] .notaP{color:#ffd98a}
 [data-tema=oscuro] .reu.pas{opacity:.8}
 [data-tema=oscuro] .chip.noEntro{background:#3a2a17!important;color:#ffd7a3!important}
 [data-tema=oscuro] .chip.sinU{background:#3a1a1c!important;color:#ffb4b6!important}
-[data-tema=oscuro] .chip.sacar,[data-tema=oscuro] .chip.sacar .no{color:#ff9b9b}
-[data-tema=oscuro] .chip.sacar button{opacity:1}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
@@ -200,7 +198,7 @@ a,button,.btn,select,label{-webkit-tap-highlight-color:transparent;touch-action:
 <script>
 // celular: nombre corto de la app en una sola línea
 document.addEventListener('DOMContentLoaded',()=>{
-  const C={agenda:'Agenda y anuncios',ancianos:'Ancianos',aprobaciones:'Aprobaciones',conferencias:'Conferencias',conmemoracion:'Conmemoración',gestion:'Gestión',misdatos:'Mis datos',necesidades:'Necesidades',programa:'Programa',telefonica:'Telefónica',turnos:'Turnos de servicio',visita:'Visita del SC',vmc:'Vida y Ministerio'};
+  const C={agenda:'Agenda y anuncios',ancianos:'Ancianos',aprobaciones:'Aprobaciones',conferencias:'Conferencias',conmemoracion:'Conmemoración',gestion:'Gestión',misdatos:'Mis datos',necesidades:'Necesidades',programa:'Programa',telefonica:'Telefónica',turnos:'Turnos',visita:'Visita del SC',vmc:'Vida y Ministerio'};
   const f=(location.pathname.split('/').pop()||'').replace('.html','');const corto=C[f];if(!corto)return;
   const h1=document.querySelector('header h1');if(!h1||h1.querySelector('.tCorto,.tCortoC'))return;
   for(const n of [...h1.childNodes])if(n.nodeType===3&&n.textContent.trim()){const sp=document.createElement('span');sp.innerHTML='<span class="tLargoC"></span><span class="tCortoC"></span>';sp.firstChild.textContent=n.textContent.trim();sp.lastChild.textContent=corto;h1.replaceChild(sp,n);break}
@@ -239,6 +237,8 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 })();
 </script>
 <!--/cab-->
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="avisos.js?v=2"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -269,7 +269,6 @@ const masDias=(iso,n)=>{const d=fD(iso);d.setDate(d.getDate()+n);return isoD(d)}
 const lunes=iso=>{const d=fD(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return isoD(d)};
 const fCorta=iso=>{const d=fD(iso);return d.getDate()+'/'+(d.getMonth()+1)};
 const fLarga=iso=>{const d=fD(iso);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()]};
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
 
 // ---------- reglas ----------
 const SLOTS=[['lector','Lector','lector'],['sonido1','Sonido','sonido'],['sonido2','Sonido','sonido'],['plataforma','Plataforma','plataforma'],
@@ -392,8 +391,8 @@ function vProg(){
   const nProb=R.filter(x=>x.fecha>=h&&!x.cancelada&&Object.keys(problemas(x)).length).length;
   let html=`<div class="barra"><select id="fil" style="width:auto"><option value="prox">Próximas semanas</option>${meses.map(m=>`<option value="${m}">${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}<option value="todo">Todo</option></select>
     ${nProb?`<span class="tag r">⚠ ${nProb} ${nProb===1?'reunión':'reuniones'} con superposiciones</span>`:''}
-    <span class="esp"></span><button class="btn" id="impT">🖨 Imprimir</button><button class="btn edita" id="genF">📆 Generar fechas (3 meses)</button><button class="btn p edita" id="genA">✨ Generar asignaciones</button></div>`;
-  if(!semanas.length)html+=`<div class="vacio">No hay reuniones cargadas. ${EDITA?'Tocá “Generar fechas”.':''}</div>`;
+    <span class="esp"></span><button class="btn" id="impT">🖨 Imprimir</button><button class="btn edita" id="genF">📆 <span class="tl">Generar fechas (3 meses)</span><span class="tc">Fechas</span></button><button class="btn p edita" id="genA">✨ <span class="tl">Generar asignaciones</span><span class="tc">Asignaciones</span></button></div>`;
+  if(!semanas.length)html+=`<div class="vacio">No hay reuniones cargadas. ${EDITA?'Tocá “<span class="tl">Generar fechas</span><span class="tc">Fechas</span>”.':''}</div>`;
   for(const s of semanas){
     const evs=EV.filter(e=>lunes(e.fecha)===s);
     html+=`<div class="semana"><div class="cab">Semana del ${fCorta(s)} al ${fCorta(masDias(s,6))} ${s===lh?'<span class="tag a">esta semana</span>':''}</div>
@@ -504,7 +503,7 @@ function dialogoGenerar(){
     const d=$('#gD').value,hh=$('#gH').value,todo=document.querySelector('[name=gM]:checked').value==='todo';
     if(!d||!hh||hh<d)return toast('Revisá las fechas');
     const btn=e.target;
-    if(todo&&!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='¿Seguro? Se reemplaza lo cargado · Tocá de nuevo';return}
+    if(todo&&!await preguntar('Se borran las asignaciones de ese período y se arman de nuevo.',{titulo:'¿Reemplazar lo cargado?',si:'Sí, reemplazar',peligro:true}))return;
     btn.disabled=true;btn.textContent='Generando…';
     const {filas,sinGente}=generar(d,hh,todo);
     if(!filas.length){cerrar();return toast('No había nada para completar en ese período')}
@@ -626,18 +625,17 @@ async function vLis(){
       const ns=c.checked?(LIS[l]||[]).concat(n):(LIS[l]||[]).filter(x=>x!==n);
       if(await guardarLista(l,ns,(c.checked?'Agregado a ':'Sacado de ')+LISTAS.find(x=>x[0]===l)[1])){pintarRes();if(!c.checked)avisarTurnosDe(n)}else{c.checked=!c.checked;c.disabled=false}});
     $('#lRes').querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{const n=b.dataset.st;
-      if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro? Tocá de nuevo para sacarlo de todas';return}
+      if(!await preguntar('No se le van a dar más asignaciones hasta que se lo vuelva a agregar.',{titulo:'¿Sacar a '+n+' de todas las listas?',si:'Sí, sacar',peligro:true}))return;
       b.disabled=true;for(const [l] of LISTAS)if((LIS[l]||[]).includes(n))await chk(sb.from('turnos_listas').upsert({rol:l,nombres:LIS[l].filter(x=>x!==n)})).catch(()=>{});
       await cargar();toast(n+' quedó fuera de todas las listas');pintarRes();avisarTurnosDe(n)});
   };
   $('#lBus').oninput=e=>{LBUS=e.target.value;pintarRes()};
   pintarRes();
   if(!EDITA)return;
-  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
-    const l=b.dataset.q,n=b.dataset.n,ch=b.closest('.chip');
-    ch.classList.add('sacar');ch.innerHTML=`¿Sacar a ${esc(n)}? <button class="si">Sí, sacar</button><button class="no">No</button>`;
-    ch.querySelector('.si').onclick=async()=>{if(await guardarLista(l,(LIS[l]||[]).filter(x=>x!==n),'Sacado de la lista')){await vLis();avisarTurnosDe(n)}};
-    ch.querySelector('.no').onclick=()=>vLis();});
+  document.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{
+    const l=b.dataset.q,n=b.dataset.n;
+    if(!await preguntar('No se le van a dar más asignaciones de esta lista hasta que se lo vuelva a agregar.',{titulo:'¿Sacar a '+n+' de '+LISTAS.find(x=>x[0]===l)[1]+'?',si:'Sí, sacar',peligro:true}))return;
+    if(await guardarLista(l,(LIS[l]||[]).filter(x=>x!==n),'Sacado de la lista')){await vLis();avisarTurnosDe(n)}});
   const agregar=async l=>{const inp=document.querySelector(`input[data-l="${l}"]`),n=inp.value.trim().replace(/\s+/g,' ');if(!n)return;
     if((LIS[l]||[]).some(x=>norm(x)===norm(n)))return toast('Ya está en la lista');
     const parecido=todos.find(x=>norm(x)===norm(n));if(await guardarLista(l,(LIS[l]||[]).concat(parecido||n),'Agregado'))vLis()};

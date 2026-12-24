@@ -76,6 +76,8 @@
     return S;
   }
 
+  // Las páginas que ya usan estilo.css no necesitan achicar el título
+  const UNICO=!!document.querySelector('link[href^="estilo.css"]');
   const CSS=`
   #btnComp{order:0;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:16px;font-weight:800;line-height:1;min-height:40px;min-width:42px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.45);color:#fff;cursor:pointer;white-space:nowrap}
   #btnComp:hover{background:rgba(255,255,255,.28)}
@@ -97,9 +99,9 @@
   /* celular: el número va en la esquina y el nombre de la app puede ocupar dos renglones, así entra entero */
   @media(max-width:700px){#btnComp{position:relative;width:42px;padding:6px 0}
     #btnComp span{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#fff;color:#0d47a1;font-size:12.5px;line-height:20px;text-align:center}
-    header:has(#btnComp):not(:has(#hdrMas)),header .header-top:has(#btnComp){gap:6px!important}
+${UNICO?'':`    header:has(#btnComp):not(:has(#hdrMas)),header .header-top:has(#btnComp){gap:6px!important}
     header:has(#btnComp):not(:has(#hdrMas)) h1{font-size:15.5px!important;white-space:normal!important;margin:0!important}
-    header:has(#btnComp):not(:has(#hdrMas)) .header-top h1{font-size:14px!important}}
+    header:has(#btnComp):not(:has(#hdrMas)) .header-top h1{font-size:14px!important}`}}
   @media(max-width:800px){header:not(.abierto):has(#hdrMas) #btnComp{display:none}header.abierto #btnComp{order:5}}`;
 
   function cerrar(){const f=document.getElementById('compFondo');if(f)f.remove();document.removeEventListener('keydown',tecla,true);const b=document.getElementById('btnComp');if(b)b.focus()}
