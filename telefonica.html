@@ -403,9 +403,10 @@ async function numerosDe(ids){
   if(!ids.length)return [];
   return todo(()=>sb.from('tel_numeros').select('*').in('calle_id',ids).order('calle_id').order('orden'));
 }
+const numPedidos=()=>SOLS.length?` <em class="insT">${SOLS.length}</em>`:'';
 function pintar(){
   if(GRUPOS.length)ponerAyuda();
-  const tabs=GRUPOS.length?`<nav class="tabsT"><button class="${vista==='mis'?'on':''}" data-v="mis">📞 Mis llamadas</button><button class="${vista==='admin'?'on':''}" data-v="admin">🗂 Administrar${SOLS.length?` <em class="insT">${SOLS.length}</em>`:''}</button></nav>`:'';
+  const tabs=GRUPOS.length?`<nav class="tabsT"><button class="${vista==='mis'?'on':''}" data-v="mis">📞 Mis llamadas</button><button class="${vista==='admin'?'on':''}" data-v="admin">🗂 Administrar${numPedidos()}</button></nav>`:'';
   $('#vista').innerHTML=tabs+'<div id="cuerpo"></div>';
   document.querySelectorAll('.tabsT [data-v]').forEach(b=>b.onclick=()=>{vista=b.dataset.v;calleAbierta=null;pintar()});
   if(vista==='admin')return admin();
@@ -514,6 +515,7 @@ function pintarAdmin(){
       ${p.user_id?'':'<span class="tag r">sin usuario</span>'}<button class="btn s p" data-asg="${p.id}">Asignar calle</button></div>`}).join('')||'<div class="vacio">No se encontraron publicadores activos de este grupo.</div>';
   }
   $('#cuerpo').innerHTML=h;
+  const bAdm=$('.tabsT [data-v=admin]');if(bAdm)bAdm.innerHTML='🗂 Administrar'+numPedidos();   // al asignar, el número baja en el momento
   if($('#gSel'))$('#gSel').onchange=e=>{grupoSel=e.target.value;admin()};
   document.querySelectorAll('[data-sa]').forEach(b=>b.onclick=async()=>{const s=SOLS.find(x=>x.id==b.dataset.sa);if(s.grupo!==grupoSel&&GRUPOS.includes(s.grupo)){grupoSel=s.grupo;await admin()}const p=pubDeSol(s)||{id:s.pub,nombre:_tc(s.nombre||''),user_id:true};elegirCalle(p)});
   document.querySelectorAll('[data-sd]').forEach(b=>b.onclick=async()=>{const s=SOLS.find(x=>x.id==b.dataset.sd);if(!await preguntar(`Se quita el pedido de ${_tc(s.nombre||'')} sin asignarle calle.`,{titulo:'¿Quitar el pedido?',si:'Sí, quitar',peligro:true}))return;const {error}=await sb.rpc('tel_solicitud_resolver',{p_id:s.id,p_estado:'descartada'});if(error)return toast('Error: '+error.message);SOLS=SOLS.filter(x=>x.id!==s.id);toast('Pedido quitado');pintar()});
