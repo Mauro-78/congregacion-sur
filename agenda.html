@@ -236,7 +236,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -329,7 +329,7 @@ const etiqVer=(v,per)=>{
     if(k==='personas'){if(window.ES_SUPER){const n=(per||[]).map(nomPer);t.push(...(n.length>4?n.slice(0,3).concat((n.length-3)+' personas más'):n))}else t.push(v.length===1?'vos':'algunas personas')}
     else{const d=DIR.find(a=>a[0]===k);t.push(d?'el '+d[1]:(AUD.find(a=>a[0]===k)||[k,k])[1].toLowerCase())}});
   return '🔒 Solo '+t.join(', ').replace(/, ([^,]*)$/,' y $1')};
-function selVer(v){return `<label>¿Quiénes lo ven?</label><div class="verSel" id="verSel"><label class="chk"><input type="checkbox" data-v="todos" ${!v.length?'checked':''}> Todos los publicadores</label>${AUD.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}</label>`).join('')}<span class="verT">Solo para el Comité, un cargo o personas</span>${DIR.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}${a[0]==='comite'?' (Coordinador, Secretario y Sup. de Servicio)':''}</label>`).join('')}<label class="chk"><input type="checkbox" data-v="personas" ${v.includes('personas')?'checked':''}> 👤 Elegir personas</label>${window.ES_SUPER?`<label class="chk yoChk"><input type="checkbox" data-v="yo" ${v.includes('yo')?'checked':''}> 🔒 Solo yo (recordatorio personal)</label>`:''}</div><div class="perBox oculto" id="perBox"><div class="perEl" id="perEl"></div><input id="perB" type="search" placeholder="Buscar por nombre…" autocomplete="off"><div class="perLi" id="perLi"></div></div><div class="sub">Los ancianos ven también lo que va para ancianos, siervos ministeriales o precursores. Lo que va solo al Comité, a un cargo o a personas lo ven ellos y vos, nadie más.</div>`}
+function selVer(v){return `<label>¿Quiénes lo ven?</label><div class="verSel" id="verSel"><label class="chk"><input type="checkbox" data-v="todos" ${!v.length?'checked':''}> Todos los publicadores</label>${AUD.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}</label>`).join('')}<span class="verT">Solo para el Comité, un cargo o personas</span>${DIR.map(a=>`<label class="chk"><input type="checkbox" data-v="${a[0]}" ${v.includes(a[0])?'checked':''}> ${a[1]}${a[0]==='comite'?' (Coordinador, Secretario y Sup. de Servicio)':''}</label>`).join('')}<label class="chk"><input type="checkbox" data-v="personas" ${v.includes('personas')?'checked':''}> 👤 Elegir personas</label>${window.ES_SUPER?`<label class="chk yoChk"><input type="checkbox" data-v="yo" ${v.includes('yo')?'checked':''}> 🔒 Solo yo (recordatorio personal)</label>`:''}</div><div class="perBox oculto" id="perBox"><div class="perEl" id="perEl"></div><input id="perB" data-libre type="search" placeholder="Buscar por nombre…" autocomplete="off"><div class="perLi" id="perLi"></div></div><div class="sub">Los ancianos ven también lo que va para ancianos, siervos ministeriales o precursores. Lo que va solo al Comité, a un cargo o a personas lo ven ellos y vos, nadie más.</div>`}
 // exigir: si se destilda todo no vuelve solo a “Todos los publicadores”; hay que elegir
 function activarVer(exigir){const cs=[...document.querySelectorAll('#verSel input')];cs.forEach(c=>c.onchange=()=>{if(c.dataset.v==='todos'||c.dataset.v==='yo'){if(c.checked)cs.forEach(x=>{if(x!==c)x.checked=false})}else if(c.checked){cs[0].checked=false;cs.forEach(x=>{if(x.dataset.v==='yo')x.checked=false})}if(!exigir&&!cs.some(x=>x.checked))cs[0].checked=true;verPersonas()});verPersonas()}
 function verPersonas(){
@@ -339,7 +339,7 @@ function verPersonas(){
     $('#perEl').innerHTML=perSel.length?perSel.map(id=>`<button type="button" data-q="${id}" title="Sacar">${esc(nomPer(id))} ✕</button>`).join(''):'<span class="sub">Todavía no elegiste a nadie</span>';
     const q=norm($('#perB').value).split(/\s+/).filter(Boolean),xs=PERS.filter(p=>p.activo&&q.every(t=>norm(p.nombre).includes(t)));
     $('#perLi').innerHTML=xs.map(p=>`<button type="button" data-p="${p.id}"><span>${perSel.includes(p.id)?'✅':'⬜'}</span><span>${esc(p.nombre)}</span>${p.grupo?`<span class="sub">Grupo ${p.grupo}</span>`:''}</button>`).join('')||'<div class="sub" style="padding:10px">No se encontró a nadie. Solo aparecen los que tienen usuario.</div>';
-    const alternar=id=>{perSel=perSel.includes(id)?perSel.filter(x=>x!==id):perSel.concat(id);const y=$('#perLi').scrollTop;pintarP();$('#perLi').scrollTop=y};
+    const alternar=id=>{perSel=perSel.includes(id)?perSel.filter(x=>x!==id):perSel.concat(id);const y=$('#perLi').scrollTop;pintarP();conCambios();$('#perLi').scrollTop=y};
     caja.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>alternar(b.dataset.q));caja.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>alternar(b.dataset.p));
   };
   $('#perB').oninput=pintarP;pintarP();
@@ -477,7 +477,7 @@ function editarTipo(p,listo){
     <label>Elegí un dibujo</label><div class="icoSel" id="tI">${[...new Set([ic,...ICONOS])].map(i=>`<button type="button" data-i="${esc(i)}" class="${i===ic?'on':''}">${esc(i)}</button>`).join('')}</div>
     ${p?'<div class="sub" style="margin-top:8px">Si lo quitás de la lista, los acontecimientos que ya lo usan no cambian.</div>':''}
     <div class="pie">${p&&p.activo?'<button type="button" class="btn d izq" id="tQ">Quitar de la lista</button>':''}<button type="button" class="btn" id="tV">Volver</button><button type="button" class="btn p" id="tG">${p?'Guardar tipo':'Crear tipo'}</button></div>`;
-  caja.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ic=b.dataset.i;caja.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',x===b))});
+  caja.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ic=b.dataset.i;conCambios($('#tI'));caja.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('on',x===b))});
   const actual=p?'propio_'+p.id:'';
   $('#tV').onclick=()=>listo(actual);
   const grabar=async(q,msg,quitado)=>{const {data,error}=await q.select().single();if(error)return toast('Error: '+error.message);
@@ -728,7 +728,7 @@ function revisarPdf(xs,mes,imagenes){
           <div class="rvB"><label class="chk"><input type="checkbox" data-in="${i}" ${x.incl?'checked':''}> Publicar</label><button class="btn" data-ed="${i}">${x.ver?'✏️ Editar':'👤 Elegir'}</button>
           ${x.antes?`<button class="btn" data-sep="${i}">✂️ Separar</button>`:''}${junto?`<button class="btn" data-un="${i}">🔗 Unir al de arriba</button>`:''}<button class="btn d" data-qu="${i}">🗑️ Eliminar</button></div></div>`}).join('')}
       <div class="pie rvPie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="rOk"></button></div>`);
-    f.onclick=null;f.scrollTop=y;   // un toque afuera no hace perder la revisión
+    f.onclick=null;f.scrollTop=y;conCambios();   // un toque afuera no hace perder la revisión; la ✕ y Escape preguntan
     const boton=()=>{const n=xs.filter(x=>x.incl).length;$('#rOk').disabled=!n;$('#rOk').textContent=n===1?'Publicar 1 anuncio':`Publicar ${n} anuncios`};boton();
     $('#rM').onchange=()=>{if($('#rM').value){mes=$('#rM').value;marcar();lista()}};
     f.querySelectorAll('[data-in]').forEach(c=>c.onchange=()=>{xs[+c.dataset.in].incl=c.checked;c.closest('.rvA').classList.toggle('fuera',!c.checked);boton()});

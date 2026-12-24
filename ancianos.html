@@ -227,7 +227,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -416,7 +416,7 @@ function pintarReunion(r){
     ${r.notas?`<div class="card" style="padding:10px 13px;margin-top:10px"><b>Notas</b>${rich(r.notas)}</div>`:''}`;
   $('#vista').innerHTML=html;
   $('#volver').onclick=()=>{VER=null;pintar()};$('#edR').onclick=()=>editarReunion(r);
-  $('#cop').onclick=async()=>{const t=textoAgenda(r);try{await navigator.clipboard.writeText(t);toast('Agenda copiada')}catch(e){modal(`<h2>Agenda</h2><textarea rows="18" style="width:100%">${esc(t)}</textarea>`)}};
+  $('#cop').onclick=async()=>{const t=textoAgenda(r);try{await navigator.clipboard.writeText(t);toast('Agenda copiada')}catch(e){modal(`<h2 data-libre>Agenda</h2><textarea rows="18" style="width:100%">${esc(t)}</textarea>`)}};
   $('#imp').onclick=()=>imprimir(r);$('#pdf').onclick=()=>crearPDF(r);$('#addP').onclick=()=>nuevoPunto(r);
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarPunto(P.find(p=>p.id===+b.dataset.ed)));
   ps.forEach(p=>{const id='res'+p.id;rtActivar(id);const ed=document.getElementById(id);

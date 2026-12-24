@@ -226,7 +226,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -322,7 +322,7 @@ function ajustarNombres(alTerminar){
   modal(`<h2>👤 Cómo se conoce a cada hermano</h2>
     <div class="sub">En Gestión figuran con el nombre completo. Revisá cada uno: si el nombre propuesto está bien tocá <b>✓ Está bien</b>; si no, tocalo y elegí el nombre y apellido con que lo conocen. Lo revisado queda guardado para todas las aplicaciones y deja de aparecer acá.</div>
     <div class="chips" id="anTab" style="margin-top:10px"></div>
-    <input id="anB" placeholder="🔎 Buscar por nombre o apellido (busca en todos)…" style="margin-top:8px">
+    <input id="anB" data-libre placeholder="🔎 Buscar por nombre o apellido (busca en todos)…" style="margin-top:8px">
     <div id="anL" style="max-height:52vh;overflow:auto;margin-top:8px"></div>
     <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
   ventanaAncha();
@@ -358,7 +358,7 @@ function ajustarNombres(alTerminar){
       <label>Nombre</label><div class="chips">${chips('n',nom)}</div><label>Apellido</label><div class="chips">${chips('a',ape)}</div>
       <label>Así va a aparecer</label><input id="anV" value="${esc(nom+' '+ape)}">
       <div class="pie">${n.uso?`<button class="btn izq" id="anDef">Volver a revisar (${esc(n.def)})</button>`:''}<button class="btn p" id="anOk">Guardar</button></div>`;
-      document.querySelectorAll('#anE [data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g==='n')nom=b.dataset.v;else ape=b.dataset.v;ver()});
+      document.querySelectorAll('#anE [data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g==='n')nom=b.dataset.v;else ape=b.dataset.v;ver();conCambios($('#anE'))});
       $('#anX').onclick=()=>$('#anE').remove();
       $('#anOk').onclick=async()=>{const v=$('#anV').value.trim();if(!v)return;if(await guardarUso(n,v)){toast('Guardado: '+v);$('#anE').remove();pintarL()}};
       if($('#anDef'))$('#anDef').onclick=async()=>{await sb.from('nombres_uso').delete().eq('pub_id',n.id);n.uso=null;n.nombre=n.def;toast('Vuelve a “Faltan revisar”');$('#anE').remove();pintarL();alTerminar&&alTerminar()};
@@ -608,7 +608,7 @@ async function elegirOtroGrupo(c){
   const otros=TODOS_PUBS.filter(p=>p.grupo!==g).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
   modal(`<h2>${esc(c.nombre)}: asignar a alguien de otro grupo</h2>
     <div class="sub">La calle sigue siendo del ${esc(c.grupo)}; solo la predica esta persona.</div>
-    <input id="ogB" placeholder="🔎 Buscar por nombre…" style="margin-top:10px">
+    <input id="ogB" data-libre placeholder="🔎 Buscar por nombre…" style="margin-top:10px">
     <div id="ogL" style="max-height:58vh;overflow:auto;margin-top:8px"></div>
     <div class="pie"><button class="btn" data-x>Cancelar</button></div>`);
   ventanaAncha();

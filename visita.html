@@ -278,7 +278,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -482,7 +482,7 @@ function vTemas(){
     $('#eOk').onclick=()=>{const v=$('#eT').value.trim();if(v){t[i].t=v;guardar()}cerrar();vTemas()}});
   if($('#tCopiar'))$('#tCopiar').onclick=()=>{const otras=VISITAS.filter(v=>v.id!==V.id&&(v.datos?.temas||[]).length);
     if(!otras.length)return toast('Las otras visitas no tienen temas');
-    modal(`<h2>Copiar temas</h2><label>¿De qué visita?</label><select id="cV">${otras.map(v=>`<option value="${v.id}">${esc(rangoTxt(v.inicio))} (${v.datos.temas.length})</option>`).join('')}</select><div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="cOk">Copiar</button></div>`);
+    modal(`<h2 data-libre>Copiar temas</h2><label>¿De qué visita?</label><select id="cV">${otras.map(v=>`<option value="${v.id}">${esc(rangoTxt(v.inicio))} (${v.datos.temas.length})</option>`).join('')}</select><div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="cOk">Copiar</button></div>`);
     $('#cOk').onclick=()=>{const o=otras.find(v=>v.id==$('#cV').value);o.datos.temas.forEach(x=>{if(!t.some(y=>y.t===x.t))t.push({t:x.t})});guardar();cerrar();vTemas()}};
 }
 

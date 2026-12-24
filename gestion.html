@@ -296,7 +296,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -480,7 +480,7 @@ async function verFicha(i){
 function promedios(f,reg){
   const box=$('#prom');if(box.innerHTML){box.innerHTML='';return}
   const ops=sel=>f.meses.map(m=>`<option value="${m.periodo}" ${m.periodo===sel?'selected':''}>${perTxt(m.periodo)}</option>`).join('');
-  box.innerHTML=`<div class="card promB"><div class="promF"><label>Desde <select id="pD">${ops(reg[0].periodo)}</select></label><label>Hasta <select id="pH">${ops(reg[reg.length-1].periodo)}</select></label></div><div id="pR"></div><div class="sub">Solo cuenta los meses en que sirvió como P. Regular.</div></div>`;
+  box.innerHTML=`<div class="card promB" data-libre><div class="promF"><label>Desde <select id="pD">${ops(reg[0].periodo)}</select></label><label>Hasta <select id="pH">${ops(reg[reg.length-1].periodo)}</select></label></div><div id="pR"></div><div class="sub">Solo cuenta los meses en que sirvió como P. Regular.</div></div>`;
   const calc=()=>{const d=perNum($('#pD').value),h=perNum($('#pH').value);let sh=0,so=0,n=0;
     reg.forEach(m=>{const k=perNum(m.periodo);if(k<d||k>h)return;sh+=num(m.horas);so+=num(m.hOtros);n++});
     $('#pR').innerHTML=`<div class="kvs">${[['Meses',n],['Horas',fmt1(sh)],['H otros',fmt1(so)],['Total',fmt1(sh+so)],['Promedio horas',fmt1(n?sh/n:0)],['Promedio H otros',fmt1(n?so/n:0)],['Promedio total',fmt1(n?(sh+so)/n:0)]].map(([l,v])=>`<div class="kv"><span>${l}</span><b>${v}</b></div>`).join('')}</div>`};
@@ -714,7 +714,6 @@ function editarMeses(f,i){
   tb.addEventListener('input',onEdit);tb.addEventListener('change',onEdit);
   $('#eCan').onclick=async()=>{if(sucio()&&!await preguntar('Si salís ahora, se pierden los cambios que hiciste en los meses.',{titulo:'Hay cambios sin guardar',si:'Descartar cambios',no:'Seguir editando',peligro:true}))return;EDIT=null;verFicha(i)};
   $('#eOk').onclick=()=>guardarEdit(0);if($('#eSig'))$('#eSig').onclick=()=>guardarEdit(1);if($('#eAnt'))$('#eAnt').onclick=()=>guardarEdit(-1);
-  const x=$('#capa .xCerrar');if(x)x.onclick=async()=>{if(sucio()&&!await preguntar('Si salís ahora, se pierden los cambios que hiciste en los meses.',{titulo:'Hay cambios sin guardar',si:'Descartar cambios',no:'Seguir editando',peligro:true}))return;EDIT=null;cerrar()};
 }
 const sucio=()=>EDIT&&JSON.stringify(EDIT.meses)!==EDIT.orig;
 function onEdit(e){const el=e.target,i=+el.dataset.i,c=el.dataset.c;if(!c)return;const m=EDIT.meses[i];m[c]=el.value;
@@ -758,7 +757,7 @@ async function agregarMes(f,i){
 }
 function mesAGrupo(){
   const n=perNum(mesAct());let op='';for(let k=n;k>=n-6;k--){const p=numPer(k);op+=`<option value="${p}" ${p===numPer(n-1)?'selected':''}>${perTxt(p)}</option>`}
-  modal(`<h2>📅 Mes a un grupo</h2><div class="sub">Agrega el mes, vacío, a todos los publicadores activos del grupo que todavía no lo tienen.</div>
+  modal(`<h2 data-libre>📅 Mes a un grupo</h2><div class="sub">Agrega el mes, vacío, a todos los publicadores activos del grupo que todavía no lo tienen.</div>
     <div class="filaG" style="margin-top:12px"><label>Grupo <select id="gG">${(GRUPOS.length?GRUPOS:[1,2,3,4,5,6,7]).map(g=>`<option ${String(g)===F.grupo?'selected':''}>${g}</option>`).join('')}</select></label><label>Mes <select id="gP">${op}</select></label></div>
     <div class="fAcc"><button class="btn" data-x>Cancelar</button><button class="btn p" id="gOk">Agregar</button></div>`);
   $('#capa [data-x].btn').onclick=cerrar;
@@ -1058,7 +1057,7 @@ function traerHistorial(f,i){
   $('#capa .modal').classList.add('ancha');
   $('#capa [data-x].btn').onclick=cerrar;
   $('#hD').value=numPer(perNum(mesAct())-12);$('#hH').value=numPer(perNum(mesAct())-1);
-  $('#hMan').onclick=()=>{const ps=periodosEntre($('#hD').value,$('#hH').value);HI.filas=ps.map(p=>({inc:true,periodo:p,servicio:'Publicador',horas:'Sí',estudios:'',observac:''}));estH('Completá o corregí los meses. Con “Sí a todos” marcás que informó todos los meses.');grillaH()};
+  $('#hMan').onclick=()=>{const ps=periodosEntre($('#hD').value,$('#hH').value);HI.filas=ps.map(p=>({inc:true,periodo:p,servicio:'Publicador',horas:'Sí',estudios:'',observac:''}));estH('Completá o corregí los meses. Con “Sí a todos” marcás que informó todos los meses.');grillaH();conCambios()};
   $('#hA').onchange=async e=>{const file=e.target.files[0];if(!file)return;HI.archivo=file;estH('Leyendo '+file.name+'…');
     try{const filas=/\.pdf$/i.test(file.name)||file.type==='application/pdf'?await leerPdfS21(file):leerCsvHist(await file.text());
       HI.filas=filas;estH(filas.length?`Se leyeron ${filas.length} meses de <b>${esc(file.name)}</b>. <b>Revisalos antes de guardar</b>: la lectura automática puede equivocarse.`:`No se pudieron leer meses de ${esc(file.name)} (puede ser una foto o un escaneo). El archivo igual queda guardado como respaldo: armá los meses a mano.`);grillaH()}
@@ -1076,9 +1075,9 @@ function grillaH(){
       <td><select data-k="${k}" data-c="servicio">${SERV_H.map(s=>`<option ${s===m.servicio?'selected':''}>${s}</option>`).join('')}</select></td>
       <td><input data-k="${k}" data-c="horas" value="${esc(m.horas)}" style="width:80px" placeholder="Sí / No / horas"></td><td><input data-k="${k}" data-c="estudios" value="${esc(m.estudios)}" style="width:60px" inputmode="numeric"></td>
       <td><input data-k="${k}" data-c="observac" value="${esc(m.observac)}"></td></tr>`).join('')}</tbody></table></div><div class="sub">${F.filter(m=>m.inc).length} meses marcados para guardar. Destildá los que no correspondan.</div>`;
-  $('#hGrid').querySelectorAll('[data-c]').forEach(el=>el.onchange=()=>{const m=F[+el.dataset.k];m[el.dataset.c]=el.type==='checkbox'?el.checked:el.value.trim();if(el.dataset.c==='inc')grillaH()});
-  $('#hSi').onclick=()=>{F.forEach(m=>{if(m.inc&&!/^\d/.test(m.horas))m.horas='Sí'});grillaH()};
-  $('#hST').onchange=e=>{if(!e.target.value)return;F.forEach(m=>{if(m.inc)m.servicio=e.target.value});grillaH()};
+  $('#hGrid').querySelectorAll('[data-c]').forEach(el=>el.onchange=()=>{const m=F[+el.dataset.k];m[el.dataset.c]=el.type==='checkbox'?el.checked:el.value.trim();if(el.dataset.c==='inc'){grillaH();conCambios()}});
+  $('#hSi').onclick=()=>{F.forEach(m=>{if(m.inc&&!/^\d/.test(m.horas))m.horas='Sí'});grillaH();conCambios()};
+  $('#hST').onchange=e=>{if(!e.target.value)return;F.forEach(m=>{if(m.inc)m.servicio=e.target.value});grillaH();conCambios()};
 }
 async function guardarHist(){
   const org=$('#hO').value.trim(),F=HI.filas.filter(m=>m.inc);

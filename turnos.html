@@ -238,7 +238,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -414,7 +414,7 @@ function vProg(){
 function imprimirTurnos(){
   const ms=[...new Set(R.map(x=>x.fecha.slice(0,7)))].sort(),act=hoyISO().slice(0,7);
   const des=ms.includes(act)?act:ms[ms.length-1];
-  modal(`<h2>🖨 Turnos de servicio</h2><p class="sub">Arma la hoja A4 para el tablero de anuncios. En la ventana de impresión podés elegir la impresora o <b>Guardar como PDF</b>.</p>
+  modal(`<h2 data-libre>🖨 Turnos de servicio</h2><p class="sub">Arma la hoja A4 para el tablero de anuncios. En la ventana de impresión podés elegir la impresora o <b>Guardar como PDF</b>.</p>
     ${tabSelMeses(ms,des,des)}
     <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="impOk">🖨 Imprimir / PDF</button></div>`);
   $('#impOk').onclick=()=>{let d=$('#tabD').value,ha=$('#tabH').value;if(ha<d)[d,ha]=[ha,d];cerrar();
@@ -493,7 +493,7 @@ function editarReunion(r){
 // ---------- generar asignaciones ----------
 function dialogoGenerar(){
   const h=hoyISO(),hasta=masDias(h,92);
-  modal(`<h2>✨ Generar asignaciones</h2>
+  modal(`<h2 data-libre>✨ Generar asignaciones</h2>
     <div class="sub">Reparte a los habilitados de cada responsabilidad en forma pareja, respetando qué asignaciones se pueden superponer. Las reuniones sin reunión (asambleas, conmemoración) se saltean.</div>
     <div class="fila"><div><label>Desde</label><input type="date" id="gD" value="${h}"></div><div><label>Hasta</label><input type="date" id="gH" value="${hasta}"></div></div>
     <label class="chk"><input type="radio" name="gM" value="vacias" checked> Completar solo los lugares vacíos</label>
