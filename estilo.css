@@ -8,8 +8,8 @@
 /* ---- encabezado ---- */
 body header{box-sizing:border-box;min-height:var(--altoEnc);padding:10px 16px;gap:8px;align-items:center}
 body header h1{font-size:20px!important;font-weight:700;line-height:1.15!important;margin:0 4px!important;flex:1 1 auto!important;min-width:0}
-body header .btn-portal{box-sizing:border-box;min-height:40px}
-body header .btnTema,body header .btnAyuda,body header #btnComp,body header #mBtn{box-sizing:border-box;height:40px;min-height:40px;min-width:42px!important;padding:6px 10px!important;border-radius:10px!important;background:#ffffff26!important;border:1px solid #ffffff73!important;color:#fff!important}
+body header .btn-portal,body header .hdrPortal{box-sizing:border-box;min-height:40px}
+body header .btnTema,body header .btnAyuda,body header #btnComp,body header #mBtn,body header #hdrMas{box-sizing:border-box;height:40px;min-height:40px;min-width:42px!important;padding:6px 10px!important;border-radius:10px!important;background:#ffffff26!important;border:1px solid #ffffff73!important;color:#fff!important}
 body header img{box-sizing:border-box;width:38px;height:38px}
 body nav{top:var(--altoEnc)}
 
@@ -22,9 +22,9 @@ body .fAcc .btn.s,body .filaG .btn.s{padding-left:9px;padding-right:9px}
 body .btn.p{background:var(--azul);border-color:var(--azul);color:#fff}
 body .btn.d{background:var(--bRojo);border-color:transparent;color:var(--bRojoTx)}
 
-/* ---- pestañas ---- */
-body #tabs button,body .tabsG button,body .tabsT button,body .tabsV button{min-height:44px;padding:9px 14px;font-size:16px;font-weight:700;border-radius:10px;border:1px solid var(--bLinea);background:var(--card);color:var(--txt)}
-body #tabs button.on,body .tabsG button.on,body .tabsT button.on,body .tabsV button.on{background:var(--azul);border-color:var(--azul);color:#fff}
+/* ---- pestañas (las de Territorios llevan un dibujo arriba y se definen allá) ---- */
+body #tabs:not(:has(i)) button,body .tabsG button,body .tabsT button,body .tabsV button{min-height:44px;padding:9px 14px;font-size:16px;font-weight:700;border-radius:10px;border:1px solid var(--bLinea);background:var(--card);color:var(--txt)}
+body #tabs:not(:has(i)) button.on,body .tabsG button.on,body .tabsT button.on,body .tabsV button.on{background:var(--azul);border-color:var(--azul);color:#fff}
 
 /* ---- ventanas ---- */
 body .modal h2{font-size:20px;line-height:1.25}
@@ -32,10 +32,10 @@ body .modal label{font-size:15px}
 body .modal .fila>*,body .modal .fila input,body .modal .fila select{min-width:0}
 body .g2N{align-items:end}
 body .g2N>*,body .g2N input,body .g2N select{min-width:0}
-body .xCerrar,body .xAuto{width:44px;height:44px}
+body .xCerrar,body .xAuto,body .xI{width:44px;height:44px}
 
 /* ---- mensajes ---- */
-body .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;box-sizing:border-box;width:max-content;max-width:min(440px,calc(100vw - 32px));padding:14px 20px;border-radius:14px;background:#1b2230;color:#fff;border:1px solid #ffffff40;font-size:17px;font-weight:600;line-height:1.35;text-align:center;overflow-wrap:anywhere;z-index:6500;box-shadow:0 8px 28px #0008}
+body .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + var(--barra,0px));box-sizing:border-box;width:max-content;max-width:min(440px,calc(100vw - 32px));padding:14px 20px;border-radius:14px;background:#1b2230;color:#fff;border:1px solid #ffffff40;font-size:17px;font-weight:600;line-height:1.35;text-align:center;overflow-wrap:anywhere;z-index:6500;box-shadow:0 8px 28px #0008}
 body .toast.mal{background:#b3261e}
 
 /* textos largos en la PC (.tl) y cortos en el celular (.tc) */
@@ -47,10 +47,10 @@ body .toast.mal{background:#b3261e}
   .tl{display:none}.tc{display:inline}
   body header{padding:6px 10px;gap:6px}
   body header h1{font-size:17px!important;margin:0 2px!important}
-  body header .btn-portal{margin:0!important;padding:8px 12px!important}
+  body header .btn-portal,body header .hdrPortal{margin:0!important;padding:8px 12px!important}
   body .btn,body .barra .btn:not(.s){padding:8px 11px;font-size:15px;white-space:normal}
   body .btn.s{padding:6px 9px;font-size:14px}
-  body #tabs button,body .tabsG button,body .tabsT button,body .tabsV button{padding:8px 10px;font-size:15px}
+  body #tabs:not(:has(i)) button,body .tabsG button,body .tabsT button,body .tabsV button{padding:8px 10px;font-size:15px}
   body .barra{gap:6px}
   body .fAcc:not(.eAcc) .sp{display:none}
   /* Conferencias, Turnos y Necesidades: el desplegable y los botones de arriba comparten el renglón */
