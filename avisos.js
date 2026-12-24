@@ -11,7 +11,7 @@
 .avC p{margin:0;font-size:17px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
 .avC textarea{width:100%;margin-top:12px;padding:10px;font-size:17px;line-height:1.4;border:1px solid var(--linea);border-radius:10px;background:var(--inp);color:var(--txt)}
 .avB{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.avB button{flex:1 1 150px;min-height:50px;padding:10px 14px;font-size:17px;font-weight:700;line-height:1.2;border-radius:12px;border:1px solid var(--linea);background:var(--card2);color:var(--txt);cursor:pointer}
+.avB button{flex:1 1 120px;min-height:50px;padding:10px 14px;font-size:17px;font-weight:700;line-height:1.2;border-radius:12px;border:1px solid var(--linea);background:var(--card2);color:var(--txt);cursor:pointer}
 .avB .avSi{background:#1e6be6;border-color:#1e6be6;color:#fff}.avB .avSi.mal{background:#c62828;border-color:#c62828}
 .avB button:focus-visible{outline:3px solid #8fb8ff;outline-offset:2px}
 @media print{.avF{display:none}}`;

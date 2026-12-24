@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Congregación Sur">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{--azul:#1e6be6;--azul2:#1250b5;--fondo:#0f1115;--card:#17191f;--linea:#2a2e37;--txt:#e9edf3;--sub:#9aa4b2;--ok:#1f9d55;--mal:#e5484d}
+:root{--azul:#1e6be6;--azul2:#1250b5;--fondo:#0f1115;--card:#17191f;--linea:#2a2e37;--txt:#e9edf3;--sub:#9aa4b2;--ok:#1f9d55;--mal:#e5484d;--modal:var(--card);--inp:#16181d;--card2:#232733}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);min-height:100vh;background:linear-gradient(135deg,#1565c0,#0d47a1 60%,#1a237e)}
 button,input,select{font:inherit}
@@ -27,24 +27,22 @@ button,input,select{font:inherit}
 .login .der{background:#121317;padding:42px 32px}
 h2{margin:0 0 6px;font-size:21px}
 .sub{color:var(--sub);font-size:14px}
-label{display:block;font-size:13px;font-weight:600;color:#c5ccd6;margin:16px 0 6px}
+label{display:block;font-size:15px;font-weight:600;color:#c5ccd6;margin:16px 0 6px}
 input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--linea);background:#16181d;color:var(--txt)}
 input:focus,select:focus{outline:2px solid var(--azul);border-color:transparent}
 .clave{position:relative}.clave button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--sub);cursor:pointer;font-size:18px;padding:4px 6px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:9px;border:1px solid var(--linea);background:#1d2027;color:var(--txt);cursor:pointer;font-weight:600}
 .btn:hover{filter:brightness(1.15)}
-.btn.p{background:var(--azul);border-color:var(--azul);box-shadow:0 4px 14px #1e6be655}
-.btn.d{background:#3a1a1c;border-color:#5c2427;color:#ffb4b6}
-.btn.s{padding:6px 10px;font-size:13px}
+.btn.s{font-size:15px}
 .btn[disabled]{opacity:.5;cursor:default}
 .ancho{width:100%;margin-top:22px;padding:12px}
 .error{color:#ff8a8d;font-size:14px;margin-top:12px;min-height:20px}
 /* ---- portal ---- */
-.barra{display:flex;align-items:center;gap:12px;padding:10px 18px;background:linear-gradient(135deg,#1565c0,#0d47a1 60%,#1a237e);color:#fff;border-bottom:1px solid #ffffff1a;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #0006}
-.barra .btn{background:#ffffff26;border-color:#ffffff55;color:#fff}
-.barra img{width:38px;height:38px;border-radius:24%;border:2px solid #fff;object-fit:cover}
-.barra b{font-size:18px;flex:1}
-.barra .quien{font-size:14px;color:#cfe0ff}
+header{position:sticky;top:0;z-index:15;display:flex;color:#fff;background:linear-gradient(135deg,#1565c0,#0d47a1 60%,#1a237e);box-shadow:0 2px 12px #0006}
+header h1{color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header img{border-radius:24%;border:2px solid #fff;object-fit:cover;flex:none}
+header .quien{font-size:14px;color:#e8f0ff}
+header button{flex:none;cursor:pointer}
 .menu{position:relative}
 .menu .lista{position:absolute;right:0;top:110%;background:var(--card);border:1px solid var(--linea);border-radius:10px;min-width:200px;box-shadow:0 10px 30px #0008;overflow:hidden}
 .menu .lista button{display:block;width:100%;text-align:left;padding:11px 14px;background:none;border:0;color:var(--txt);cursor:pointer}
@@ -81,11 +79,10 @@ th{color:var(--sub);font-weight:600}
 .acciones{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
 .provisoria{font-family:ui-monospace,Consolas,monospace;font-size:22px;letter-spacing:1px;background:#0b0c0f;border:1px dashed #4a7fd4;border-radius:10px;padding:14px;text-align:center;margin:12px 0}
 .aviso{background:#3a2f12;border:1px solid #6b5418;color:#ffe3a3;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:30;box-shadow:0 6px 20px #0008}
-@media(max-width:720px){.login{grid-template-columns:1fr}.login .izq{padding:24px}.login .der{padding:26px 20px}.barra .quien{display:none}table .ocm{display:none}}
+@media(max-width:720px){.login{grid-template-columns:1fr}.login .izq{padding:24px}.login .der{padding:26px 20px}header .quien{display:none}table .ocm{display:none}}
 
 /* ---- modo día ---- */
-[data-tema=claro]{--fondo:#f2f5fa;--card:#fff;--linea:#d8dee8;--txt:#1b2230;--sub:#5d6878}
+[data-tema=claro]{--inp:#fff;--card2:#eef1f6;--fondo:#f2f5fa;--card:#fff;--linea:#d8dee8;--txt:#1b2230;--sub:#5d6878}
 [data-tema=claro] body{background:linear-gradient(160deg,#e8f0fd,#f4f7fb 55%,#e9eefa)}
 [data-tema=claro] .login{box-shadow:0 20px 60px #1a2b5533;border-color:#d8dee8}
 [data-tema=claro] .login .izq{background:linear-gradient(160deg,#1565c0,#0d47a1)}
@@ -93,11 +90,6 @@ th{color:var(--sub);font-weight:600}
 [data-tema=claro] .login .der{background:#fff}
 [data-tema=claro] label{color:#3a4555}
 [data-tema=claro] input,[data-tema=claro] select{background:#fff}
-[data-tema=claro] .btn{background:#eef1f6}
-[data-tema=claro] .btn.p{background:var(--azul);color:#fff}
-[data-tema=claro] .btn.d{background:#fde4e4;border-color:#f3b7b9;color:#a3141b}
-[data-tema=claro] .barra{background:linear-gradient(135deg,#1565c0,#0d47a1);color:#fff}
-[data-tema=claro] .barra .btn{background:#ffffff26;border-color:#ffffff55;color:#fff}
 [data-tema=claro] .menu .lista button:hover{background:#eef1f6}
 [data-tema=claro] .saludo{color:#1b2230}
 [data-tema=claro] .app{background:#fff;border-color:#d8dee8;box-shadow:0 4px 16px #1a2b5512}
@@ -143,8 +135,6 @@ document.addEventListener('DOMContentLoaded',__pintarBtnTema);
 <style>.btnTema{cursor:pointer;font-size:16px;line-height:1;padding:5px 8px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff}</style>
 <style id="movil">
 @media(max-width:520px){
- .barra{gap:8px;padding:8px 10px}.barra b{font-size:15.5px;line-height:1.15;min-width:0;overflow-wrap:anywhere}.barra img{width:32px;height:32px}
- .barra .btn-portal{padding:6px 10px;font-size:14px;white-space:nowrap}.barra .btnTema,.barra #mBtn{flex:none}
  .perm select.pRol{max-width:100%;width:100%}.perm{flex-wrap:wrap}
 }
 @media(max-width:640px){
@@ -168,6 +158,8 @@ document.addEventListener('DOMContentLoaded',__pintarBtnTema);
 a,button,.btn,.app{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 @media(pointer:coarse){.btnTema,#mBtn{min-height:40px;min-width:42px}.btn.s{min-height:38px}}
 </style>
+<link rel="stylesheet" href="estilo.css?v=2">
+<script src="avisos.js?v=3"></script>
 </head>
 <body>
 
@@ -201,11 +193,11 @@ a,button,.btn,.app{-webkit-tap-highlight-color:transparent;touch-action:manipula
 
 <!-- Portal -->
 <section id="vPortal" class="oculto">
-  <div class="barra">
-    <a class="btn-portal oculto" id="bPortal" href="./">← Portal</a><img class="logo" alt=""><b id="bTit">Congregación Sur</b><span class="quien" id="pQuien"></span>
-    <button class="btnTema" onclick="cambiarTema()">🌙</button><div class="menu"><button class="btn s" id="mBtn">☰</button>
+  <header>
+    <a class="btn-portal oculto" id="bPortal" href="./">← Portal</a><img class="logo" alt=""><h1 id="bTit">Congregación Sur</h1><span class="quien" id="pQuien"></span>
+    <button class="btnTema" onclick="cambiarTema()">🌙</button><div class="menu"><button id="mBtn" aria-label="Menú">☰</button>
       <div class="lista oculto" id="mLista"><button id="mInst">📲 Instalar la app</button><button id="mPush" class="oculto">🔔 Avisos en este celular</button><button id="mClave">🔑 Cambiar mi contraseña</button><button id="mSalir">🚪 Cerrar sesión</button></div></div>
-  </div>
+  </header>
   <main id="pMain"></main>
 </section>
 
@@ -243,7 +235,6 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let yo=null;
 
 function ver(id){['vLogin','vCambio','vPortal'].forEach(v=>$('#'+v).classList.toggle('oculto',v!==id))}
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
 function modal(html){$('#mod').innerHTML='<button type="button" class="xAuto" title="Cerrar" aria-label="Cerrar" onclick="cerrarModal()">✕</button>'+html;$('#velo').classList.remove('oculto');return $('#mod')}
 function cerrarModal(){$('#velo').classList.add('oculto');$('#mod').innerHTML=''}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ver]');if(b){const i=document.getElementById(b.dataset.ver);i.type=i.type==='password'?'text':'password'}});
@@ -292,7 +283,7 @@ document.addEventListener('click',()=>$('#mLista').classList.add('oculto'));
 $('#mSalir').onclick=salir;$('#mInst').onclick=()=>ofrecerInstalar(false,true);$('#mPush').onclick=()=>avisosPush(true);$('#mClave').onclick=()=>pedirCambio(false);
 const permisoDe=app=>yo.es_super?{rol:'admin',grupo:null}:((yo.permisos||[]).find(p=>p.app===app)||((APPS.find(x=>x.id===app)||{}).todos?{rol:'ver',grupo:null}:undefined));
 
-function modoUsuarios(on){const b=$('#bPortal');if(!b)return;b.classList.toggle('oculto',!on);b.onclick=e=>{e.preventDefault();portal()};$('#bTit').textContent=on?'Administración de usuarios':'Congregación Sur';document.title=on?'Administración de usuarios · Congregación Sur':'Congregación Sur'}
+function modoUsuarios(on){const b=$('#bPortal');if(!b)return;b.classList.toggle('oculto',!on);b.onclick=e=>{e.preventDefault();portal()};$('#bTit').innerHTML=on?'<span class="tl">Administración de usuarios</span><span class="tc">Usuarios</span>':'Congregación Sur';document.title=on?'Administración de usuarios · Congregación Sur':'Congregación Sur'}
 // Solo para el superusuario: primero lo que ven todos, después lo compartido con algunos y al final lo que ve solo él
 async function agruparApps(){
   const cont=document.querySelector('#pMain .apps');if(!cont)return;
@@ -584,16 +575,14 @@ function editarUsuario(u){
       }
     }catch(e){err(errEs(e.message));$('#eOk').disabled=false}};
   if(u){
-    $('#eBlq').onclick=async()=>{if(!confirmar('¿Darle una contraseña inicial nueva a '+u.usuario+'? La actual deja de servir.'))return;
+    $('#eBlq').onclick=async()=>{if(!await preguntar('La actual deja de servir.',{titulo:'¿Darle una contraseña inicial nueva a '+u.usuario+'?',si:'Sí, cambiarla'}))return;
       const {data,error}=await sb.rpc('admin_blanquear_clave',{p_user:u.id});if(error)return $('#eErr').textContent=errEs(error.message);
       await cargarUsuarios();mostrarProvisoria(u,data,'Contraseña nueva')};
-    const bb=$('#eBor');if(bb)bb.onclick=async()=>{if(!confirmar('¿Borrar definitivamente a '+u.usuario+'? No se puede deshacer. Si solo querés que no entre, destildá "Activo".'))return;
+    const bb=$('#eBor');if(bb)bb.onclick=async()=>{if(!await preguntar('No se puede deshacer. Si solo querés que no entre, destildá “Activo”.',{titulo:'¿Borrar definitivamente a '+u.usuario+'?',si:'Sí, borrar',no:'No, dejarlo',peligro:true}))return;
       const {error}=await sb.rpc('admin_borrar_usuario',{p_user:u.id});if(error)return $('#eErr').textContent=errEs(error.message);
       cerrarModal();toast('Usuario borrado');vUsuarios()};
   }
 }
-// confirmación propia (sin cuadros del navegador): segundo clic confirma
-let _conf=null;function confirmar(txt){if(_conf===txt){_conf=null;return true}_conf=txt;$('#eErr').innerHTML='<span style="color:#ffe3a3">'+esc(txt)+' Tocá el botón de nuevo para confirmar.</span>';setTimeout(()=>{if(_conf===txt)_conf=null},8000);return false}
 function mostrarProvisoria(u,clave,titulo){
   const k=CONT[u.id]||{},n=numWA(k.celular,k.telefono),msg=msgAcceso(u.nombre,u.usuario,clave,u.id);
   modal(`<h2>${esc(titulo)}</h2><p class="sub">Pasale estos datos a <b>${esc(tcN(u.nombre))}</b>. Al entrar, el sistema le va a pedir que elija su propia contraseña.</p>

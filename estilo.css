@@ -9,7 +9,7 @@
 body header{box-sizing:border-box;min-height:var(--altoEnc);padding:10px 16px;gap:8px;align-items:center}
 body header h1{font-size:20px!important;font-weight:700;line-height:1.15!important;margin:0 4px!important;flex:1 1 auto!important;min-width:0}
 body header .btn-portal{box-sizing:border-box;min-height:40px}
-body header .btnTema,body header .btnAyuda,body header #btnComp{box-sizing:border-box;height:40px;min-height:40px;min-width:42px!important;padding:6px 10px!important;border-radius:10px!important;background:#ffffff26!important;border:1px solid #ffffff73!important;color:#fff!important}
+body header .btnTema,body header .btnAyuda,body header #btnComp,body header #mBtn{box-sizing:border-box;height:40px;min-height:40px;min-width:42px!important;padding:6px 10px!important;border-radius:10px!important;background:#ffffff26!important;border:1px solid #ffffff73!important;color:#fff!important}
 body header img{box-sizing:border-box;width:38px;height:38px}
 body nav{top:var(--altoEnc)}
 
@@ -35,7 +35,7 @@ body .g2N>*,body .g2N input,body .g2N select{min-width:0}
 body .xCerrar,body .xAuto{width:44px;height:44px}
 
 /* ---- mensajes ---- */
-body .toast{bottom:24px;box-sizing:border-box;width:max-content;max-width:min(440px,calc(100vw - 32px));padding:14px 20px;border-radius:14px;background:#1b2230;color:#fff;border:1px solid #ffffff40;font-size:17px;font-weight:600;line-height:1.35;text-align:center;overflow-wrap:anywhere;z-index:6500;box-shadow:0 8px 28px #0008}
+body .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;box-sizing:border-box;width:max-content;max-width:min(440px,calc(100vw - 32px));padding:14px 20px;border-radius:14px;background:#1b2230;color:#fff;border:1px solid #ffffff40;font-size:17px;font-weight:600;line-height:1.35;text-align:center;overflow-wrap:anywhere;z-index:6500;box-shadow:0 8px 28px #0008}
 body .toast.mal{background:#b3261e}
 
 /* textos largos en la PC (.tl) y cortos en el celular (.tc) */
