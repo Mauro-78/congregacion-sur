@@ -233,6 +233,36 @@ main { max-width: 680px; margin: 0 auto; padding: 16px 14px 0; }
 /* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
 [data-tema=oscuro]{color-scheme:dark}
 [data-tema=oscuro] .sec2 .pres-badge{color:#0f2419}
+
+/* PC y tablet apaisada: dos columnas a todo el ancho. A la izquierda el discurso y los turnos (una tarjeta al lado de la otra); a la derecha Vida y Ministerio.
+   El alto mínimo deja afuera al celular acostado, que sigue como siempre. */
+@media screen and (min-width:900px) and (min-height:500px){
+  .week-nav,main{max-width:1500px}
+  .week-pill{display:flex;align-items:baseline;justify-content:center;gap:10px}
+  .week-dates{font-size:20px}.week-year{font-size:17px}
+  main{padding:18px 20px 0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:24px;align-items:start}
+  .section{min-width:0}
+  .sec1{grid-column:1;grid-row:1}
+  .sec2{grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:14px;align-items:start}
+  .sec2 .section-header{grid-column:1/-1}
+  .sec3{grid-column:2;grid-row:1/span 2}
+  .section-title-text{font-size:18px}
+  .card-day{font-size:16px}.card-date{font-size:15px;color:var(--text2)}
+  .titulo-disc{font-size:18px}
+  .row{gap:8px}
+  .row-label{font-size:15px;min-width:104px;color:var(--text2)}
+  .row-value{font-size:16px;min-width:0;overflow-wrap:anywhere}
+  .sec1 .row-label{min-width:120px}
+  .sec1 .row-value{font-size:16px!important}
+  .pres-badge{font-size:15px}
+  .sala-tag{font-size:15px}
+  .parte-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:14px;align-items:baseline}
+  .parte-row:has(.vsec){display:block}
+  .parte-rol{font-size:15px;margin:0;color:var(--text2)}
+  .parte-quien{font-size:16px;overflow-wrap:anywhere}
+  .vsec{font-size:16px}
+  .no-data{font-size:16px}.update-info{font-size:14px}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>body.sin-sesion{visibility:hidden}</style>
