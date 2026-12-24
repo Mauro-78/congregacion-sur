@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&family=DM+Serif+Display&display=swap">
 <style>
-:root{--bg:#f4f5f2;--panel:#fff;--ink:#1d2320;--muted:#66706b;--line:#dde1dc;--acc:#1f6f5c;
---verde:#2e9d4f;--amarillo:#e9b824;--rojo:#d64545;--azul:#3a7bd5;--gris:#9aa3a0}
+:root{--bg:#f4f5f2;--panel:#fff;--ink:#1d2320;--muted:#66706b;--line:#dde1dc;--acc:#1e6be6;--card:var(--panel);--card2:#eef1f6;--txt:var(--ink);--linea:var(--line);--modal:var(--panel);--inp:#fff;
+--verde:#2e9d4f;--amarillo:#e9b824;--rojo:#d64545;--azul:#1e6be6;--curso:#3a7bd5;--gris:#9aa3a0}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:380px 1fr;grid-template-rows:auto 1fr;height:calc(100vh - var(--barra,0px));height:calc(100dvh - var(--barra,0px))}
@@ -44,9 +44,6 @@ label{font-size:13px;color:var(--muted);display:block}
 input,select,textarea{font:inherit;font-size:15px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
 input[type=checkbox]{width:auto}
 .btn{font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
-.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.d{color:var(--rojo);border-color:#f0c9c9}
-.btn.s{padding:4px 8px;font-size:13px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;flex:none}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -65,7 +62,6 @@ td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertic
 #modal .box{background:#fff;border-radius:12px;padding:18px;max-width:420px;width:92%;box-shadow:0 8px 30px #0004;position:relative;max-height:90vh;overflow:auto}
 #modal .box h2:first-child{cursor:move;user-select:none;padding-right:30px}
 #modal .box h2:first-child::after{content:'⠿';position:absolute;right:16px;top:16px;color:#9aa3a0;font-size:20px}
-#toast{position:fixed;bottom:calc(18px + var(--barra,0px));left:50%;transform:translateX(-50%);background:#1d2320;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:2100}
 .leaflet-tooltip.tlabel{background:none;border:0;box-shadow:none;font-weight:800;font-size:12px;color:#000 !important;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 4px #fff,0 0 4px #fff}
 .tlabel::before{display:none}
 .tools{background:#fff;border-radius:10px;box-shadow:0 1px 5px #0004;padding:6px;display:flex;flex-direction:column;gap:6px}
@@ -83,7 +79,7 @@ td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertic
 #pendBar{width:max-content}#pendBar b{white-space:nowrap}#pendBar span{font-size:12.5px;opacity:.85;white-space:nowrap}#pendBar button{border:1px solid #e65100;background:#fff;color:#e65100;border-radius:8px;padding:4px 9px;font-weight:700;cursor:pointer;white-space:nowrap}
 [data-tema=oscuro] #pendBar{background:#3a2412;color:#ffd7b0}[data-tema=oscuro] #pendBar button{background:#1d2120}
 @media(max-width:600px){#pendBar span{display:none}}
- @media(max-width:800px){body:has(#sform .fbar) #toast{bottom:auto;top:90px}#sform .fbar{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:1500;margin:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom) + var(--barra,0px));box-shadow:0 -4px 14px rgba(0,0,0,.25);border-top:1px solid var(--line);border-bottom:0}#sform{padding-bottom:150px}}
+ @media(max-width:800px){body:has(#sform .fbar) .toast{bottom:auto;top:90px}#sform .fbar{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:1500;margin:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom) + var(--barra,0px));box-shadow:0 -4px 14px rgba(0,0,0,.25);border-top:1px solid var(--line);border-bottom:0}#sform{padding-bottom:150px}}
 .chipSel{font:inherit;font-weight:800;font-size:13px;border:2px solid #1e6be6;background:#e8f0fd;color:#123a7a;border-radius:16px;padding:3px 9px;margin:2px;cursor:pointer}.selT{font-weight:700}.selMas{font-size:12.5px;color:var(--muted,#667)}
 #selCnt{flex-basis:100%!important;line-height:1.9}
 [data-tema=oscuro] .chipSel{background:#1a2638;color:#bcd3f7}
@@ -317,7 +313,7 @@ window.NUBE=(function(){
       if(/conflicto/.test(error.message)){if(++fusiones>4){est('');conflicto();return}est('Combinando con lo de otra persona…');await fusionar(json);return}
       if(/JWT|expired|session/i.test(error.message)){alertaSesion();return}
       pendiente=pendiente||json;est('⚠ Sin guardar');setTimeout(subir,8000);
-      try{window.__toast&&__toast('No se pudo guardar en el servidor: '+error.message.replace(/^.*?:\s*/,''))}catch(e){}
+      try{toast('No se pudo guardar en el servidor: '+error.message.replace(/^.*?:\s*/,''))}catch(e){}
       return}
     version=data;base=json;fusiones=0;est('✓ Guardado');if(pendiente)subir();
   }
@@ -369,12 +365,10 @@ medir();window.addEventListener('resize',medir)})();
 </script>
 <style>.btnTema{cursor:pointer;font-size:16px;line-height:1;padding:5px 8px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff}</style>
 <style>
-[data-tema=oscuro]{--bg:#0f1115;--panel:#17191f;--ink:#e6ebe8;--muted:#9aa6a0;--line:#2a2f2c;--acc:#1f6f5c}
-[data-tema=oscuro] input,[data-tema=oscuro] select,[data-tema=oscuro] textarea,[data-tema=oscuro] .btn,[data-tema=oscuro] .tools,[data-tema=oscuro] .tools button,
+[data-tema=oscuro]{--bg:#0f1115;--panel:#17191f;--ink:#e6ebe8;--muted:#9aa6a0;--line:#2a2f2c;--card2:#232733;--inp:#1d2120}
+[data-tema=oscuro] input,[data-tema=oscuro] select,[data-tema=oscuro] textarea,[data-tema=oscuro] .tools,[data-tema=oscuro] .tools button,
 [data-tema=oscuro] .mzchips button,[data-tema=oscuro] #modal .box,[data-tema=oscuro] .legend,[data-tema=oscuro] #capasPanel,[data-tema=oscuro] #sugL,
 [data-tema=oscuro] #bSug,[data-tema=oscuro] #bPanel,[data-tema=oscuro] #buscador .caja,[data-tema=oscuro] .fbar,[data-tema=oscuro] .btnhdr,[data-tema=oscuro] .cerca button{background:#1d2120;color:var(--ink);border-color:var(--line)}
-[data-tema=oscuro] .btn.p{background:var(--acc);color:#fff}
-[data-tema=oscuro] .btn.d{color:#ff9b9b;border-color:#5c2a2a}
 [data-tema=oscuro] .btnhdr.on{background:#6b5a1c;color:#fff}
 [data-tema=oscuro] #pendBtn{background:#ffd23f;color:#1d2320}
 [data-tema=oscuro] .list li:hover,[data-tema=oscuro] .tools button:hover,[data-tema=oscuro] #capasPanel .it:hover,[data-tema=oscuro] #sugL div:hover,[data-tema=oscuro] #sugL div.on,[data-tema=oscuro] #bSug div:hover,[data-tema=oscuro] #bSug div.on{background:#24302b}
@@ -412,11 +406,14 @@ medir();window.addEventListener('resize',medir)})();
 [data-tema=oscuro] #pendBar button{color:#ffb27a}
 [data-tema=oscuro] #bSug small{color:var(--muted)}
 [data-tema=oscuro] .bPop .tl span{text-shadow:0 0 2px #000,0 0 3px #000}[data-tema=oscuro] .bPop .tl span.on{outline-color:#fff}
-[data-tema=oscuro] #toast,[data-tema=oscuro] #aviso{background:#2b3330;border:1px solid #56615c}
+[data-tema=oscuro] #aviso{background:#2b3330;border:1px solid #56615c}
 [data-tema=oscuro] .croq .cN path,[data-tema=oscuro] .croq .cN text{fill:#ff8a80}
 [data-tema=oscuro] .leaflet-control-layers-toggle{background-color:#e6ebe8;border-radius:4px}
 [data-tema=oscuro] .man,[data-tema=oscuro] .man .intro{color:var(--ink)}[data-tema=oscuro] .man h1{color:#a9c8ff}
 [data-tema=oscuro] .man h2{background:#1a2638;color:#bcd3f7}[data-tema=oscuro] .man .tip{background:#3a3014;border-color:#6b5a1c;color:#ffe3a3}
+/* el panel es angosto: botones más chicos; nuevo, límites y dividir siempre en una sola línea */
+body #side .btn{font-size:15px;padding-left:10px;padding-right:10px}body #side .btn.s{font-size:14px;padding:6px 8px}
+body #side .salAdd .btn{padding-left:5px;padding-right:5px}.tresB{gap:6px}body #side .tresB .btn{flex:1 1 auto;padding-left:6px;padding-right:6px;white-space:nowrap}
 </style><!--cab-->
 <style id="cabComun">
 header{background:linear-gradient(135deg,#1565c0,#0d47a1 60%,#1a237e)!important;color:#fff!important}
@@ -481,6 +478,8 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 })();
 </script>
 <!--/cab-->
+<link rel="stylesheet" href="estilo.css?v=3">
+<script src="avisos.js?v=4"></script>
 </head>
 <body>
 <div id="cargaPortal">Cargando territorios…</div>
@@ -511,7 +510,6 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 <div id="s13view"></div>
 <div id="sugL"></div>
 <div id="modal"><div class="box" id="mbox"></div></div>
-<div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.js"></script>
@@ -601,7 +599,7 @@ const fmt=d=>d?d.split('-').reverse().join('/'):'—';
 const dias=d=>Math.round((new Date(hoy()+'T12:00')-new Date(d+'T12:00'))/864e5);
 const uid=()=>'x'+Math.random().toString(36).slice(2,9);
 const grupo=id=>D.grupos.find(g=>g.id===id)||{nombre:'Grupo eliminado',color:'#999'};
-const COL={verde:'var(--verde)',amarillo:'var(--amarillo)',rojo:'var(--rojo)',curso:'var(--azul)',nunca:'var(--rojo)'};
+const COL={verde:'var(--verde)',amarillo:'var(--amarillo)',rojo:'var(--rojo)',curso:'var(--curso)',nunca:'var(--rojo)'};
 const HEX={verde:'#2e9d4f',amarillo:'#e9b824',rojo:'#d64545',curso:'#3a7bd5',nunca:'#d64545'};
 const NOM={verde:'Verde',amarillo:'Amarillo',rojo:'Rojo',curso:'En curso',nunca:'Nunca registrado'};
 
@@ -609,7 +607,7 @@ const NOM={verde:'Verde',amarillo:'Amarillo',rojo:'Rojo',curso:'En curso',nunca:
 let modalId=0;const marcas={};let colocando=false;const mzVer=new Set();
 function modal(html,onok,ok='Aceptar'){
   const yo=++modalId;
-  $('#mbox').innerHTML=html+`<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mcan">Cancelar</button><button class="btn p" id="mok">${esc(ok)}</button></div>`;
+  $('#mbox').innerHTML=html+`<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="mcan">Cancelar</button><button class="btn ${/^(Borrar|Eliminar)$/.test(ok)?'d':'p'}" id="mok">${esc(ok)}</button></div>`;
   $('#modal').style.display='flex';
   const box=$('#mbox');box.style.left='';box.style.top='';
   const h=box.querySelector('h2');
@@ -622,7 +620,6 @@ function modal(html,onok,ok='Aceptar'){
   $('#mok').onclick=()=>{if(onok&&onok()===false)return;if(modalId===yo)close()};
   const f=$('#mbox input');if(f)f.focus();
 }
-let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms||2600)}
 
 /* ---------- estado de cada territorio ---------- */
 function regsDe(t){return D.registros.filter(r=>!r.revisar&&(r.t===t.id||(r.t===String(t.base)&&t.id!==String(t.base)))).sort((a,b)=>{const x=a.ini||a.fin||'',y=b.ini||b.fin||'';return x<y?-1:x>y?1:(!a.fin)-(!b.fin)})}
@@ -1074,7 +1071,7 @@ function mkLugares(K){
     $('#edUb').onclick=()=>lineal?trazar(e):ubicar(e);$('#edEd').onclick=()=>editar(e);$('#edA').onclick=()=>registro(e,null);
     document.querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>registro(e,(e.regs||[]).find(r=>r.id===b.dataset.er)));
     $('#edC').onchange=()=>{e.notas=$('#edC').value.trim();save();$('#edCs').textContent='✓ Guardado'};
-    $('#edB').onclick=()=>modal(`<h2>¿Borrar ${esc(e.dir)}?</h2><p>Se borra con todo su registro y comentarios.</p>`,()=>{D[K.key]=lista().filter(x=>x!==e);M.sel=null;save();M.dibujar();M.vista_();toast('Borrado')},'Borrar');
+    confirmarBorrar($('#edB'),()=>{D[K.key]=lista().filter(x=>x!==e);M.sel=null;save();M.dibujar();M.vista_();toast('Borrado')},{titulo:`¿Borrar ${e.dir}?`,texto:'Se borra con todo su registro y comentarios.'});
   }
   function editar(e){
     const nuevo=!e;
@@ -1165,7 +1162,7 @@ function vTerr(){
     ${['verde','amarillo','rojo','curso'].map(k=>`<div data-f="${k}" style="background:${COL[k]};outline:${filtroSem===k?'3px solid #000':'0'}">${cnt(k)}<small>${NOM[k]}</small></div>`).join('')}
   </div>
   <div class="row"><input id="busca" placeholder="Buscar territorio (ej. 92)" style="flex:1;width:auto;min-width:120px"></div>
-  <div class="row" style="flex-wrap:wrap"><button class="btn" id="nuevoT">⊕ Nuevo</button><button class="btn" id="editT">✎ Editar límites</button><button class="btn" id="divT2">✂ Dividir</button></div>
+  <div class="row tresB"><button class="btn" id="nuevoT">⊕ Nuevo</button><button class="btn" id="editT">✎ Límites</button><button class="btn" id="divT2">✂ Dividir</button></div>
   ${rev?`<div class="warn">Hay ${rev} registros de la planilla que no se pudieron leer bien (sin fechas o con fechas raras). No cuentan para el semáforo. <a href="#" id="verRev">Revisarlos</a></div>`:''}
   <ul class="list" id="lt">${lista.map(({t,e})=>`<li data-id="${esc(t.id)}"><span class="dot" style="background:${COL[e.k]}"></span><span class="num">${esc(t.id)}</span><span style="flex:1"><span class="sub">${esc(grupo(t.grupo).nombre)}</span><br>${txtEstado(e)}</span></li>`).join('')||'<li>No hay territorios con ese filtro</li>'}</ul>`;
   document.querySelectorAll('.stats div').forEach(d=>d.onclick=()=>{filtroSem=filtroSem===d.dataset.f?'':d.dataset.f;vTerr()});
@@ -1187,7 +1184,7 @@ function abrirTerritorio(id,zoom){
   <h2 style="margin-top:10px"><span class="dot" style="background:${COL[e.k]}"></span> Territorio ${esc(t.id)} <span class="chip">${e.parcial?'Parcial':NOM[e.k]}${isFinite(e.d)?' · '+e.d+' días':''}</span></h2>
   <label>Grupo</label><select id="tg">${D.grupos.map(g=>`<option value="${esc(g.id)}" ${g.id===t.grupo?'selected':''}>${esc(g.nombre)}</option>`).join('')}</select>
   <label style="margin-top:6px">Notas</label><textarea id="tn" rows="2">${esc(t.notas)}</textarea>
-  <div class="row"><button class="btn" id="editLim">✎ Editar límites</button><button class="btn" id="divT">✂ Dividir</button><label class="btn" style="color:var(--ink);font-size:14px">N.º <input id="renum" value="${esc(t.id)}" style="width:70px;padding:3px 6px;display:inline-block"></label><button class="btn d" id="borrarT">Eliminar</button></div>
+  <div class="row"><button class="btn" id="editLim">✎ Límites</button><button class="btn" id="divT">✂ Dividir</button><label class="btn" style="color:var(--ink);font-size:14px">N.º <input id="renum" value="${esc(t.id)}" style="width:70px;padding:3px 6px;display:inline-block"></label><button class="btn d" id="borrarT">Eliminar</button></div>
   ${e.k==='curso'&&!e.parcial?`<div class="warn">En curso desde ${fmt(e.ult.ini)} ${e.ult.resp?'('+esc(e.ult.resp)+')':''}${e.ult.mz&&e.ult.mz.length?' · manzanas '+e.ult.mz.join(', '):''}. <button class="btn p s" id="terminar">Marcar como hecho…</button></div>`:''}
   ${e.parcial?`<div class="warn">Hechas: ${[...e.hechas].join(', ')} · Faltan: <b>${e.pend.join(', ')}</b></div>`:''}
   <h3>Manzanas (${(t.manzanas||[]).length})</h3>
@@ -1227,7 +1224,7 @@ function abrirTerritorio(id,zoom){
   document.querySelectorAll('[data-mz]').forEach(b=>b.onclick=()=>{const m=t.manzanas.find(x=>x.l===b.dataset.mz);if(m)map.fitBounds(L.polygon(m.poly).getBounds(),{maxZoom:18})});
   $('#renum').onchange=ev=>{const n=ev.target.value.trim().toUpperCase();if(!n||n===t.id)return;if(D.territorios.some(x=>x.id===n)){toast('Ya existe el '+n);ev.target.value=t.id;return}
     modal(`<h2>¿Cambiar el número ${esc(t.id)} por ${esc(n)}?</h2><p>Su historial pasa al nuevo número.</p>`,()=>{D.registros.forEach(r=>{if(r.t===t.id)r.t=n});(D.salidas||[]).forEach(s=>s.terr=s.terr.map(x=>x===t.id?n:x));t.id=n;t.base=parseInt(n)||0;save();abrirTerritorio(n,false);toast('Ahora es el territorio '+n)},'Cambiar');$('#mcan').addEventListener('click',()=>ev.target.value=t.id)};
-  $('#borrarT').onclick=()=>modal(`<h2>¿Eliminar el territorio ${esc(t.id)}?</h2><p>Se borra el polígono. El historial queda guardado.</p>${esSuperT()?'':'<p class="sub">Queda pendiente de aprobación del superusuario, que puede restablecerlo si fue un error.</p>'}`,()=>{D.territorios=D.territorios.filter(x=>x!==t);save();sel=null;dibujar();vTerr()},'Eliminar');
+  confirmarBorrar($('#borrarT'),()=>{D.territorios=D.territorios.filter(x=>x!==t);save();sel=null;dibujar();vTerr()},{titulo:`¿Eliminar el territorio ${t.id}?`,texto:'Se borra el polígono. El historial queda guardado.'+(esSuperT()?'':'\nQueda pendiente de aprobación del superusuario, que puede restablecerlo si fue un error.'),si:'Sí, eliminar'});
 }
 /* calles y flecha norte para los croquis (f: [lat,lng] -> [x,y]) */
 function callesCroq(f,W,H,calles,bb){
@@ -1466,7 +1463,7 @@ function editarManzanas(t){
   $('#mzListo').onclick=salir;
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=t.manzanas.find(x=>x.l===b.dataset.m);if(m)menuManzana(t,m)});
   $('#mzOrden').onclick=()=>{ordenarLetras(t);save();editarManzanas(t);toast(D.config.ordenMz==='filas'?'Letras ordenadas por filas: de oeste a este, empezando por el norte':'Letras ordenadas por columnas: de norte a sur, empezando por el oeste')};
-  $('#mzBorrarTodas').onclick=()=>modal(`<h2>¿Borrar todas las manzanas del ${esc(t.id)}?</h2>`,()=>{t.manzanas=[];save();editarManzanas(t)},'Borrar');
+  confirmarBorrar($('#mzBorrarTodas'),()=>{t.manzanas=[];save();editarManzanas(t)},{titulo:`¿Borrar todas las manzanas del ${t.id}?`,texto:'Se borran los dibujos y las letras.',no:'No, dejarlas'});
   $('#mzDraw').onclick=()=>{
     aviso('Dibujá la manzana dentro del '+t.id,null,()=>{cancelarDibujo()},false);
     esperarDibujo(ll=>{
@@ -1764,7 +1761,7 @@ function vNoVis(){
   if($('#nvN'))$('#nvN').onclick=()=>{nvEdit='nuevo';vNoVis();$('#nvD').focus()};
   document.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{nvEdit=b.dataset.nv;vNoVis()});
   if($('#nvCan'))$('#nvCan').onclick=()=>{nvEdit=null;vNoVis()};
-  if($('#nvDel'))$('#nvDel').onclick=()=>{const n=D.noVisitar.find(x=>x.id===nvEdit);modal(`<h2>¿Borrar ${esc(n.dir)}?</h2><p>Deja de aparecer en las salidas.</p>`,()=>{D.noVisitar=D.noVisitar.filter(x=>x!==n);nvEdit=null;save();vNoVis();toast('Borrada')},'Borrar')};
+  if($('#nvDel')){const n=D.noVisitar.find(x=>x.id===nvEdit);confirmarBorrar($('#nvDel'),()=>{D.noVisitar=D.noVisitar.filter(x=>x!==n);nvEdit=null;save();vNoVis();toast('Borrada')},{titulo:`¿Borrar ${n.dir}?`,texto:'Deja de aparecer en las salidas.',no:'No, dejarla'})}
   if($('#nvOk'))$('#nvOk').onclick=()=>{const d=$('#nvD').value.trim().replace(/\s+/g,' '),t=$('#nvT').value.trim().toUpperCase(),m=$('#nvM').value;
     if(!d)return toast('Falta la dirección');if(!t)return toast('Falta el n° de territorio');
     if(!D.territorios.some(x=>nvKey(x.id)===nvKey(t))&&!confirmNv){confirmNv=true;return toast('No encuentro el territorio '+t+'. Si está bien, tocá Guardar otra vez.')}
@@ -1942,7 +1939,7 @@ function formOtra(gsel,s){
   };
   $('#crearS').onclick=()=>{intento=true;const fl=val();
     if(fl.length){const p=document.querySelector('.paso.falta');if(p)p.scrollIntoView({behavior:'smooth',block:'center'});return toast('Falta completar: '+fl.join(', '),3500)}
-    if(!$('#oc').value.trim())return modal('<h2>¿Guardar sin conductor?</h2><p>No pusiste quién la conduce. Si esta actividad no tiene conductor, está bien así.</p>',()=>{setTimeout(guardar,0)},'Guardar sin conductor');
+    if(!$('#oc').value.trim())return preguntar('No pusiste quién la conduce. Si esta actividad no tiene conductor, está bien así.',{titulo:'¿Guardar sin conductor?',si:'Sí, guardar'}).then(si=>{if(si)guardar()});
     guardar()};
 }
 /* --- Calles y negocios dentro de una salida --- */
@@ -2560,13 +2557,12 @@ function vAjustes(){
     const el=document.createElement('a');el.href=URL.createObjectURL(new Blob([k],{type:'application/vnd.google-earth.kml+xml'}));el.download='territorios-'+hoy()+'.kml';el.click();
     toast(ts.length+' territorios'+(conMz.length?' y las manzanas de '+conMz.length:'')+' en el archivo');
   };
-  if($('#reset'))$('#reset').onclick=()=>modal('<h2>¿Volver a los datos originales?</h2><p>Se pierden todos los cambios hechos en este navegador.</p>',()=>{D=structuredClone(ORIG);save();vistaSel();dibujar();encuadrar();vAjustes()},'Sí, volver');
+  if($('#reset'))confirmarBorrar($('#reset'),()=>{D=structuredClone(ORIG);save();vistaSel();dibujar();encuadrar();vAjustes()},{titulo:'¿Volver a los datos originales?',texto:'Se pierden todos los cambios hechos en este navegador.',si:'Sí, volver',no:'No'});
 }
 
 vistaSel();dibujar();encuadrar();render();
 actualizarPend();setTimeout(()=>mostrarPendientes(true),400);
 
-window.__toast=toast;
 // encabezado: volver al portal, usuario y estado de guardado
 {const h=document.querySelector('header');if(h){const y=CTX.yo;const sp=document.createElement('span');sp.id='nubeEstado';sp.textContent=CTX.puede?'':'👁 Solo lectura';
  const a=document.createElement('a');a.href='./';a.className='hdrPortal';a.textContent='← Portal';h.insertBefore(a,h.firstChild);const bt=document.createElement('button');bt.className='btnTema';bt.onclick=cambiarTema;h.appendChild(bt);h.appendChild(sp);__pintarBtnTema()}}
