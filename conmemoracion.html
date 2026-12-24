@@ -209,7 +209,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -305,7 +305,7 @@ function ajustarNombres(alTerminar){
   modal(`<h2>👤 Cómo se conoce a cada hermano</h2>
     <div class="sub">En Gestión figuran con el nombre completo. Revisá cada uno: si el nombre propuesto está bien tocá <b>✓ Está bien</b>; si no, tocalo y elegí el nombre y apellido con que lo conocen. Lo revisado queda guardado para todas las aplicaciones y deja de aparecer acá.</div>
     <div class="chips" id="anTab" style="margin-top:10px"></div>
-    <input id="anB" placeholder="🔎 Buscar por nombre o apellido (busca en todos)…" style="margin-top:8px">
+    <input id="anB" data-libre placeholder="🔎 Buscar por nombre o apellido (busca en todos)…" style="margin-top:8px">
     <div id="anL" style="max-height:52vh;overflow:auto;margin-top:8px"></div>
     <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
   ventanaAncha();
@@ -341,7 +341,7 @@ function ajustarNombres(alTerminar){
       <label>Nombre</label><div class="chips">${chips('n',nom)}</div><label>Apellido</label><div class="chips">${chips('a',ape)}</div>
       <label>Así va a aparecer</label><input id="anV" value="${esc(nom+' '+ape)}">
       <div class="pie">${n.uso?`<button class="btn izq" id="anDef">Volver a revisar (${esc(n.def)})</button>`:''}<button class="btn p" id="anOk">Guardar</button></div>`;
-      document.querySelectorAll('#anE [data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g==='n')nom=b.dataset.v;else ape=b.dataset.v;ver()});
+      document.querySelectorAll('#anE [data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g==='n')nom=b.dataset.v;else ape=b.dataset.v;ver();conCambios($('#anE'))});
       $('#anX').onclick=()=>$('#anE').remove();
       $('#anOk').onclick=async()=>{const v=$('#anV').value.trim();if(!v)return;if(await guardarUso(n,v)){toast('Guardado: '+v);$('#anE').remove();pintarL()}};
       if($('#anDef'))$('#anDef').onclick=async()=>{await sb.from('nombres_uso').delete().eq('pub_id',n.id);n.uso=null;n.nombre=n.def;toast('Vuelve a “Faltan revisar”');$('#anE').remove();pintarL();alTerminar&&alTerminar()};
@@ -453,9 +453,9 @@ const inp=(id,v,tipo,ph)=>`<input id="${id}" list="dl_${tipo}" value="${esc(v||'
 function chips(id,arr,tipo){return `<div class="chips" id="${id}" data-tipo="${tipo}">${(arr||[]).map(n=>`<span class="chip" data-n="${esc(n)}">${esc(n)}<button type="button" title="Quitar">✕</button></span>`).join('')}<input list="dl_${tipo}" placeholder="+ Agregar" autocomplete="off"></div>`}
 function activarChips(c){
   c.querySelectorAll('.chips').forEach(box=>{
-    box.querySelectorAll('.chip button').forEach(b=>b.onclick=()=>b.parentNode.remove());
+    box.querySelectorAll('.chip button').forEach(b=>b.onclick=()=>{b.parentNode.remove();conCambios()});
     const i=box.querySelector('input'),add=()=>{const v=i.value.trim();if(!v)return;if([...box.querySelectorAll('.chip')].some(x=>norm(x.dataset.n)===norm(v))){i.value='';return}
-      const sp=document.createElement('span');sp.className='chip';sp.dataset.n=v;sp.innerHTML=esc(v)+'<button type="button" title="Quitar">✕</button>';sp.querySelector('button').onclick=()=>sp.remove();box.insertBefore(sp,i);i.value=''};
+      const sp=document.createElement('span');sp.className='chip';sp.dataset.n=v;sp.innerHTML=esc(v)+'<button type="button" title="Quitar">✕</button>';sp.querySelector('button').onclick=()=>{sp.remove();conCambios()};box.insertBefore(sp,i);i.value=''};
     i.onchange=add;i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
   });
 }
@@ -479,7 +479,7 @@ function leerSes(){
 }
 function pintarSes(){
   $('#sesL').innerHTML=SES.map(sesHTML).join('');activarChips($('#sesL'));
-  document.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{SES=leerSes();SES.splice(+b.dataset.qs,1);pintarSes()});
+  document.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{SES=leerSes();SES.splice(+b.dataset.qs,1);pintarSes();conCambios()});
 }
 async function editar(a){
   await cargarListas();
@@ -498,7 +498,7 @@ async function editar(a){
   if(typeof ventanaAncha==='function')ventanaAncha();
   pintarSes();
   const sol=()=>{const f=$('#cF').value,p=f?puestaSol(f):'';$('#cSol').innerHTML=p?`🌇 Puesta del sol en Santa Rosa ese día: <b>${p} hs</b>`:''};$('#cF').oninput=sol;sol();
-  $('#sesN').onclick=()=>{SES=leerSes();const u=SES[SES.length-1]||{};SES.push({lugar:u.lugar||'',servidores:[],sonido:[],acomodadores:[]});pintarSes()};
+  $('#sesN').onclick=()=>{SES=leerSes();const u=SES[SES.length-1]||{};SES.push({lugar:u.lugar||'',servidores:[],sonido:[],acomodadores:[]});pintarSes();conCambios()};
   $('#cOk').onclick=()=>{
     const ses=leerSes(),p=ses[0]||{},asis=suma(ses,'asistencia'),part=suma(ses,'participantes');
     const f={anio:a.anio,fecha:$('#cF').value||null,sesiones:ses,

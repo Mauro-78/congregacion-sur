@@ -2,6 +2,7 @@
    toast(texto,milisegundos) muestra un mensaje abajo; si empieza con "Error" o "No se pudo" sale en rojo.
    confirmarBorrar(boton,accion,{titulo,texto,si,no}) pregunta antes de hacer la acción del botón.
    preguntar(texto,{titulo,si,no,peligro}) devuelve una promesa: true si tocó "si"; false si tocó "no", afuera o Escape.
+   conCambios(elemento), hayCambios(ventana) y siSeguro(ventana,accion): ver "Ventanas con cambios sin guardar", más abajo.
    copiarAMano(titulo,texto) muestra un texto ya seleccionado, para cuando el celular no deja copiar solo.
    Los colores salen de las variables de cada app, así que sirve en modo día y modo noche. */
 (function(){
@@ -48,4 +49,56 @@
     const e=document.createElement('div');e.className='toast'+(/^(⚠\S*\s*)?(Error|No se pud)/.test(t)?' mal':'');e.setAttribute('role','status');e.textContent=t;
     document.body.appendChild(e);setTimeout(()=>e.remove(),Math.max(3500,t.length*60,ms||0))};
   window.copiarAMano=(titulo,texto)=>abrir(titulo,'No se pudo copiar solo. Mantené apretado el texto y elegí “Copiar”.',String(texto),[['Listo',true,'avSi']]);
+
+  /* ---------- Ventanas con cambios sin guardar ----------
+     Si en una ventana se cargó o se cambió algo, tocar afuera, la ✕, “Cerrar” o la tecla Escape preguntan antes de cerrarla.
+     Funciona solo: se anota cómo estaba cada campo la primera vez que se toca la ventana y se compara al cerrar.
+     Lo que no es un campo (nombres que se agregan o se quitan, botones que eligen algo) hay que avisarlo con conCambios(elemento);
+     el aviso vale mientras ese elemento siga en la ventana, y sin elemento vale para la ventana entera.
+     data-libre en un campo (o en lo que lo contiene) lo deja afuera: buscadores y lo que se guarda en el momento.
+     <h2 data-libre> deja afuera la ventana entera: imprimir, compartir y otras donde no se carga nada. */
+  const VENTANA='.fondoM .modal,#mod,#mbox,.sfC',CAMPO='input,select,textarea,[contenteditable=true]';
+  const estados=new WeakMap();
+  const estado=v=>{if(!estados.has(v))estados.set(v,{antes:new Map(),escrito:new Map(),marcas:new Set()});return estados.get(v)};
+  const valor=c=>c.type==='checkbox'||c.type==='radio'?String(c.checked):c.isContentEditable?c.innerHTML:c.value;
+  const anotar=v=>{const m=estado(v).antes;v.querySelectorAll(CAMPO).forEach(c=>{if(!m.has(c)&&!c.closest('[data-libre]'))m.set(c,valor(c))})};
+  const ultima=()=>{const l=document.querySelectorAll('.fondoM');return l[l.length-1]||null};
+  const deVentana=e=>e.target instanceof Element?e.target.closest(VENTANA):null;
+  window.conCambios=el=>{const v=el?el.closest(VENTANA):ultima()&&ultima().querySelector('.modal');if(v)estado(v).marcas.add(el||v)};
+  window.hayCambios=v=>{
+    if(!v||!estados.has(v)||v.querySelector(':scope > h2[data-libre]'))return false;
+    const {antes,escrito,marcas}=estados.get(v);
+    // “escrito”: lo último que puso la persona, aunque después la app haya vaciado el campo (así se agregan los nombres a una lista)
+    return [...marcas].some(m=>v.contains(m))||[...antes].some(([c,a])=>v.contains(c)&&(valor(c)!==a||(escrito.has(c)&&escrito.get(c)!==a)));
+  };
+  window.siSeguro=async(v,accion)=>{
+    if(hayCambios(v)&&!await preguntar('Si cerrás ahora, se pierde lo que cargaste.',{titulo:'Hay cambios sin guardar',si:'Cerrar sin guardar',no:'Seguir editando',peligro:true}))return;
+    accion();
+  };
+  let apoyo=null,paso=false;
+  const frenar=e=>{e.preventDefault();e.stopImmediatePropagation()};
+  const cerrarCon=(v,b)=>siSeguro(v,()=>{if(!b.isConnected)return;paso=true;try{b.click()}finally{paso=false}});
+  window.addEventListener('pointerdown',e=>{apoyo=e.target;const v=deVentana(e);if(v)anotar(v)},true);
+  window.addEventListener('beforeinput',e=>{const v=deVentana(e);if(v)anotar(v)},true);
+  ['input','change'].forEach(t=>window.addEventListener(t,e=>{const v=deVentana(e),c=e.target;if(!v||!c.matches(CAMPO)||c.type==='radio'||c.type==='checkbox')return;
+    const s=estado(v);if(s.antes.has(c))s.escrito.set(c,valor(c))},true));
+  window.addEventListener('click',e=>{
+    if(paso||!(e.target instanceof Element))return;
+    const t=e.target;
+    if(t.matches('.fondoM')){
+      if(!t.onclick)return;
+      // se apretó adentro y se soltó afuera (pasa al seleccionar un texto con el mouse): no es tocar afuera
+      if(apoyo&&apoyo!==t&&t.contains(apoyo))return frenar(e);
+      const v=t.querySelector('.modal');if(hayCambios(v)){frenar(e);cerrarCon(v,t)}
+      return;
+    }
+    const b=t.closest('.xCerrar,.xAuto,[data-x]'),v=b&&b.closest(VENTANA);
+    if(!v||!(b.matches('.xCerrar,.xAuto')||/^cerrar$/i.test(b.textContent.trim())))return;   // “Cancelar” cierra sin preguntar
+    if(hayCambios(v)){frenar(e);cerrarCon(v,b)}
+  },true);
+  window.addEventListener('keydown',e=>{
+    const v=deVentana(e);if(v)anotar(v);
+    if(e.key!=='Escape'||document.querySelector('.avF,#compFondo'))return;
+    const f=ultima(),x=f&&f.querySelector('.xCerrar,.xAuto');if(x){frenar(e);x.click()}   // Escape hace lo mismo que la ✕ de la ventana de adelante
+  },true);
 })();

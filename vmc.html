@@ -233,7 +233,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -329,7 +329,7 @@ function ajustarNombres(alTerminar){
   modal(`<h2>👤 Cómo se conoce a cada hermano</h2>
     <div class="sub">En Gestión figuran con el nombre completo. Revisá cada uno: si el nombre propuesto está bien tocá <b>✓ Está bien</b>; si no, tocalo y elegí el nombre y apellido con que lo conocen. Lo revisado queda guardado para todas las aplicaciones y deja de aparecer acá.</div>
     <div class="chips" id="anTab" style="margin-top:10px"></div>
-    <input id="anB" placeholder="🔎 Buscar por nombre o apellido (busca en todos)…" style="margin-top:8px">
+    <input id="anB" data-libre placeholder="🔎 Buscar por nombre o apellido (busca en todos)…" style="margin-top:8px">
     <div id="anL" style="max-height:52vh;overflow:auto;margin-top:8px"></div>
     <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
   ventanaAncha();
@@ -365,7 +365,7 @@ function ajustarNombres(alTerminar){
       <label>Nombre</label><div class="chips">${chips('n',nom)}</div><label>Apellido</label><div class="chips">${chips('a',ape)}</div>
       <label>Así va a aparecer</label><input id="anV" value="${esc(nom+' '+ape)}">
       <div class="pie">${n.uso?`<button class="btn izq" id="anDef">Volver a revisar (${esc(n.def)})</button>`:''}<button class="btn p" id="anOk">Guardar</button></div>`;
-      document.querySelectorAll('#anE [data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g==='n')nom=b.dataset.v;else ape=b.dataset.v;ver()});
+      document.querySelectorAll('#anE [data-g]').forEach(b=>b.onclick=()=>{if(b.dataset.g==='n')nom=b.dataset.v;else ape=b.dataset.v;ver();conCambios($('#anE'))});
       $('#anX').onclick=()=>$('#anE').remove();
       $('#anOk').onclick=async()=>{const v=$('#anV').value.trim();if(!v)return;if(await guardarUso(n,v)){toast('Guardado: '+v);$('#anE').remove();pintarL()}};
       if($('#anDef'))$('#anDef').onclick=async()=>{await sb.from('nombres_uso').delete().eq('pub_id',n.id);n.uso=null;n.nombre=n.def;toast('Vuelve a “Faltan revisar”');$('#anE').remove();pintarL();alTerminar&&alTerminar()};
@@ -756,7 +756,7 @@ function elegir(s,key,alElegir){
   const lista=candidatos(s,key,I,usados);
   const fila=c=>`<tr data-n="${esc(c.p.nombre)}"><td><b>${esc(c.p.nombre)}</b>${c.p.anc?' <span class="tag">Anc.</span>':c.p.sm?' <span class="tag">S.M.</span>':''}${(()=>{const e=edad(c.p,s.semana);return e!==null&&e>=0&&e<18?' <span class="tag r">menor</span>':''})()}${usados.has(c.p.k)?' <span class="tag r">ya tiene parte esta semana</span>':''}</td><td class="sub">${c.ult?fCorta(c.ult)+' (hace '+dias(c.ult,s.semana)+' días)':'Nunca'}</td></tr>`;
   modal(`<h2>Elegir · ${esc(info.p?info.p.n+'. '+info.p.titulo:key)}</h2><div class="sub">${esc(info.regla||'')} Ordenados por quién hace más tiempo que no participa en esta clase de asignación.</div>
-    <input id="eF" placeholder="Buscar…" style="margin:10px 0"><div class="tw" style="max-height:60vh;overflow:auto"><table class="tL elegir"><thead><tr><th>Nombre</th><th>Última vez</th></tr></thead><tbody>${lista.map(fila).join('')||'<tr><td colspan="2" class="sub">No hay candidatos que cumplan la regla.</td></tr>'}</tbody></table></div>`);
+    <input id="eF" data-libre placeholder="Buscar…" style="margin:10px 0"><div class="tw" style="max-height:60vh;overflow:auto"><table class="tL elegir"><thead><tr><th>Nombre</th><th>Última vez</th></tr></thead><tbody>${lista.map(fila).join('')||'<tr><td colspan="2" class="sub">No hay candidatos que cumplan la regla.</td></tr>'}</tbody></table></div>`);
   ventanaAncha();
   const b=$('#capa .elegir tbody');b.onclick=e=>{const tr=e.target.closest('tr[data-n]');if(!tr)return;cerrar();alElegir(tr.dataset.n)};
   $('#eF').oninput=e=>{const q=norm(e.target.value);b.querySelectorAll('tr[data-n]').forEach(tr=>tr.style.display=norm(tr.dataset.n).includes(q)?'':'none')};
@@ -766,7 +766,7 @@ function elegir(s,key,alElegir){
 function dialogoAuto(){
   const s=S.find(x=>x.semana===SEL);const mes=SEL.slice(0,7);
   const delMes=S.filter(x=>x.semana.slice(0,7)===mes);
-  modal(`<h2>🤖 Asignar automáticamente</h2>
+  modal(`<h2 data-libre>🤖 Asignar automáticamente</h2>
     <p class="sub">La app elige según el S-38 y rota a todos: primero a quien hace más tiempo que no participa. Después podés cambiar cualquier nombre a mano.</p>
     <label class="chk"><input type="radio" name="aR" value="sem" checked> Solo la semana del ${esc(rangoSemana(SEL))}</label>
     <label class="chk"><input type="radio" name="aR" value="mes"> Todo ${MESES[fD(mes+'-15').getMonth()]} (${delMes.length} semanas)</label>
@@ -808,13 +808,13 @@ function participantes(){
   }else if(PTAB==='ancsm'){
     const l=act.filter(p=>p.anc||p.sm).sort((a,b)=>(b.anc-a.anc)||a.nombre.localeCompare(b.nombre,'es'));
     c.innerHTML=`<p class="sub">Tildá qué partes puede tener cada uno. Por defecto, los ancianos todo y los siervos ministeriales todo menos Estudio y Presidente.</p>
-      <div class="tw"><table class="tL ancG"><thead><tr><th>Nombre</th>${COL_ANC.map(([,t])=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${l.map(p=>`<tr><td><b>${esc(p.nombre)}</b><div class="sub">${p.anc?'Anciano':'Siervo ministerial'}</div></td>${COL_ANC.map(([k])=>`<td style="text-align:center"><input type="checkbox" data-a="${p.k}" data-col="${k}" ${puedeAnc(p,k)?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      <div class="tw"><table class="tL ancG" data-libre><thead><tr><th>Nombre</th>${COL_ANC.map(([,t])=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${l.map(p=>`<tr><td><b>${esc(p.nombre)}</b><div class="sub">${p.anc?'Anciano':'Siervo ministerial'}</div></td>${COL_ANC.map(([k])=>`<td style="text-align:center"><input type="checkbox" data-a="${p.k}" data-col="${k}" ${puedeAnc(p,k)?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     c.querySelectorAll('[data-a]').forEach(i=>i.onchange=async()=>{const p=PER.find(x=>x.k===i.dataset.a);const d={...(p.puede||{})};COL_ANC.forEach(([k])=>{if(d[k]===undefined)d[k]=puedeDef(p,k)});d[i.dataset.col]=i.checked;await guardarCfg(p,{puede:d,no_ancsm:false})});
   }else if(PTAB==='extras'){
     const l=PER.filter(p=>p.extra);
     c.innerHTML=`<p class="sub">Personas que dan temas sin ser publicadores (o que todavía no están en Gestión).</p>
       <div class="fila"><input id="xN" placeholder="Nombre y apellido" style="flex:2"><button class="btn p" id="xA">Agregar</button></div>
-      <table class="tL" style="margin-top:10px"><thead><tr><th>Nombre</th><th>Varón / Mujer</th><th>Nacimiento</th><th>Bautizado</th><th>Familia</th><th></th></tr></thead><tbody>${l.map(p=>`<tr data-x="${p.id}"><td><b>${esc(p.nombre)}</b></td>
+      <table class="tL" style="margin-top:10px"><thead><tr><th>Nombre</th><th>Varón / Mujer</th><th>Nacimiento</th><th>Bautizado</th><th>Familia</th><th></th></tr></thead><tbody>${l.map(p=>`<tr data-x="${p.id}" data-libre><td><b>${esc(p.nombre)}</b></td>
         <td><select data-c="sexo"><option value="">—</option><option value="H" ${p.sexo==='H'?'selected':''}>Varón</option><option value="M" ${p.sexo==='M'?'selected':''}>Mujer</option></select></td>
         <td><input data-c="nacimiento" value="${esc(p.nac||'')}" placeholder="dd/mm/aaaa" style="width:110px"></td><td><input type="checkbox" data-c="bautizado" ${p.bau?'checked':''}></td>
         <td><input data-c="familia" value="${esc(p.familia||'')}" list="dlF" style="width:180px"></td><td><button class="btn s" data-nd="${p.k}">${p.no_da?'Vuelve a dar temas':'No da temas'}</button></td></tr>`).join('')||'<tr><td colspan="6" class="sub">No hay agregados.</td></tr>'}</tbody></table>
@@ -859,7 +859,7 @@ const lunesDelMes=ym=>{const out=[];let d=fD(ym+'-01');d.setDate(d.getDate()-((d
 function traerPrograma(){
   const sel=SEL||lunes(hoyISO()),ym=fechaReunion(sel).slice(0,7),prox=fechaReunion(masDias(lunes(hoyISO()),35)).slice(0,7);
   const meses=[...new Set([ym,prox,masDias(prox+'-01',35).slice(0,7)])];
-  modal(`<h2>📥 Traer el programa de wol.jw.org</h2>
+  modal(`<h2 data-libre>📥 Traer el programa de wol.jw.org</h2>
     <p class="sub">Se leen las partes de la <b>Guía de actividades</b> directamente de wol.jw.org (títulos, minutos, lectura, canciones y el contenido de “Seamos mejores maestros”). Si la semana ya existía, se actualizan las partes y <b>se conservan los nombres asignados</b>.</p>
     <label class="chk"><input type="radio" name="tR" value="sem" checked> Solo la semana del ${esc(rangoSemana(sel))}</label>
     ${meses.map(m=>`<label class="chk"><input type="radio" name="tR" value="${m}"> Todo ${MESES[+m.slice(5)-1]} de ${m.slice(0,4)}</label>`).join('')}
@@ -925,7 +925,7 @@ async function enviarS89(mes){
       <td><b>${esc(it.para)}</b>${it.rol==='ayudante'?' <span class="tag">ayudante</span>':''}<div class="sub">${it.p.n}. ${esc(it.p.titulo)} · ${it.sala==='aux'?'Sala aux.':'Sala principal'}${cel?' · '+esc(cel):' · <span style="color:var(--atx)">sin celular en Gestión</span>'}</div></td>
       <td style="white-space:nowrap">${wa?`<button class="btn s p" data-wa="${i}" title="Abrir WhatsApp con el mensaje escrito">WhatsApp</button>`:''}<button class="btn s" data-cp="${i}" title="Copiar el texto para mandarlo a otro número">Copiar</button><button class="btn s" data-pdf="${i}" title="Descargar el S-89 en PDF">PDF</button></td>
       <td style="white-space:nowrap"><label class="chk" style="margin:0"><input type="checkbox" data-ok="${i}" ${e?'checked':''}> Enviado</label>${e?`<div class="sub">${new Date(e.enviado).toLocaleDateString('es-AR')}${e.via?' · '+esc(e.via):''}</div>`:''}</td></tr>`};
-  modal(`<h2>📲 Enviar S-89</h2>
+  modal(`<h2 data-libre>📲 Enviar S-89</h2>
     <div class="fila" style="align-items:center;gap:10px"><select id="eM" style="width:auto">${meses.map(m=>`<option value="${m}" ${m===mes?'selected':''}>${MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>
       <span class="sub">${its.length} asignaciones · <b>${enviados}</b> enviadas · <b>${its.length-enviados}</b> por enviar. Conviene mandarlas un mes antes.</span></div>
     <p class="sub" style="margin:6px 0">Lectura de la Biblia y “Seamos mejores maestros” (sin “¿Qué dirías?”), para el estudiante y su ayudante. Al tocar WhatsApp o Copiar queda marcado como enviado.</p>
@@ -959,7 +959,7 @@ async function suS38(c){
   const {data:ult}=await sb.from('vmc_s38').select('*').order('revisado',{ascending:false}).limit(1);
   const prev=(ult||[])[0];
   c.innerHTML=`<p class="sub">Lee el S-38 en wol.jw.org y lo compara con la última revisión. Si hay cambios, arma un mensaje para copiar y pegarme, así sé qué ajustar en la app.</p>
-    <label>Dirección del S-38</label><input id="s38U" value="${esc(prev?prev.url:'https://wol.jw.org/es/wol/d/r4/lp-s/1201038')}">
+    <label>Dirección del S-38</label><input id="s38U" data-libre value="${esc(prev?prev.url:'https://wol.jw.org/es/wol/d/r4/lp-s/1201038')}">
     <div class="sub" style="margin-top:4px">${prev?'Última revisión: '+new Date(prev.revisado).toLocaleDateString('es-AR')+(prev.por?' · '+esc(prev.por):''):'Todavía no se revisó nunca: la primera lectura queda como referencia.'}</div>
     <div id="s38R" style="margin-top:10px"></div>
     <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn p" id="s38L">Leer y comparar</button></div>`;
@@ -1012,7 +1012,7 @@ async function suEncargados(c){
 // ---------- Programa del mes para el tablero (imprimir o PDF) ----------
 function imprimirMes(){
   const meses=[...new Set(S.map(s=>fechaReunion(s.semana).slice(0,7)))].sort(),act=fechaReunion(SEL||lunes(hoyISO())).slice(0,7);
-  modal(`<h2>🖨 Programa del mes</h2><p class="sub">Arma la hoja para el tablero del Salón, como la planilla de siempre. En la ventana de impresión podés elegir la impresora o <b>Guardar como PDF</b>.</p>
+  modal(`<h2 data-libre>🖨 Programa del mes</h2><p class="sub">Arma la hoja para el tablero del Salón, como la planilla de siempre. En la ventana de impresión podés elegir la impresora o <b>Guardar como PDF</b>.</p>
     ${tabSelMeses(meses,meses.includes(act)?act:meses[meses.length-1],meses.includes(act)?act:meses[meses.length-1])}
     <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" data-x>Cancelar</button><button class="btn p" id="iOk">Imprimir / PDF</button></div>`);
   $('#iOk').onclick=()=>{let d=$('#tabD').value,ha=$('#tabH').value;if(ha<d)[d,ha]=[ha,d];cerrar();hojaMes(d,ha)};

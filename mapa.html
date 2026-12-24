@@ -251,7 +251,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -559,7 +559,10 @@ async function informar(s){
      <label class="sub" style="display:block;margin-top:10px">Comentario (opcional)</label><textarea id="iCom" rows="3" placeholder="Ej.: en la manzana C no se pudo entrar">${esc(box.__com||'')}</textarea>
      </div><div class="infF"><button class="btn p" id="iOk">Enviar</button></div></div>`;
     box.classList.add('on');
-    $('#iX').onclick=()=>box.classList.remove('on');
+    $('#iX').onclick=async()=>{
+      const hay=($('#iCom').value||'').trim()||Object.values(ST).some(t=>t.sel.size||t.todo!==null)||Object.values(CAL).some(v=>v!==null);
+      if(hay&&!await preguntar('Si cerrás ahora, se pierde lo que marcaste.',{titulo:'Todavía no lo enviaste',si:'Cerrar sin enviar',no:'Seguir',peligro:true}))return;
+      box.__com='';box.classList.remove('on')};
     $('#iCom').oninput=e=>box.__com=e.target.value;
     box.querySelectorAll('.mzB').forEach(b=>b.onclick=()=>{const st=ST[b.dataset.t];st.sel.has(b.dataset.l)?st.sel.delete(b.dataset.l):st.sel.add(b.dataset.l);st.todo=null;pint()});
     box.querySelectorAll('.croqI g').forEach(g=>g.onclick=()=>{const t=g.closest('svg').dataset.t,st=ST[t];if(!st.asig.includes(g.dataset.l))return;st.sel.has(g.dataset.l)?st.sel.delete(g.dataset.l):st.sel.add(g.dataset.l);pint()});

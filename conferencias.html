@@ -189,7 +189,7 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </script>
 <!--/cab-->
 <link rel="stylesheet" href="estilo.css?v=3">
-<script src="avisos.js?v=4"></script>
+<script src="avisos.js?v=5"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -465,7 +465,7 @@ function textoWhatsApp(ids,conTit){
 }
 function compartirLocales(){
   const act=L.filter(l=>l.activo);
-  modal(`<h2>📲 Compartir por WhatsApp</h2>
+  modal(`<h2 data-libre>📲 Compartir por WhatsApp</h2>
     <label>¿Qué conferenciantes?</label>
     <label class="chk" style="margin:4px 0"><input type="checkbox" id="wTodos" checked> <b>Todos</b></label>
     <div class="chips" id="wLista">${act.map(l=>`<label class="chip" style="cursor:pointer;display:inline-flex;gap:5px;align-items:center"><input type="checkbox" value="${l.id}" checked style="width:auto;margin:0"> ${esc(l.nombre)}</label>`).join('')}</div>
@@ -491,7 +491,7 @@ function textoContactos(ids){
 }
 function compartirContactos(){
   const cs=C.slice().sort((a,b)=>corto(a.congregacion).localeCompare(corto(b.congregacion),'es'));
-  modal(`<h2>📲 Compartir contactos por WhatsApp</h2>
+  modal(`<h2 data-libre>📲 Compartir contactos por WhatsApp</h2>
     <label>¿Qué congregaciones?</label>
     <label class="chk" style="margin:4px 0"><input type="checkbox" id="wTodos" checked> <b>Todas</b></label>
     <div class="chips" id="wLista">${cs.map(c=>`<label class="chip" style="cursor:pointer;display:inline-flex;gap:5px;align-items:center"><input type="checkbox" value="${c.id}" checked style="width:auto;margin:0"> ${esc(corto(c.congregacion))}</label>`).join('')}</div>
@@ -561,7 +561,7 @@ const listaOradores=()=>[...new Set(P.map(x=>x.conferenciante).concat(L.map(l=>l
 function imprimirProg(){
   const ms=[...new Set(P.map(x=>x.fecha.slice(0,7)).concat(S.map(s=>s.fecha.slice(0,7))))].sort(),act=hoyISO().slice(0,7);
   const des=ms.includes(act)?act:ms[ms.length-1],i=ms.indexOf(des),has=ms[Math.min(ms.length-1,i+1)];
-  modal(`<h2>🖨 Programa de conferencias</h2><p class="sub">Arma la hoja A4 para el tablero de anuncios. En la ventana de impresión podés elegir la impresora o <b>Guardar como PDF</b>.</p>
+  modal(`<h2 data-libre>🖨 Programa de conferencias</h2><p class="sub">Arma la hoja A4 para el tablero de anuncios. En la ventana de impresión podés elegir la impresora o <b>Guardar como PDF</b>.</p>
     ${tabSelMeses(ms,des,has)}
     <label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="impSal" checked style="width:auto"> Incluir quién sale de nuestra congregación</label>
     <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="impOk">🖨 Imprimir / PDF</button></div>`);
@@ -647,10 +647,10 @@ function editarSalida(s){
   let DS=destinosDe(s).map(d=>({c:d.c,b:d.b&&d.b!==s.bosquejo?d.b:''}));if(!DS.length)DS=[{c:'',b:''}];
   const leerDS=()=>{document.querySelectorAll('#sDs .dRow').forEach((r,i)=>{DS[i].c=leerCong('sD'+i);DS[i].b=r.querySelector('.dB').value.trim()})};
   const pintarDS=()=>{$('#sDs').innerHTML=DS.map((d,i)=>`<div class="dRow">${campoCong('sD'+i,d.c)}${DS.length>1?`<input class="dB" inputmode="numeric" placeholder="Otro N.º" value="${esc(d.b||'')}" title="Si en esta congregación da otro bosquejo, poné el número"><button type="button" class="btn s d" data-dq="${i}" aria-label="Quitar">✕</button>`:'<input class="dB oculto" value="">'}</div>`).join('')+(DS.length>1?'<div class="sub">Si en alguna da otro bosquejo, escribí el número al lado; si no, se usa el de arriba.</div>':'');
-    $('#sDs').querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{leerDS();DS.splice(+b.dataset.dq,1);pintarDS()})};
-  pintarDS();$('#sMas').onclick=()=>{leerDS();DS.push({c:'',b:''});pintarDS()};
+    $('#sDs').querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{leerDS();DS.splice(+b.dataset.dq,1);pintarDS();conCambios()})};
+  pintarDS();$('#sMas').onclick=()=>{leerDS();DS.push({c:'',b:''});pintarDS();conCambios()};
   const prep=()=>{const l=L.find(l=>l.nombre===$('#sC').value.trim());$('#sPrep').innerHTML=l?(l.bosquejos||[]).slice().sort((a,b)=>a-b).map(n=>`<span class="chip" data-n="${n}" style="cursor:pointer">${n}</span>`).join('')||'<span class="sub">Sin bosquejos cargados</span>':'';
-    $('#sPrep').querySelectorAll('[data-n]').forEach(c=>c.onclick=()=>{selB=selectorBosquejo($('#sB'),+c.dataset.n,()=>$('#sF').value,null)})};
+    $('#sPrep').querySelectorAll('[data-n]').forEach(c=>c.onclick=()=>{selB=selectorBosquejo($('#sB'),+c.dataset.n,()=>$('#sF').value,null);conCambios()})};
   $('#sC').oninput=prep;prep();
   $('#sOk').onclick=async()=>{
     leerDS();const b0=selB.get(),ds=DS.filter(d=>d.c);
@@ -682,11 +682,11 @@ async function editarLocal(l){
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="lDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="lOk">Guardar</button></div>`);
   const sinA=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const chips=()=>{$('#lBch').innerHTML=BS.slice().sort((a,b)=>a-b).map(n=>`<span class="chip ${B[n]?'':'no'}">${n}. ${esc((titulo(n)||'no está en el S-99').slice(0,40))} <button type="button" class="chX" data-q="${n}" aria-label="Quitar">✕</button></span>`).join('')||'<span class="sub">Todavía no tiene bosquejos.</span>';
-    $('#lBch').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{BS=BS.filter(x=>x!==+b.dataset.q);chips()})};
+    $('#lBch').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{BS=BS.filter(x=>x!==+b.dataset.q);chips();conCambios()})};
   const listar=()=>{const f=sinA($('#lBq').value.trim());if(!f){$('#lBs').classList.add('oculto');return}
     const ns=Object.keys(B).map(Number).filter(n=>!BS.includes(n)&&(String(n).startsWith(f)||sinA(titulo(n)).includes(f))).slice(0,40);
     $('#lBs').innerHTML=ns.map(n=>`<div data-n="${n}"><b>${n}</b> ${esc(titulo(n))}</div>`).join('')||'<div class="sub">Sin resultados</div>';$('#lBs').classList.remove('oculto');
-    $('#lBs').querySelectorAll('[data-n]').forEach(d=>d.onmousedown=e=>{e.preventDefault();BS.push(+d.dataset.n);$('#lBq').value='';$('#lBs').classList.add('oculto');chips();toast('Agregado el '+d.dataset.n)})};
+    $('#lBs').querySelectorAll('[data-n]').forEach(d=>d.onmousedown=e=>{e.preventDefault();BS.push(+d.dataset.n);conCambios();$('#lBq').value='';$('#lBs').classList.add('oculto');chips();toast('Agregado el '+d.dataset.n)})};
   $('#lBq').oninput=listar;$('#lBq').onfocus=listar;$('#lBq').onblur=()=>setTimeout(()=>{const x=$('#lBs');if(x)x.classList.add('oculto')},150);
   $('#lBq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const p=$('#lBs').querySelector('[data-n]');if(p)p.dispatchEvent(new MouseEvent('mousedown'))}};
   chips();
