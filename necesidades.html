@@ -200,6 +200,8 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 })();
 </script>
 <!--/cab-->
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="avisos.js?v=2"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -224,11 +226,9 @@ const hoyISO=()=>isoD(new Date());
 const fCorta=iso=>{const d=fD(iso);return d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
 const fLarga=iso=>{const d=fD(iso);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear()};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
 function modal(html){$('#capa').innerHTML=`<div class="fondoM"><div class="modal"><button class="xCerrar" data-x title="Cerrar" aria-label="Cerrar">✕</button>${html}</div></div>`;const f=$('#capa .fondoM');f.onclick=e=>{if(e.target===f)cerrar()};f.querySelectorAll('[data-x]').forEach(b=>b.onclick=cerrar);return f}
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
-function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
 let YO=null,EDITA=false;
 const yoNombre=()=>YO.nombre||YO.usuario||'';
 async function guardar(q,msg){const {error}=await q;if(error){toast('Error: '+error.message);return false}await cargar();cerrar();pintar();toast(msg||'Guardado');return true}
@@ -360,7 +360,7 @@ function editar(t){
     if(!fila.tema)return toast('Falta el tema');if(!fila.mes&&!fila.fecha_dada)return toast('Poné el mes previsto o la fecha');
     guardar(nuevo?sb.from('nl_temas').insert(fila):sb.from('nl_temas').update(fila).eq('id',t.id));
   };
-  if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('nl_temas').delete().eq('id',t.id),'Borrado'));
+  if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('nl_temas').delete().eq('id',t.id),'Borrado'),{titulo:'¿Borrar el tema?'});
 }
 
 iniciar();

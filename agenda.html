@@ -196,7 +196,7 @@ a,button,.btn,select,label{-webkit-tap-highlight-color:transparent;touch-action:
 <script>
 // celular: nombre corto de la app en una sola línea
 document.addEventListener('DOMContentLoaded',()=>{
-  const C={agenda:'Agenda y anuncios',ancianos:'Ancianos',aprobaciones:'Aprobaciones',conferencias:'Conferencias',conmemoracion:'Conmemoración',gestion:'Gestión',misdatos:'Mis datos',necesidades:'Necesidades',programa:'Programa',telefonica:'Telefónica',turnos:'Turnos de servicio',visita:'Visita del SC',vmc:'Vida y Ministerio'};
+  const C={agenda:'Agenda',ancianos:'Ancianos',aprobaciones:'Aprobaciones',conferencias:'Conferencias',conmemoracion:'Conmemoración',gestion:'Gestión',misdatos:'Mis datos',necesidades:'Necesidades',programa:'Programa',telefonica:'Telefónica',turnos:'Turnos de servicio',visita:'Visita del SC',vmc:'Vida y Ministerio'};
   const f=(location.pathname.split('/').pop()||'').replace('.html','');const corto=C[f];if(!corto)return;
   const h1=document.querySelector('header h1');if(!h1||h1.querySelector('.tCorto,.tCortoC'))return;
   for(const n of [...h1.childNodes])if(n.nodeType===3&&n.textContent.trim()){const sp=document.createElement('span');sp.innerHTML='<span class="tLargoC"></span><span class="tCortoC"></span>';sp.firstChild.textContent=n.textContent.trim();sp.lastChild.textContent=corto;h1.replaceChild(sp,n);break}
@@ -235,6 +235,8 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 })();
 </script>
 <!--/cab-->
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="avisos.js?v=2"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -259,11 +261,9 @@ const hoyISO=()=>isoD(new Date());
 const fCorta=iso=>{const d=fD(iso);return d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
 const fLarga=iso=>{const d=fD(iso);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear()};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),Math.max(2800,t.length*60))}
 function modal(html){$('#capa').innerHTML=`<div class="fondoM"><div class="modal"><button class="xCerrar" data-x title="Cerrar" aria-label="Cerrar">✕</button>${html}</div></div>`;const f=$('#capa .fondoM');f.onclick=e=>{if(e.target===f)cerrar()};f.querySelectorAll('[data-x]').forEach(b=>b.onclick=cerrar);return f}
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
-function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
 let YO=null,EDITA=false,CARGA=false;   // EDITA: anciano (ve lo de ancianos). CARGA: solo el superusuario carga anuncios y acontecimientos
 const yoNombre=()=>YO.nombre||YO.usuario||'';
 async function guardar(q,msg){const {error}=await q;if(error){toast('Error: '+error.message);return false}await cargar();cerrar();pintar();toast(msg||'Guardado');return true}
@@ -367,7 +367,7 @@ function pintar(){
   const proxT=EV.filter(e=>fin(e)>=h),nNuevo=proxT.filter(esNuevo).length+AN.filter(esNuevo).length;
   if(!nNuevo)soloNuevo=false;
   const prox=soloNuevo?proxT.filter(esNuevo):proxT,pas=soloNuevo?[]:EV.filter(e=>fin(e)<h&&e.fecha>=masDias(h,-365)).reverse();
-  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button><button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="bPdf">📄 Cargar desde PDF</button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto"></div>${pedidosHtml()}
+  let html=`<div class="barra edita"><button class="btn p" id="nEv">+ Acontecimiento</button><button class="btn" id="nAn">+ Anuncio</button><button class="btn" id="bPdf">📄 <span class="tl">Cargar desde PDF</span><span class="tc">PDF</span></button><input type="file" id="fPdf" accept="application/pdf,.pdf" class="oculto"></div>${pedidosHtml()}
     ${nNuevo?`<button class="btn nvBtn" id="bNuevo">${soloNuevo?'← Volver a ver todo':`🆕 Ver solo lo nuevo (${nNuevo})`}</button>`:''}
     ${soloNuevo&&!prox.length?'':'<h2 class="tsec">📅 Próximos acontecimientos</h2>'}`;
   html+=soloNuevo&&!prox.length?'':prox.length?prox.map(tarjetaEv).join(''):'<div class="vacio">No hay acontecimientos próximos cargados</div>';
@@ -376,7 +376,7 @@ function pintar(){
   const vis=AN.filter(a=>soloNuevo?esNuevo(a):filtroAn==='todos'||a.para===filtroAn);
   const meses=[...new Set(vis.map(a=>a.mes))];
   if(!soloNuevo||meses.length)html+=`<h2 class="tsec" style="margin-top:26px">📢 Anuncios</h2>
-    ${EDITA&&!soloNuevo?`<div class="barra"><div class="anios">${[['todos','Todos'],['congregacion','Para todos los publicadores'],['ancianos','🔒 Solo para algunos']].map(f=>`<button class="btn s ${filtroAn===f[0]?'p':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div></div>`:''}`;
+    ${EDITA&&!soloNuevo?`<div class="barra"><div class="anios">${[['todos','Todos'],['congregacion','<span class="tl">Para todos los publicadores</span><span class="tc">Publicadores</span>'],['ancianos','🔒 <span class="tl">Solo para algunos</span><span class="tc">Algunos</span>']].map(f=>`<button class="btn s ${filtroAn===f[0]?'p':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div></div>`:''}`;
   if(!meses.length&&!soloNuevo)html+='<div class="vacio">No hay anuncios</div>';
   for(const m of meses){
     const d=fD(m);html+=`<div class="mesA">${MESES[d.getMonth()]} ${d.getFullYear()}</div>`;
@@ -466,7 +466,7 @@ function editarEv(e){
     const menciona=evMenciona(fila)&&rtPlano(fila.detalle)!==rtPlano(e.detalle).trim();
     if(!fila.ver.length&&(nuevo||verDe(e).length||menciona))confirmarTodos([nomEv(fila)],va,0,'acontecimiento',menciona?'El detalle menciona a los ancianos o a un cargo. Fijate que se pueda mostrar a todos.':'');else va();
   };
-  if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('turnos_eventos').delete().eq('id',e.id),'Borrado'));
+  if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('turnos_eventos').delete().eq('id',e.id),'Borrado'),{titulo:'¿Borrar el acontecimiento?'});
 }
 
 // ----- Crear, cambiar o quitar un tipo propio (dentro del formulario) -----
@@ -567,7 +567,7 @@ function editarAn(a){
     if(!ver.length&&esDeAncianos(f))return avisoAncianos();
     const va=()=>guardar(nuevo?sb.from('ag_anuncios').insert(f):sb.from('ag_anuncios').update(f).eq('id',a.id));
     if(!ver.length&&(nuevo||verDe(a).length))confirmarTodos([f.titulo],va);else va()};
-  if(!nuevo)confirmarBorrar($('#aDel'),()=>guardar(sb.from('ag_anuncios').delete().eq('id',a.id),'Borrado'));
+  if(!nuevo)confirmarBorrar($('#aDel'),()=>guardar(sb.from('ag_anuncios').delete().eq('id',a.id),'Borrado'),{titulo:'¿Borrar el anuncio?'});
 }
 // ----- Freno: que nada de los ancianos quede a la vista de todos (Supabase controla lo mismo) -----
 const CARGOS_RE=/ancian|comite|secretari|coordinador|superintendent|siervo/;
@@ -733,8 +733,8 @@ function revisarPdf(xs,mes,imagenes){
     $('#rM').onchange=()=>{if($('#rM').value){mes=$('#rM').value;marcar();lista()}};
     f.querySelectorAll('[data-in]').forEach(c=>c.onchange=()=>{xs[+c.dataset.in].incl=c.checked;c.closest('.rvA').classList.toggle('fuera',!c.checked);boton()});
     f.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editar(+b.dataset.ed));
-    f.querySelectorAll('[data-qu]').forEach(b=>b.onclick=()=>{   // solo lo saca de esta lista: todavía no estaba publicado
-      if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='🗑️ Eliminar'}},4000);return}
+    f.querySelectorAll('[data-qu]').forEach(b=>b.onclick=async()=>{   // solo lo saca de esta lista: todavía no estaba publicado
+      if(!await preguntar('Se saca de esta lista y no se publica.',{titulo:'¿Eliminar este anuncio?',si:'Sí, eliminar',no:'No, dejarlo',peligro:true}))return;
       xs.splice(+b.dataset.qu,1);if(xs.length){lista();toast('Eliminado de la lista')}else{cerrar();toast('No quedó ningún anuncio. No se publicó nada.')}});
     f.querySelectorAll('[data-sep]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sep,x=xs[i];xs.splice(i,1,...x.antes.map(a=>({...a,ver:x.ver,personas:x.personas,seccion:x.seccion,incl:x.incl})));lista()});
     f.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{const i=+b.dataset.un;xs.splice(i-1,2,unirAn(xs[i-1],xs[i]));lista()});

@@ -1,4 +1,6 @@
-/* Avisos propios del portal, en lugar de los cuadros del navegador (confirm y prompt).
+/* Avisos propios del portal, iguales en todas las apps y en lugar de los cuadros del navegador (alert, confirm y prompt).
+   toast(texto) muestra un mensaje abajo; si empieza con "Error" o "No se pudo" sale en rojo.
+   confirmarBorrar(boton,accion,{titulo,texto,si,no}) pregunta antes de hacer la acción del botón.
    preguntar(texto,{titulo,si,no,peligro}) devuelve una promesa: true si tocó "si"; false si tocó "no", afuera o Escape.
    copiarAMano(titulo,texto) muestra un texto ya seleccionado, para cuando el celular no deja copiar solo.
    Los colores salen de las variables de cada app, así que sirve en modo día y modo noche. */
@@ -41,5 +43,9 @@
     });
   }
   window.preguntar=(texto,o={})=>abrir(o.titulo||'¿Seguimos?',texto,null,[[o.no||'No',false],[o.si||'Sí',true,'avSi'+(o.peligro?' mal':'')]]);
+  window.confirmarBorrar=(btn,fn,o={})=>{btn.onclick=async()=>{if(await preguntar(o.texto||'No se puede deshacer.',{titulo:o.titulo||'¿Borrar?',si:o.si||'Sí, borrar',no:o.no||'No, dejarlo',peligro:true}))fn()}};
+  window.toast=t=>{t=String(t);document.querySelectorAll('.toast').forEach(x=>x.remove());
+    const e=document.createElement('div');e.className='toast'+(/^(⚠\S*\s*)?(Error|No se pud)/.test(t)?' mal':'');e.setAttribute('role','status');e.textContent=t;
+    document.body.appendChild(e);setTimeout(()=>e.remove(),Math.max(3500,t.length*60))};
   window.copiarAMano=(titulo,texto)=>abrir(titulo,'No se pudo copiar solo. Mantené apretado el texto y elegí “Copiar”.',String(texto),[['Listo',true,'avSi']]);
 })();

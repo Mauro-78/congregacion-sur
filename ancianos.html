@@ -226,6 +226,8 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 })();
 </script>
 <!--/cab-->
+<link rel="stylesheet" href="estilo.css?v=1">
+<script src="avisos.js?v=2"></script>
 </head>
 <body class="sin-sesion">
 <header>
@@ -250,11 +252,9 @@ const hoyISO=()=>isoD(new Date());
 const fCorta=iso=>{const d=fD(iso);return d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
 const fLarga=iso=>{const d=fD(iso);return DIAS[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear()};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
 function modal(html){$('#capa').innerHTML=`<div class="fondoM"><div class="modal"><button class="xCerrar" data-x title="Cerrar" aria-label="Cerrar">✕</button>${html}</div></div>`;const f=$('#capa .fondoM');f.onclick=e=>{if(e.target===f)cerrar()};f.querySelectorAll('[data-x]').forEach(b=>b.onclick=cerrar);return f}
 function cerrar(){$('#capa').innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
-function confirmarBorrar(btn,fn){btn.onclick=()=>{if(btn.dataset.ok){fn()}else{btn.dataset.ok=1;btn.textContent='¿Seguro? Tocá de nuevo';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.textContent='Borrar'}},4000)}}}
 let YO=null,EDITA=false;
 const yoNombre=()=>YO.nombre||YO.usuario||'';
 async function guardar(q,msg){const {error}=await q;if(error){toast('Error: '+error.message);return false}await cargar();cerrar();pintar();toast(msg||'Guardado');return true}
@@ -457,7 +457,7 @@ function editarPunto(p){
     <div class="pie"><button class="btn d izq" id="eDel">Borrar</button><button class="btn" data-x>Cancelar</button><button class="btn p" id="eOk">Guardar</button></div>`);
   $('#eOk').onclick=()=>{const f={titulo:$('#eT').value.trim(),detalle:$('#eD').value.replace(/\s+$/,''),actualizado:new Date().toISOString(),por:yoNombre()};if($('#eO'))f.origen=$('#eO').value.trim();
     if(!f.titulo)return toast('Falta el tema');guardar(sb.from('ra_puntos').update(f).eq('id',p.id))};
-  confirmarBorrar($('#eDel'),()=>guardar(sb.from('ra_puntos').delete().eq('id',p.id),'Borrado'));
+  confirmarBorrar($('#eDel'),()=>guardar(sb.from('ra_puntos').delete().eq('id',p.id),'Borrado'),{titulo:'¿Borrar el punto?'});
 }
 function editarReunion(r,nueva){
   const ult=ultima(),pend=nueva?abiertos(ult):[],bl=nueva?backlog():[];
@@ -480,7 +480,7 @@ function editarReunion(r,nueva){
     for(const p of bl){const e3=await sb.from('ra_puntos').update({reunion_id:nr.id,orden:++o}).eq('id',p.id);if(e3.error)return toast('Error: '+e3.error.message)}
     VER=nr.id;await guardar(Promise.resolve({}),'Reunión armada');
   };
-  if(!nueva)confirmarBorrar($('#rDel'),()=>{VER=null;guardar(sb.from('ra_reuniones').delete().eq('id',r.id),'Reunión borrada')});
+  if(!nueva)confirmarBorrar($('#rDel'),()=>{VER=null;guardar(sb.from('ra_reuniones').delete().eq('id',r.id),'Reunión borrada')},{titulo:'¿Borrar la reunión?'});
 }
 const ANC=['Enzo Acosta','Oscar Briguez','Emmanuel Espinal','Mario Farias','Diego Reynoso','José Reynoso','Mariano Soto','Mauro Tobares','Luis Zorrilla','Jonatan Zurita'];
 function textoAgenda(r){
