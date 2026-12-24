@@ -249,8 +249,8 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </header>
 <nav id="tabs">
   <button data-t="programa" class="on">📅 Programa</button>
-  <button data-t="eventos">🗓 Acontecimientos</button>
   <button data-t="listas">👥 Habilitados</button>
+  <button data-t="eventos">🗓 Acontecimientos</button>
   <button data-t="config" class="edita">⚙️ Días de reunión</button>
 </nav>
 <main id="vista"><div class="vacio">Cargando…</div></main>
@@ -550,7 +550,7 @@ function generar(desde,hasta,todo){
 // ---------- acontecimientos ----------
 function vEv(){
   const h=hoyISO();
-  let html=`<div class="barra"><span class="sub">Las fechas salen de <b>Agenda y anuncios</b>. Asambleas, Conmemoración y visitas cambian las reuniones de esa semana automáticamente.</span><span class="esp"></span>${YO.es_super?'<a class="btn p" href="agenda.html" style="text-decoration:none">📌 Cargar en Agenda</a>':EDITA?'<button class="btn p" id="pedEv">✍️ Pedir un cambio</button>':''}</div>`;
+  let html=`<div class="barra"><span class="sub">Las fechas salen de <b>Agenda y anuncios</b>. Asambleas, Conmemoración y visitas cambian las reuniones de esa semana automáticamente.</span><span class="esp"></span>${EDITA&&!YO.es_super?'<button class="btn p" id="pedEv">✍️ Pedir un cambio</button>':''}</div>`;
   const lista=EV.slice().sort((a,b)=>a.fecha<b.fecha?1:-1);
   for(const e of lista)html+=`<div class="card anu ${e.tipo.startsWith('asamblea')?'especial':e.tipo==='conmemoracion'?'restriccion':''}" style="padding:12px 14px;margin-bottom:8px;${e.fecha<lunes(h)?'opacity:.6':''}">
     <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(nomEv(e))}</b></div>
