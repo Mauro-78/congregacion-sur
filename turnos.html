@@ -155,6 +155,14 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .prec{padding:10px 12px;font-size:14px}
 @media(max-width:760px){.dos{grid-template-columns:1fr}.slots{grid-template-columns:96px 1fr}}
 .chip.sacar{background:#c6282818;border-color:#c62828;color:#c62828;font-weight:600}.chip.sacar button{font:inherit;font-size:13px;border-radius:999px;padding:2px 10px;margin-left:6px;cursor:pointer;border:1px solid #c62828}.chip.sacar .si{background:#c62828;color:#fff}.chip.sacar .no{background:transparent;color:#c62828}
+/* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
+[data-tema=oscuro]{color-scheme:dark}
+[data-tema=oscuro] .notaP{color:#ffd98a}
+[data-tema=oscuro] .reu.pas{opacity:.8}
+[data-tema=oscuro] .chip.noEntro{background:#3a2a17!important;color:#ffd7a3!important}
+[data-tema=oscuro] .chip.sinU{background:#3a1a1c!important;color:#ffb4b6!important}
+[data-tema=oscuro] .chip.sacar,[data-tema=oscuro] .chip.sacar .no{color:#ff9b9b}
+[data-tema=oscuro] .chip.sacar button{opacity:1}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */

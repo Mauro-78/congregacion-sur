@@ -116,7 +116,7 @@ th{color:var(--sub);font-weight:600}
 .ordU{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle}.ordU .btn{font-size:12.5px;padding:3px 10px}tr.grpU td{background:var(--card2,#eef2f7);font-weight:800;font-size:13px;padding:6px 8px;border-radius:6px}
 .app.nueva{box-shadow:0 0 0 2px #e65100 inset}.nvTxt{color:#e65100}
 .pasosI{margin:8px 0 4px 20px;padding:0;line-height:1.55}.pasosI li{margin:6px 0;font-size:16px}.icI{display:inline-block;border:1px solid #9aa7b8;border-radius:6px;padding:0 6px;font-size:14px}
-tr.faltaU td{background:#fff4e0}body.oscuro tr.faltaU td,html.oscuro tr.faltaU td{background:#3a2c12}
+tr.faltaU td{background:#fff4e0}
 .grA{margin:0 0 14px}.grA>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;color:var(--sub,#8aa);padding:8px 2px;user-select:none}
 .grA>summary::-webkit-details-marker{display:none}.grA>summary::after{content:'▸';margin-left:auto;font-size:18px;transition:transform .2s}.grA[open]>summary::after{transform:rotate(90deg)}
 .grA .grN{background:#ffffff1f;border-radius:10px;padding:0 8px;font-size:12px}.grA[data-k=todos]>summary::after{display:none}.grA[data-k=todos]>summary{pointer-events:none}
@@ -124,6 +124,12 @@ tr.faltaU td{background:#fff4e0}body.oscuro tr.faltaU td,html.oscuro tr.faltaU t
 .divC{display:flex;align-items:center;gap:10px;margin:18px 0 10px;color:var(--sub,#8aa);font-weight:800;font-size:14px}.divC::before,.divC::after{content:'';flex:1;height:1px;background:currentColor;opacity:.35}
 .avPush{background:var(--card,#fff);border:2px solid #c18626;border-radius:16px;padding:14px 16px;margin:0 0 14px;line-height:1.45}.avPush p{margin:6px 0 10px;font-size:14.5px}
 .avFondo{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}.avFondo .avPush{max-width:420px;width:100%}
+/* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
+[data-tema=oscuro]{color-scheme:dark}
+[data-tema=oscuro] tr.grpU td{background:#232733}
+[data-tema=oscuro] tr.faltaU td{background:#3a2c12}
+[data-tema=oscuro] .nvTxt{color:#ff9d4d}
+[data-tema=oscuro] .acc.env{opacity:.85}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */

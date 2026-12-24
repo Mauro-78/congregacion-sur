@@ -46,7 +46,7 @@
     --accent3: #e09a40;
     --text: #e8eaf2;
     --text2: #a0a4b8;
-    --text3: #5a5e72;
+    --text3: #9a9fb5;
     --border: rgba(255,255,255,0.08);
     --border-sec1: rgba(122,159,212,0.2);
     --border-sec2: rgba(90,184,130,0.2);
@@ -327,6 +327,10 @@ main { padding: 16px 14px 0; }
 .vsec .ico{width:22px;height:22px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center}.vsec .ico svg{width:16px;height:16px}
 .vsec.tesoros{color:#3c7f8b}.vsec.tesoros .ico{background:#3c7f8b}.vsec.maestros{color:#c18626}.vsec.maestros .ico{background:#c18626}.vsec.vida{color:#942926}.vsec.vida .ico{background:#942926}
 [data-tema=oscuro] .vsec.tesoros{color:#6fb3c0}[data-tema=oscuro] .vsec.maestros{color:#e2aa4a}[data-tema=oscuro] .vsec.vida{color:#e0706c}
+/* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
+[data-tema=oscuro]{color-scheme:dark}
+[data-tema=oscuro] .btn-hoy{color:#1a2540!important}
+[data-tema=oscuro] .sec2 .pres-badge{color:#0f2419}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>body.sin-sesion{visibility:hidden}.btn-portal{color:#fff;text-decoration:none;font-size:13px;border:1px solid #ffffff88;border-radius:8px;padding:4px 9px;margin-right:8px;white-space:nowrap;font-weight:600}</style>

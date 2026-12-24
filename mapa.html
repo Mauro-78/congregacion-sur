@@ -172,6 +172,11 @@ body{overflow:hidden}
 .lItem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;font:inherit;background:none;color:var(--txt);border:0;border-bottom:1px solid var(--linea);padding:12px 4px;cursor:pointer}
 .lItem i{width:16px;height:16px;border-radius:5px;margin-top:3px;flex:0 0 auto}.lItem b{display:block;font-size:16px}.lItem small{display:block;font-size:14px;color:var(--sub);margin-top:2px}
 
+/* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
+[data-tema=oscuro]{color-scheme:dark}
+[data-tema=oscuro] .nvS,[data-tema=oscuro] .nvI,[data-tema=oscuro] .nvF{color:#ff9b9b}
+[data-tema=oscuro] .infOk{color:#7fd99a}
+[data-tema=oscuro] .lg.off{opacity:.6}
 </style>
 <script>
 /* Modo día / noche, compartido por todas las páginas del portal */
