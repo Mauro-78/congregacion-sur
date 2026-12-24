@@ -281,7 +281,7 @@ let NOMBRES=null,EXTRA=[];
 const _tc=s=>String(s||'').toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
 function usoPorDefecto(c){
   const t=_tc(c).split(/\s+/).filter(Boolean);if(!t.length)return '';
-  if(t[t.length-1].toLowerCase()==='de'&&t.length>=3)return t[1]+' '+t[0];   // casada: "ACOSTA ELBA ... DE" → Elba Acosta
+  if(t[t.length-1].toLowerCase()==='de'&&t.length>=3)return t[1]+' '+t[0];   // casada: "APELLIDO NOMBRE ... DE" → Nombre Apellido
   if(t.length>=4)return t[2]+' '+t[0];                                       // dos apellidos + nombres
   if(t.length>=2)return t[1]+' '+t[0];
   return t[0];

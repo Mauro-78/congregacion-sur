@@ -1571,7 +1571,7 @@ function casaSvg(p,col){
 }
 /* --- usuario y pendientes --- */
 const usuario=()=>D.config.usuario||'';
-const admins=()=>D.config.admins||['MAURO TOBARES'];
+const admins=()=>D.config.admins||[];
 function gruposDe(u){
   if(!u)return [];
   if(admins().includes(u))return D.grupos.map(g=>g.id);
@@ -2304,8 +2304,8 @@ function editarPub(p){
   const nuevo=!p;const d=p||{id:uid(),nombre:'',desc:'',manual:false,anc:false,sm:false,dir:''};
   const gAuto=p?grupoPorUbic(p.lat,p.lng):null;
   modal(`<h2>${nuevo?'Agregar familia':esc(d.nombre)}</h2>
-   <label>Nombre (familia o persona)</label><input id="pN" value="${esc(d.nombre)}" placeholder="Ej. Flia Tobares">
-   <div class="row" style="margin:0"><div style="flex:3"><label>Integrantes</label><input id="pD" value="${esc(d.desc)}" placeholder="Ej. Mauro y Carol"></div><div style="flex:1"><label>Publicadores</label><input type="number" id="pC" min="0" value="${d.cant||''}"></div></div>
+   <label>Nombre (familia o persona)</label><input id="pN" value="${esc(d.nombre)}" placeholder="Ej. Flia. Pérez">
+   <div class="row" style="margin:0"><div style="flex:3"><label>Integrantes</label><input id="pD" value="${esc(d.desc)}" placeholder="Ej. Juan y Ana"></div><div style="flex:1"><label>Publicadores</label><input type="number" id="pC" min="0" value="${d.cant||''}"></div></div>
    <div class="row" style="gap:16px;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="pA" ${d.anc?'checked':''}> <span class="badge a">A</span> Anciano</label><label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" id="pS" ${d.sm?'checked':''}> <span class="badge s">S</span> Siervo ministerial</label></div>
    <label style="margin-top:6px">Grupo</label><select id="pG"><option value="">Automático según dónde vive${gAuto?' ('+esc(grupo(gAuto).nombre)+')':''}</option>${D.grupos.map(g=>`<option value="${esc(g.id)}" ${d.manual&&d.grupo===g.id?'selected':''}>Fijo: ${esc(g.nombre)}</option>`).join('')}</select>
    <label style="margin-top:6px">Dirección</label><div class="row" style="margin:0"><input id="pDir" value="${esc(d.dir||'')}" placeholder="Ej. Calo 1234" style="flex:1;width:auto"><button class="btn s" id="pBus">Buscar</button></div>
