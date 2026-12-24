@@ -249,8 +249,8 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
 </header>
 <nav id="tabs">
   <button data-t="programa" class="on">📅 Programa</button>
-  <button data-t="eventos">🗓 Acontecimientos</button>
   <button data-t="listas">👥 Habilitados</button>
+  <button data-t="eventos">🗓 Acontecimientos</button>
   <button data-t="config" class="edita">⚙️ Días de reunión</button>
 </nav>
 <main id="vista"><div class="vacio">Cargando…</div></main>
@@ -550,7 +550,7 @@ function generar(desde,hasta,todo){
 // ---------- acontecimientos ----------
 function vEv(){
   const h=hoyISO();
-  let html=`<div class="barra"><span class="sub">Las fechas salen de <b>Agenda y anuncios</b>. Asambleas, Conmemoración y visitas cambian las reuniones de esa semana automáticamente.</span><span class="esp"></span>${YO.es_super?'<a class="btn p" href="agenda.html" style="text-decoration:none">📌 Cargar en Agenda</a>':EDITA?'<button class="btn p" id="pedEv">✍️ Pedir un cambio</button>':''}</div>`;
+  let html=`<div class="barra"><span class="sub">Las fechas salen de <b>Agenda y anuncios</b>. Asambleas, Conmemoración y visitas cambian las reuniones de esa semana automáticamente.</span></div>`;
   const lista=EV.slice().sort((a,b)=>a.fecha<b.fecha?1:-1);
   for(const e of lista)html+=`<div class="card anu ${e.tipo.startsWith('asamblea')?'especial':e.tipo==='conmemoracion'?'restriccion':''}" style="padding:12px 14px;margin-bottom:8px;${e.fecha<lunes(h)?'opacity:.6':''}">
     <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(nomEv(e))}</b></div>
@@ -558,31 +558,12 @@ function vEv(){
     <div class="sub">${efectoEv(e)}</div>${e.nota?`<div class="sub">${esc(e.nota)}</div>`:''}</div>`;
   if(!lista.length)html+='<div class="vacio">No hay acontecimientos cargados</div>';
   $('#vista').innerHTML=html;
-  if($('#pedEv')){$('#pedEv').onclick=pedirEv;$('#vista').insertAdjacentHTML('beforeend','<div id="misPed"></div>');pedidosEv()}
 }
 function efectoEv(e){
   if(e.tipo.startsWith('asamblea'))return 'No hay reuniones esa semana.';
   if(e.tipo==='conmemoracion'){const d=fD(e.fecha).getDay();return d===0||d===6?'Ese fin de semana no hay reunión.':'Esa semana no hay reunión de entre semana.'}
   if(e.tipo==='visita')return 'La reunión de entre semana pasa al martes'+(e.fecha_precursores?'; reunión con los precursores el '+fLarga(e.fecha_precursores)+'.':'.');
   return 'No cambia las reuniones automáticamente (se pueden cambiar a mano).';
-}
-// Los encargados piden acá lo que haga falta; al superusuario le llega un aviso y lo ve en Agenda y anuncios
-let PED=[];
-async function cargarPedidos(){const {data}=await sb.from('turnos_pedidos').select('*').order('creado',{ascending:false}).limit(5);PED=data||[]}
-async function pedidosEv(){
-  try{await cargarPedidos()}catch(e){}
-  const c=$('#misPed');if(!c||!PED.length)return;
-  c.innerHTML=`<h3 style="font-size:16px;margin:18px 0 8px">Lo que pediste</h3>`+PED.map(p=>`<div class="card anu" style="padding:12px 14px;margin-bottom:8px"><div style="font-size:16px;white-space:pre-wrap">${esc(p.texto)}</div><div class="sub" style="margin-top:4px">${fCorta(isoD(new Date(p.creado)))} · <b>${p.estado==='listo'?'✅ Resuelto':'⏳ Enviado'}</b></div></div>`).join('');
-}
-function pedirEv(){
-  modal(`<h2>✍️ Pedir un cambio</h2><p style="font-size:16px;margin:8px 0">Escribí qué acontecimiento falta o qué hay que corregir. No te olvides de la fecha.</p>
-    <textarea id="pT" maxlength="500" style="min-height:130px;font-size:17px" placeholder="Ej.: La asamblea regional es el sábado 14, no el 21"></textarea>
-    <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="pOk">Enviar</button></div>`);
-  $('#pT').focus();
-  $('#pOk').onclick=async()=>{const texto=$('#pT').value.trim();if(!texto)return toast('Escribí qué necesitás');
-    const b=$('#pOk');b.disabled=true;const {error}=await sb.from('turnos_pedidos').insert({texto});
-    if(error){b.disabled=false;return toast('No se pudo enviar: '+error.message)}
-    cerrar();pintar();toast('Enviado. Ya le llega el aviso')};
 }
 
 // ---------- habilitados ----------
