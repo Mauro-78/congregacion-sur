@@ -250,10 +250,18 @@ async function iniciar(){
   await cargar();pintar();
 }
 // ---------- Necesidades locales ----------
-const ANCIANOS=['Mariano Soto','Emmanuel Espinal','Mario Farias','Luis Zorrilla','Diego Reynoso','José Reynoso','Jonatan Zurita','Oscar Briguez','Enzo Acosta','Mauro Tobares'];
+// ancianos según Gestión, con su nombre de uso (no escribir nombres acá: el repositorio es público)
+let ANCIANOS=[];
+async function cargarAncianos(){
+  if(ANCIANOS.length||!EDITA)return;
+  const {data}=await sb.rpc('nombres_portal');
+  const tc=s=>String(s||'').toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
+  const uso=c=>{const t=tc(c).split(/\s+/).filter(Boolean);return t.length>=4?t[2]+' '+t[0]:t.length>=2?t[1]+' '+t[0]:t[0]||''};   // en Gestión: apellidos y después nombres
+  ANCIANOS=(data||[]).filter(x=>/anciano/i.test(x.resp)&&x.serv!=='Inactivo').map(x=>x.uso||uso(x.completo)).sort((a,b)=>a.localeCompare(b,'es'));
+}
 let T=[],busca='',fAnio='',fHer='';
 async function cargar(){
-  const {data,error}=await sb.from('nl_temas').select('*').order('mes',{ascending:false});
+  const [{data,error}]=await Promise.all([sb.from('nl_temas').select('*').order('mes',{ascending:false}),cargarAncianos()]);
   if(error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(error.message)+'</div>';throw error}
   T=data;
   const v=await sb.from('vmc_semanas').select('semana,partes').gte('semana',masDiasN(hoyISO(),-40)).order('semana');
@@ -346,13 +354,13 @@ function editar(t){
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="eDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="eOk">Guardar</button></div>`);
   // ancianos: primero los que hace más tiempo que no dan uno; los que tienen uno asignado sin dar, al final
   const tk=x=>norm(x).replace(/[^a-z ]/g,' ').split(/\s+/).filter(Boolean);
-  const esDe=(h,n)=>{const a=tk(h),b=tk(n);return a.length&&a.every(w=>b.includes(w))&&ANCIANOS.filter(z=>a.every(w=>tk(z).includes(w))).length===1};   // "Enzo" o "Reynoso José" también cuentan
+  const esDe=(h,n)=>{const a=tk(h),b=tk(n);return a.length&&a.every(w=>b.includes(w))&&ANCIANOS.filter(z=>a.every(w=>tk(z).includes(w))).length===1};   // solo el nombre, o "Apellido Nombre", también cuentan
   const info=n=>{const mios=T.filter(x=>x.id!==t.id&&esDe(x.hermano||'',n));const pend=mios.find(x=>!x.fecha_dada);
     const ult=mios.filter(x=>x.fecha_dada).map(x=>x.fecha_dada).sort().pop()||'';return {n,pend,ult}};
   const orden=()=>ANCIANOS.map(info).sort((a,b)=>(!!a.pend-!!b.pend)||(a.ult<b.ult?-1:a.ult>b.ult?1:0)||a.n.localeCompare(b.n,'es'));
   const hL=$('#hL'),eH=$('#eH');
   const mostrar=()=>{const q=norm(eH.value.trim()),l=orden().filter(x=>!q||norm(x.n).includes(q)||ANCIANOS.some(a=>norm(a)===q));
-    hL.innerHTML=l.map(x=>`<button type="button" class="hO ${x.pend?'pend':''}" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><span>${x.pend?'⏳ Ya tiene uno asignado sin dar'+(x.pend.mes?' ('+nomMes(x.pend.mes)+')':''):x.ult?'Último: '+nomMes(x.ult):'No figura que haya dado uno'}</span></button>`).join('')||'<div class="sub" style="padding:8px">Ningún anciano coincide (podés escribir otro nombre).</div>';
+    hL.innerHTML=l.map(x=>`<button type="button" class="hO ${x.pend?'pend':''}" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><span>${x.pend?'⏳ Ya tiene uno asignado sin dar'+(x.pend.mes?' ('+nomMes(x.pend.mes)+')':''):x.ult?'Último: '+nomMes(x.ult):'No figura que haya dado uno'}</span></button>`).join('')||`<div class="sub" style="padding:8px">${ANCIANOS.length?'Ningún anciano coincide (podés escribir otro nombre).':'No se pudo leer la lista de ancianos. Podés escribir el nombre.'}</div>`;
     hL.hidden=false;hL.querySelectorAll('[data-n]').forEach(b=>b.onmousedown=e=>{e.preventDefault();eH.value=b.dataset.n;hL.hidden=true})};
   eH.onfocus=mostrar;eH.onclick=mostrar;eH.oninput=mostrar;eH.onblur=()=>setTimeout(()=>{hL.hidden=true},150);
   $('#eOk').onclick=()=>{

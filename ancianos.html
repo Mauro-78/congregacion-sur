@@ -334,7 +334,7 @@ function rtValor(id){const ed=document.getElementById(id);const h=rtLimpio(ed.in
 // ---------- Reuniones de ancianos (solo el superusuario) ----------
 let R=[],P=[],VER=null;   // reuniones, puntos, reunión abierta
 async function cargar(){
-  const [r,p]=await Promise.all([sb.from('ra_reuniones').select('*').order('fecha',{ascending:false}),sb.from('ra_puntos').select('*').order('orden')]);
+  const [r,p]=await Promise.all([sb.from('ra_reuniones').select('*').order('fecha',{ascending:false}),sb.from('ra_puntos').select('*').order('orden'),cargarAncianos()]);
   if(r.error||p.error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc((r.error||p.error).message)+'</div>';throw (r.error||p.error)}
   R=r.data;P=p.data;
 }
@@ -482,7 +482,15 @@ function editarReunion(r,nueva){
   };
   if(!nueva)confirmarBorrar($('#rDel'),()=>{VER=null;guardar(sb.from('ra_reuniones').delete().eq('id',r.id),'Reunión borrada')},{titulo:'¿Borrar la reunión?'});
 }
-const ANC=['Enzo Acosta','Oscar Briguez','Emmanuel Espinal','Mario Farias','Diego Reynoso','José Reynoso','Mariano Soto','Mauro Tobares','Luis Zorrilla','Jonatan Zurita'];
+// ancianos según Gestión, con su nombre de uso (no escribir nombres acá: el repositorio es público)
+let ANC=[];
+async function cargarAncianos(){
+  if(ANC.length||!EDITA)return;
+  const {data}=await sb.rpc('nombres_portal');
+  const tc=s=>String(s||'').toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
+  const uso=c=>{const t=tc(c).split(/\s+/).filter(Boolean);return t.length>=4?t[2]+' '+t[0]:t.length>=2?t[1]+' '+t[0]:t[0]||''};   // en Gestión: apellidos y después nombres
+  ANC=(data||[]).filter(x=>/anciano/i.test(x.resp)&&x.serv!=='Inactivo').map(x=>x.uso||uso(x.completo)).sort((a,b)=>a.localeCompare(b,'es'));
+}
 function textoAgenda(r){
   const ps=puntosDe(r.id),pen=ps.filter(esPend),nue=ps.filter(p=>!esPend(p));let n=0;
   const item=p=>`${++n}. ${p.titulo}${p.origen?' ('+p.origen+')':''}${p.detalle?'\n'+p.detalle.split('\n').map(l=>l.replace(/^\s*[-•]\s*/,'   • ')).join('\n'):''}`;

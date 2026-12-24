@@ -756,7 +756,7 @@ const NOSON=new Set(['conf','nro','bosquejo','disc','especial','conferencia','x'
 function tokCong(){const s=new Set(['sta','gral','g','s','e','n','santa','rosa','sr','norte','sur','este','pico','general','int','inten','intendente','cong','congregacion']);
   CONGS().forEach(c=>nTx(c).split(/[^a-z]+/).forEach(x=>x&&s.add(x)));return s}
 const mayus=w=>w.charAt(0).toUpperCase()+w.slice(1);
-// Separa "Horacio Busto 108 Norte Santa Rosa" en nombre y resto
+// Separa "Nombre Apellido 108 Norte Santa Rosa" en nombre y resto
 function partirNombre(raw,TC){
   let x=String(raw||'');const paren=[...x.matchAll(/\(([^)]*)\)/g)].map(m=>m[1]).join(' ');
   x=x.replace(/([a-záéíóúñ])\.([a-záéíóúñ])/g,'$1$2').replace(/\([^)]*\)/g,' ').replace(/n\s*[°º=]\s*\d*/gi,' ').replace(/\d+/g,' ');
