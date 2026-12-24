@@ -774,7 +774,7 @@ function dialogoAuto(){
     <div class="fila" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">Asignar</button></div>`);
   $('#aOk').onclick=async()=>{
     const todo=document.querySelector('input[name=aR]:checked').value==='mes',re=$('#aRe').checked;
-    if(re&&!confirm('Se van a borrar y volver a asignar todos los nombres de '+(todo?'ese mes':'esa semana')+'. ¿Seguir?'))return;
+    if(re&&!await preguntar('Se van a borrar y volver a asignar todos los nombres de '+(todo?'ese mes':'esa semana')+'.',{titulo:'¿Reemplazar lo asignado?',si:'Sí, reemplazar',peligro:true}))return;
     const sems=(todo?delMes:[s]).filter(x=>!estadoReunion(x.semana).cancelada);
     for(const x of sems)autoSemana(x,re);
     $('#aOk').disabled=true;$('#aOk').textContent='Guardando…';
@@ -937,7 +937,7 @@ async function enviarS89(mes){
     else{const {error}=await sb.from('vmc_envios').delete().eq('semana',it.s.semana).eq('clave',it.clave);if(error)return toast('Error: '+error.message);delete ENV[k]}
     enviarS89(mes)};
   document.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>{const it=its[+b.dataset.wa],per=personaDe(it.para);window.open('https://wa.me/'+telWa(per.cel)+'?text='+encodeURIComponent(textoS89(it)),'_blank');marcar(it,'WhatsApp')});
-  document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const it=its[+b.dataset.cp];try{await navigator.clipboard.writeText(textoS89(it));toast('Texto copiado: pegalo en el chat que quieras')}catch(e){prompt('Copiá el texto:',textoS89(it))}marcar(it,'Copiado')});
+  document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const it=its[+b.dataset.cp];try{await navigator.clipboard.writeText(textoS89(it));toast('Texto copiado: pegalo en el chat que quieras')}catch(e){await copiarAMano('Copiá el texto',textoS89(it))}marcar(it,'Copiado')});
   document.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>{const it=its[+b.dataset.pdf];s89Uno({s:it.s,p:it.p,sala:it.sala,n:it.n,a:it.a})});
   document.querySelectorAll('[data-ok]').forEach(c=>c.onchange=()=>marcar(its[+c.dataset.ok],'A mano',c.checked));
 }
@@ -1097,6 +1097,7 @@ function tabSelMeses(meses,desde,hasta){
 
 iniciar();
 </script>
+<script src="avisos.js"></script>
 <script src="compartido.js"></script>
 </body>
 </html>
