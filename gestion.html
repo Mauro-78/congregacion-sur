@@ -578,11 +578,11 @@ async function vSucursal(){
   $('#sAtr').onclick=()=>{const box=$('#sAtrBox');if(box.innerHTML){box.innerHTML='';return}
     const act=G.pubs.filter(p=>p.c.toLowerCase()==='activo');const pa=numPer(perNum(SUC.per)-1);let ops='';for(let k=perNum(SUC.per)-1;k>=perNum(SUC.per)-24;k--){const p=numPer(k);ops+=`<option value="${p}">${perTxt(p)}</option>`}
     box.innerHTML=`<div class="filaG atrF"><select id="aN"><option value="">— Publicador —</option>${act.map(p=>`<option>${esc(p.n)}</option>`).join('')}</select><select id="aP">${ops}</select><button class="btn s p" id="aOk">Sumar al informe</button></div><div class="sub">Suma a este informe lo que la persona tiene cargado en un mes anterior.</div>`;
-    $('#aOk').onclick=()=>{const n=$('#aN').value,p=$('#aP').value;if(!n)return toast('Elegí un publicador');
+    $('#aOk').onclick=async()=>{const n=$('#aN').value,p=$('#aP').value;if(!n)return toast('Elegí un publicador');
       if(SUC.atr.some(a=>a.n===n&&a.p===p))return toast('Ya está sumado');
       const m=(G.H[n.toUpperCase()]||[]).find(h=>h.p===p);if(!m)return toast('No tiene cargado '+perTxt(p));
       const ht=m.h.toLowerCase(),si=ht==='si'||ht==='sí',t=tipoServ(m.s);
-      if(t==='pub'&&!si&&!num(m.h)&&!confirm(n+' no tiene informe positivo en '+perTxt(p)+'. ¿Sumarlo igual?'))return;
+      if(t==='pub'&&!si&&!num(m.h)&&!await preguntar(n+' no tiene informe positivo en '+perTxt(p)+'.',{titulo:'¿Sumarlo igual?',si:'Sí, sumarlo'}))return;
       SUC.atr.push({n,p,s:m.s,t,h:num(m.h),ho:num(m.ho),e:num(m.e),si});vSucursal()}};
 }
 
@@ -712,9 +712,9 @@ function editarMeses(f,i){
   const tw=$('#ficha .tMw');tw.scrollTop=tw.scrollHeight;if(esCel()){const u=tw.querySelector('tbody tr:last-child');if(u)setTimeout(()=>u.scrollIntoView({block:'center'}),50)}
   const tb=$('#ficha .tE tbody');
   tb.addEventListener('input',onEdit);tb.addEventListener('change',onEdit);
-  $('#eCan').onclick=()=>{if(sucio()&&!confirm('Hay cambios sin guardar. ¿Descartarlos?'))return;EDIT=null;verFicha(i)};
+  $('#eCan').onclick=async()=>{if(sucio()&&!await preguntar('Si salís ahora, se pierden los cambios que hiciste en los meses.',{titulo:'Hay cambios sin guardar',si:'Descartar cambios',no:'Seguir editando',peligro:true}))return;EDIT=null;verFicha(i)};
   $('#eOk').onclick=()=>guardarEdit(0);if($('#eSig'))$('#eSig').onclick=()=>guardarEdit(1);if($('#eAnt'))$('#eAnt').onclick=()=>guardarEdit(-1);
-  const x=$('#capa .xCerrar');if(x)x.onclick=()=>{if(sucio()&&!confirm('Hay cambios sin guardar. ¿Descartarlos?'))return;EDIT=null;cerrar()};
+  const x=$('#capa .xCerrar');if(x)x.onclick=async()=>{if(sucio()&&!await preguntar('Si salís ahora, se pierden los cambios que hiciste en los meses.',{titulo:'Hay cambios sin guardar',si:'Descartar cambios',no:'Seguir editando',peligro:true}))return;EDIT=null;cerrar()};
 }
 const sucio=()=>EDIT&&JSON.stringify(EDIT.meses)!==EDIT.orig;
 function onEdit(e){const el=e.target,i=+el.dataset.i,c=el.dataset.c;if(!c)return;const m=EDIT.meses[i];m[c]=el.value;
@@ -762,7 +762,7 @@ function mesAGrupo(){
     <div class="filaG" style="margin-top:12px"><label>Grupo <select id="gG">${(GRUPOS.length?GRUPOS:[1,2,3,4,5,6,7]).map(g=>`<option ${String(g)===F.grupo?'selected':''}>${g}</option>`).join('')}</select></label><label>Mes <select id="gP">${op}</select></label></div>
     <div class="fAcc"><button class="btn" data-x>Cancelar</button><button class="btn p" id="gOk">Agregar</button></div>`);
   $('#capa [data-x].btn').onclick=cerrar;
-  $('#gOk').onclick=async()=>{const g=$('#gG').value,p=$('#gP').value;if(!confirm(`¿Agregar ${perTxt(p)} al grupo ${g}?`))return;$('#gOk').disabled=true;
+  $('#gOk').onclick=async()=>{const g=$('#gG').value,p=$('#gP').value;if(!await preguntar(`Se agrega ${perTxt(p)}, vacío, a los publicadores activos del grupo ${g} que todavía no lo tienen.`,{titulo:'¿Agregar el mes?',si:'Sí, agregar'}))return;$('#gOk').disabled=true;
     const {data,error}=await sb.rpc('gest_mes_grupo',{p_grupo:g,p_per:p});if(error){$('#gOk').disabled=false;return toast('Error: '+error.message)}
     cerrar();FICHAS.clear();G=null;const a=(data.agregados||[]).length;
     toast(`Se agregó ${perTxt(p)} a ${a} publicador${a!==1?'es':''} del grupo ${g}`+(data.omitidos?` (${data.omitidos} ya lo tenían)`:''));await recargar()};
@@ -808,7 +808,7 @@ async function nuevoPub(){
   $('#nOk').onclick=async()=>{const nombre=$('#nN').value.trim().replace(/\s+/g,' ');if(!nombre)return toast('Falta el nombre');
     if(!document.querySelector('input[name=nSx]:checked'))return toast('Indicá si es varón o mujer');
     verC();if(ultC.some(c=>tokens(c.n).join(' ')===tokens(nombre).join(' ')))return toast('Ya existe alguien con ese nombre');
-    if(ultC.length&&!confirm('Hay personas con nombre parecido. ¿Seguro que es otra persona y querés crearla?'))return;
+    if(ultC.length&&!await preguntar('Ya hay personas con un nombre parecido. ¿Seguro que es otra persona?',{titulo:'Nombre parecido',si:'Sí, crearla',no:'No, revisar'}))return;
     $('#nOk').disabled=true;
     const {data,error}=await sb.rpc('gest_crear_publicador',{p:{nombre,servicio:$('#nS').value,grupo:$('#nG').value,nacimiento:$('#nNac').value,bautismo:$('#nBau').value,celular:$('#nCel').value,telefono:$('#nTel').value,direccion:$('#nDir').value,responsabilidad:$('#nR').value,sexo:(document.querySelector('input[name=nSx]:checked')||{}).value||''}});
     if(error){$('#nOk').disabled=false;return toast('Error: '+error.message)}
@@ -897,7 +897,7 @@ function editarDatos(f,i){
   document.querySelectorAll('#ficha input.mayus').forEach(x=>x.addEventListener('input',()=>{const p=x.selectionStart;x.value=x.value.toUpperCase();try{x.setSelectionRange(p,p)}catch(e){}}));
   $('#dCan').onclick=()=>verFicha(i);
   $('#dOk').onclick=async()=>{const nom=$('#dN').value.trim();if(!nom)return toast('Falta el nombre');
-    if(nom.toUpperCase()!==f.nombre&&!confirm(`¿Cambiar el nombre de "${f.nombre}" a "${nom.toUpperCase()}"?`))return;
+    if(nom.toUpperCase()!==f.nombre&&!await preguntar(`Ahora: ${f.nombre}\nNuevo: ${nom.toUpperCase()}`,{titulo:'¿Cambiar el nombre?',si:'Sí, cambiar'}))return;
     $('#dOk').disabled=true;
     const {data,error}=await sb.rpc('gest_actualizar_ficha',{p_nombre:f.nombre,p:{nombre:nom,celular:$('#dCel').value,telefono:$('#dTel').value,nacimiento:$('#dNac').value,bautismo:$('#dBau').value,direccion:$('#dDir').value,responsabilidad:$('#dR').value,sexo:(document.querySelector('input[name=dSx]:checked')||{}).value||''}});
     if(error){$('#dOk').disabled=false;return toast('Error: '+error.message)}
@@ -1041,7 +1041,7 @@ function pintarArchivos(f,i){
   box.innerHTML=l.length?`<div class="card arcH"><b>📎 Respaldo de otra congregación</b>${l.map(a=>`<div class="arcF"><span>${esc(a.archivo||'archivo')} <span class="sub">· ${esc(a.origen)} · ${esc(a.subido)}${a.por?' · '+esc(a.por):''}</span></span><span class="sp"></span><button class="btn s" data-av="${a.id}">👁 Ver</button>${PUEDE?`<button class="btn s d" data-ab="${a.id}">🗑</button>`:''}</div>`).join('')}</div>`:'';
   box.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{const a=l.find(x=>x.id==b.dataset.av);const w=window.open('','_blank');
     const {data,error}=await sb.storage.from('gestion').createSignedUrl(a.ruta,300);if(error){if(w)w.close();return toast('Error: '+error.message)}if(w)w.location=data.signedUrl;else location.href=data.signedUrl});
-  box.querySelectorAll('[data-ab]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar este archivo de respaldo? Los meses cargados no se tocan.'))return;
+  box.querySelectorAll('[data-ab]').forEach(b=>b.onclick=async()=>{if(!await preguntar('Los meses cargados no se tocan.',{titulo:'¿Borrar este archivo de respaldo?',si:'Sí, borrar',peligro:true}))return;
     const {data,error}=await sb.rpc('gest_borrar_archivo_historial',{p_id:+b.dataset.ab});if(error)return toast('Error: '+error.message);
     if(data&&data.ruta)await sb.storage.from('gestion').remove([data.ruta]);toast('Archivo borrado');FICHAS.delete(f.nombre);verFicha(i)});
 }
@@ -1091,7 +1091,7 @@ async function guardarHist(){
       const {error}=await sb.storage.from('gestion').upload(ruta,HI.archivo,{contentType:HI.archivo.type||undefined});if(error)throw new Error('No se pudo subir el archivo: '+error.message)}
     const send=(pisar)=>sb.rpc('gest_importar_historial',{p_nombre:HI.f.nombre,p_origen:org,p_meses:F.map(({periodo,servicio,horas,estudios,observac})=>({periodo,servicio,horas,estudios,observac})),p_pisar:pisar,p_ruta:ruta,p_archivo:nom});
     let {data,error}=await send(false);if(error)throw error;
-    if(data.omitidos&&data.omitidos.length&&confirm(`Estos meses ya están cargados en esta congregación y no se tocaron:\n${data.omitidos.join(', ')}\n\n¿Querés reemplazarlos por los de ${org}?`)){
+    if(data.omitidos&&data.omitidos.length&&await preguntar(`Estos meses ya están cargados en esta congregación y no se tocaron:\n${data.omitidos.join(', ')}\n\n¿Querés reemplazarlos por los de ${org}?`,{titulo:'Meses ya cargados',si:'Sí, reemplazar',no:'No, dejarlos',peligro:true})){
       const r=await send(true);if(r.error)throw r.error;data=r.data}
     cerrar();toast(`Se guardaron ${(data.cargados||[]).length} meses de ${org}`);FICHAS.delete(HI.f.nombre);G=null;verFicha(HI.i);
   }catch(e){btn.disabled=false;btn.innerHTML=IC_OK+'Guardar meses';toast('Error: '+e.message)}
@@ -1164,6 +1164,7 @@ function interpretarS21(lineas){
 
 iniciar();
 </script>
+<script src="avisos.js"></script>
 <script src="compartido.js"></script>
 </body>
 </html>

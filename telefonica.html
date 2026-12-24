@@ -388,7 +388,7 @@ function bloquePedido(){
 }
 function eventosPedido(){
   if($('#solP'))$('#solP').onclick=async()=>{$('#solP').disabled=true;const {data,error}=await sb.rpc('tel_solicitar_calle',{p_nota:null});if(error){$('#solP').disabled=false;return toast('No se pudo: '+error.message)}MI_SOL=data;toast('Listo, se avisó que querés una calle');pintar()};
-  if($('#solX'))$('#solX').onclick=async()=>{if(!confirm('¿Cancelar el pedido de calle?'))return;const {error}=await sb.rpc('tel_cancelar_solicitud');if(error)return toast('Error: '+error.message);MI_SOL=null;toast('Pedido cancelado');pintar()};
+  if($('#solX'))$('#solX').onclick=async()=>{if(!await preguntar('Se retira el pedido que hiciste.',{titulo:'¿Cancelar el pedido de calle?',si:'Sí, cancelar',no:'No, dejarlo'}))return;const {error}=await sb.rpc('tel_cancelar_solicitud');if(error)return toast('Error: '+error.message);MI_SOL=null;toast('Pedido cancelado');pintar()};
 }
 const misCalles=()=>CALLES.filter(c=>MI_PUB&&c.asignado_pub===MI_PUB);
 // ---- estado de una calle a partir de sus números ----
@@ -454,10 +454,10 @@ function verCalle(){
   document.querySelectorAll('.lista [data-n]').forEach(d=>d.onclick=()=>{actual=+d.dataset.n;verCalle();scrollTo({top:0,behavior:'smooth'})});
   if(!n)return;
   const tel=String(n.telefono||'').replace(/\D/g,'');
-  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(tel);toast('Número copiado: '+tel)}catch(e){prompt('Copiá el número',tel)}};
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(tel);toast('Número copiado: '+tel)}catch(e){copiarAMano('Copiá el número',tel)}};
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>registrar(n,{p_res:b.dataset.r},true));
   $('#obs').onchange=()=>registrar(n,{p_obs:$('#obs').value.trim()});
-  $('#nl').onchange=e=>{if(e.target.checked&&!confirm('¿Esta persona pidió textualmente que no la llamen más?\nNo se la vuelve a llamar y el administrador decide si la saca de la lista.')){e.target.checked=false;return}registrar(n,{p_no_llamar:e.target.checked},e.target.checked)};
+  $('#nl').onchange=async e=>{const c=e.target,on=c.checked;if(on&&!await preguntar('¿Esta persona pidió textualmente que no la llamen más?\n\nNo se la vuelve a llamar y el administrador decide si la saca de la lista.',{titulo:'No llamar más',si:'Sí, lo pidió',no:'No'})){c.checked=false;return}registrar(n,{p_no_llamar:on},on)};
   const mover=d=>{const i=nums.findIndex(x=>x.id===n.id);const x=nums[(i+d+nums.length)%nums.length];actual=x.id;verCalle()};
   $('#ant').onclick=()=>mover(-1);$('#sig').onclick=()=>mover(1);
   if($('#desh'))$('#desh').onclick=()=>registrar(n,{p_deshacer:true});
@@ -514,7 +514,7 @@ function pintarAdmin(){
   $('#cuerpo').innerHTML=h;
   if($('#gSel'))$('#gSel').onchange=e=>{grupoSel=e.target.value;admin()};
   document.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const s=SOLS.find(x=>x.id==b.dataset.sa);const p=PUBS.find(x=>x.id===s.pub)||{id:s.pub,nombre:_tc(s.nombre||''),user_id:true};elegirCalle(p)});
-  document.querySelectorAll('[data-sd]').forEach(b=>b.onclick=async()=>{const s=SOLS.find(x=>x.id==b.dataset.sd);if(!confirm(`¿Quitar el pedido de ${_tc(s.nombre||'')} sin asignarle calle?`))return;const {error}=await sb.rpc('tel_solicitud_resolver',{p_id:s.id,p_estado:'descartada'});if(error)return toast('Error: '+error.message);SOLS=SOLS.filter(x=>x.id!==s.id);toast('Pedido quitado');pintar()});
+  document.querySelectorAll('[data-sd]').forEach(b=>b.onclick=async()=>{const s=SOLS.find(x=>x.id==b.dataset.sd);if(!await preguntar(`Se quita el pedido de ${_tc(s.nombre||'')} sin asignarle calle.`,{titulo:'¿Quitar el pedido?',si:'Sí, quitar',peligro:true}))return;const {error}=await sb.rpc('tel_solicitud_resolver',{p_id:s.id,p_estado:'descartada'});if(error)return toast('Error: '+error.message);SOLS=SOLS.filter(x=>x.id!==s.id);toast('Pedido quitado');pintar()});
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{subAdmin=b.dataset.s;pintarAdmin()});
   document.querySelectorAll('.ct[data-id]').forEach(d=>d.onclick=()=>detalleCalle(CALLES.find(c=>c.id==d.dataset.id)));
   document.querySelectorAll('.ct[data-p]').forEach(d=>d.onclick=ev=>{if(ev.target.closest('[data-asg]'))return;vincularPub(PUBS.find(p=>p.id==d.dataset.p))});
@@ -522,7 +522,7 @@ function pintarAdmin(){
   if($('#autoV'))$('#autoV').onclick=async()=>{const {data,error}=await sb.rpc('tel_autovincular');if(error)return toast('Error: '+error.message);toast(`Se vincularon ${data||0} usuarios`);admin()};
 }
 async function asignar(c,p){
-  if(!p.user_id&&!confirm(`${p.nombre} no tiene usuario del portal vinculado: no va a poder ver la calle hasta que lo tenga. ¿Asignar igual?`))return;
+  if(!p.user_id&&!await preguntar(`${p.nombre} no tiene usuario del portal vinculado: no va a poder ver la calle hasta que lo tenga.`,{titulo:'¿Asignar igual?',si:'Sí, asignar'}))return;
   const {error}=await sb.from('tel_calles').update({asignado_pub:p.id,asignado_nombre:p.nombre,asignado_desde:hoy(),actualizado:new Date().toISOString(),por:yoNombre()}).eq('id',c.id);
   if(error)return toast('Error: '+error.message);
   await sb.from('tel_historial').insert({calle_id:c.id,pub_id:p.id,pub_nombre:p.nombre,desde:hoy()});
@@ -634,6 +634,7 @@ function verManual(){
 
 iniciar();
 </script>
+<script src="avisos.js"></script>
 <script src="compartido.js"></script>
 </body>
 </html>
