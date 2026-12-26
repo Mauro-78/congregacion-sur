@@ -168,6 +168,8 @@ body{overflow:hidden}
 [data-tema=oscuro] .mzB{background:#1a2638;color:#bcd3f7}[data-tema=oscuro] .croqI polygon{fill:#1a2638}
 .lItem{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;font:inherit;background:none;color:var(--txt);border:0;border-bottom:1px solid var(--linea);padding:12px 4px;cursor:pointer}
 .lItem i{width:16px;height:16px;border-radius:5px;margin-top:3px;flex:0 0 auto}.lItem b{display:block;font-size:16px}.lItem small{display:block;font-size:14px;color:var(--sub);margin-top:2px}
+.lItem>svg,.infoM>svg{flex:0 0 auto}.ppL{display:flex;gap:8px;font-size:15px;margin-top:3px;line-height:1.35}.ppL b,.lItem .ppL b{flex:0 0 82px;font-size:15px}.ppH{white-space:nowrap}.ppL.hoy{font-weight:700}.ppL.hoy b::after{content:' •';color:#2e9d4f}
+[data-tema=oscuro] .lItem>svg,[data-tema=oscuro] .infoM>svg,[data-tema=oscuro] .lg.fija svg{background:#e6ebe8;border-radius:6px;padding:2px;box-sizing:border-box}
 
 /* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
 [data-tema=oscuro]{color-scheme:dark}
@@ -370,7 +372,7 @@ function barraTerr(){
 function barraLug(){
   const nom=NOM_L[MODO];
   $('#barra').innerHTML=`<button class="btn p" id="bLista">📋 Ver la lista de ${nom}</button><button class="btn" id="bYo">📍 Dónde estoy</button>`;
-  $('#ley').innerHTML=Object.entries(EST).map(([k,[c,t]])=>`<span class="lg fija"><i style="background:${c}"></i>${t}</span>`).join('');
+  $('#ley').innerHTML=MODO==='pub'?Object.values(EXH).map(x=>`<span class="lg fija">${x.ico(22,x.c)}${x.n}</span>`).join(''):Object.entries(EST).map(([k,[c,t]])=>`<span class="lg fija"><i style="background:${c}"></i>${t}</span>`).join('');
   $('#bLista').onclick=()=>panelLista(true);$('#bYo').onclick=dondeEstoy;
 }
 async function cambiarModo(m){
@@ -387,8 +389,16 @@ const KEY_L={edif:'edificios',calles:'calles',pub:'publica'},NOM_L={edif:'edific
 const esPunto=()=>MODO!=='calles';
 const lugares=()=>(LUG&&LUG[KEY_L[MODO]])||[];
 const ubic=e=>esPunto()?e.lat!=null:Array.isArray(e.linea)&&e.linea.length>1;
-const carIco=(sz,c)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="1.5" width="10" height="17" rx="1.2" fill="${c}"/><rect x="5.5" y="6" width="13" height="3.6" rx=".8" fill="${c}" stroke="#fff" stroke-width=".8"/><rect x="5.5" y="11" width="13" height="3.6" rx=".8" fill="${c}" stroke="#fff" stroke-width=".8"/><path d="M9 18.5 L6 23 M17 18.5 L20 23" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-const icoPub=(c,on)=>`<svg width="${on?40:32}" height="${on?42:34}" viewBox="0 0 30 32"><path d="M15 31 L9 24 H21 Z" fill="${c}"/><rect x="3" y="1" width="24" height="24" rx="6" fill="#fff" stroke="${on?'#ffd600':c}" stroke-width="${on?3.5:2.4}"/><g transform="translate(5,2)">${carIco(20,c)}</g></svg>`;
+const carIco=(sz,c)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="1.5" width="10" height="17" rx="1.2" fill="${c}"/><rect x="5.5" y="6" width="13" height="3.6" rx=".8" fill="${c}" stroke="#fff" stroke-width=".8"/><rect x="5.5" y="11" width="13" height="3.6" rx=".8" fill="${c}" stroke="#fff" stroke-width=".8"/><rect x="5.5" y="16" width="13" height="3.6" rx=".8" fill="${c}" stroke="#fff" stroke-width=".8"/><rect x="7" y="3.6" width="4.6" height="3" fill="#ffd54f"/><rect x="12.4" y="3.6" width="4.6" height="3" fill="#fff"/><rect x="7" y="8.6" width="4.6" height="3" fill="#90caf9"/><rect x="12.4" y="8.6" width="4.6" height="3" fill="#90caf9"/><rect x="7" y="13.6" width="4.6" height="3" fill="#ef9a9a"/><rect x="12.4" y="13.6" width="4.6" height="3" fill="#ef9a9a"/><circle cx="6.5" cy="20.5" r="2.6" fill="${c}" stroke="#fff" stroke-width=".9"/><path d="M16 19.6 L19 22.5 H21.5" stroke="${c}" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+// Carpita: exhibidor liviano, sin rueditas
+const carpaIco=(sz,c)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="1.5" width="12" height="20.5" rx=".5" fill="${c}"/><rect x="7.2" y="3.2" width="9.6" height="5.6" fill="#80cbc4"/><rect x="8.2" y="4.4" width="4.4" height="1.1" fill="#fff"/><rect x="8.2" y="6.4" width="3" height="1.1" fill="#fff"/><g fill="#ffd54f"><rect x="7.2" y="10" width="2.6" height="2.8"/><rect x="10.7" y="10" width="2.6" height="2.8"/><rect x="14.2" y="10" width="2.6" height="2.8"/></g><g fill="#fff"><rect x="7.2" y="14" width="2.6" height="2.8"/><rect x="10.7" y="14" width="2.6" height="2.8"/><rect x="14.2" y="14" width="2.6" height="2.8"/></g><g fill="#ef9a9a"><rect x="7.2" y="18" width="2.6" height="2.8"/><rect x="10.7" y="18" width="2.6" height="2.8"/><rect x="14.2" y="18" width="2.6" height="2.8"/></g><rect x="5" y=".6" width="14" height="1.6" rx=".8" fill="${c}"/><rect x="4" y="21.6" width="16" height="1.9" rx=".9" fill="${c}"/></svg>`;
+const EXH={carrito:{n:'Carrito',c:'#1565c0',ico:carIco},carpita:{n:'Carpita',c:'#8e24aa',ico:carpaIco}};
+const exhT=e=>EXH[e.tipo]||EXH.carrito,exhN=e=>exhT(e).n+(e.num?' N° '+e.num:'');
+const icoPub=(e,on)=>{const x=exhT(e);return `<svg width="${on?42:36}" height="${on?46:40}" viewBox="0 0 30 34"><path d="M15 33 L9 26 H21 Z" fill="${x.c}"/><rect x="2" y="1" width="26" height="26" rx="6" fill="#fff" stroke="${on?'#ffd600':x.c}" stroke-width="${on?3.5:2.4}"/><g transform="translate(3,2)">${x.ico(24,x.c)}</g></svg>`};
+// Días y horarios de un lugar de predicación pública (d: 1 lunes a 7 domingo)
+const DIA_P=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const horP=e=>{const ts=(e.turnos||[]).slice().sort((a,b)=>a.d-b.d||a.de.localeCompare(b.de)),h=x=>x.replace(/^0/,''),hoy=new Date().getDay()||7;
+  return DIA_P.map((n,d)=>{const l=ts.filter(t=>t.d===d);return l.length?`<span class="ppL${d===hoy?' hoy':''}"><b>${n}</b><span>${l.map(t=>'<span class="ppH">'+h(t.de)+' a '+h(t.a)+'</span>').join(' · ')}</span></span>`:''}).join('')||'<small>Días y horarios a confirmar</small>'};
 const fTxt=f=>{if(!f)return '';const [y,m,d]=f.split('-');return (d?(+d)+' ':'')+MES_C[+m-1]+' '+y};
 function estadoL(e){
   const rs=(e.regs||[]).slice().sort((a,b)=>((a.ini||'')+'').localeCompare((b.ini||'')+'')||(!a.fin)-(!b.fin)),u=rs[rs.length-1];
@@ -402,7 +412,7 @@ function dibujarLug(encuadre){
   CAPA_LUG.clearLayers();const pts=[];
   for(const e of lugares()){if(!ubic(e))continue;const s=estadoL(e),c=EST[s.k][0],on=SEL_LUG===e.id;
     if(esPunto()){pts.push([e.lat,e.lng]);
-      L.marker([e.lat,e.lng],{icon:L.divIcon({className:'edMk',html:(MODO==='pub'?icoPub:icoEd)(c,on),iconSize:on?[40,42]:[32,34],iconAnchor:on?[20,41]:[16,33]}),zIndexOffset:on?1000:0}).on('click',()=>elegirLug(e)).addTo(CAPA_LUG)}
+      L.marker([e.lat,e.lng],{icon:L.divIcon({className:'edMk',html:MODO==='pub'?icoPub(e,on):icoEd(c,on),iconSize:on?[40,42]:[32,34],iconAnchor:MODO==='pub'?(on?[21,45]:[18,39]):on?[20,41]:[16,33]}),zIndexOffset:on?1000:0}).on('click',()=>elegirLug(e)).addTo(CAPA_LUG)}
     else{pts.push(...e.linea);
       L.polyline(e.linea,{color:on?'#ffd600':'#fff',weight:on?18:13,opacity:1,interactive:false}).addTo(CAPA_LUG);
       L.polyline(e.linea,{color:c,weight:on?10:8,opacity:1}).on('click',()=>elegirLug(e)).addTo(CAPA_LUG);
@@ -413,7 +423,7 @@ function dibujarLug(encuadre){
 function elegirLug(e,ir){
   SEL_LUG=e.id;dibujarLug(false);const s=estadoL(e);
   if(ir&&ubic(e)){if(esPunto())MP.setView([e.lat,e.lng],18);else MP.fitBounds(e.linea,{padding:[40,40],maxZoom:18})}
-  $('#info').innerHTML=`<div class="iTx"><b>${MODO==='edif'?'🏢':MODO==='pub'?'🛒':'🛣️'} ${esc(e.dir)}</b><div class="iEs"><i style="background:${EST[s.k][0]}"></i>${esc(s.t)}</div></div><button class="xI" aria-label="Cerrar">✕</button>`;
+  $('#info').innerHTML=MODO==='pub'?`${exhT(e).ico(34,exhT(e).c)}<div class="iTx"><b>${esc(e.dir)}</b><div class="sub">${esc(exhN(e))}</div>${horP(e)}</div><button class="xI" aria-label="Cerrar">✕</button>`:`<div class="iTx"><b>${MODO==='edif'?'🏢':'🛣️'} ${esc(e.dir)}</b><div class="iEs"><i style="background:${EST[s.k][0]}"></i>${esc(s.t)}</div></div><button class="xI" aria-label="Cerrar">✕</button>`;
   $('#info').classList.add('on');$('#info .xI').onclick=cerrarInfo;
 }
 function cerrarInfo(){$('#info').classList.remove('on');if(RES){RES.setStyle({weight:2});RES=null}if(SEL_LUG){SEL_LUG=null;if(MODO!=='terr')dibujarLug(false)}}
@@ -422,11 +432,11 @@ function panelLista(abrir){
   if(!abrir){p.classList.remove('on');return}
   panelSalidas(false);
   const ord={curso:0,nunca:1,viejo:2,hecho:3};
-  const ls=lugares().map(e=>({e,s:estadoL(e)})).sort((a,b)=>ord[a.s.k]-ord[b.s.k]||a.e.dir.localeCompare(b.e.dir,'es'));
-  const tit={edif:'🏢 Edificios',calles:'🛣️ Calles y negocios',pub:'🛒 Predicación pública'}[MODO];
+  const ls=lugares().map(e=>({e,s:estadoL(e)})).sort((a,b)=>MODO==='pub'?a.e.dir.localeCompare(b.e.dir,'es'):ord[a.s.k]-ord[b.s.k]||a.e.dir.localeCompare(b.e.dir,'es'));
+  const tit={edif:'🏢 Edificios',calles:'🛣️ Calles y negocios',pub:'Predicación pública'}[MODO];
   p.innerHTML=`<div class="pH"><div class="pT"><b>${tit}</b><div class="sub">${ls.length} en total</div></div><button class="xI" id="lX" aria-label="Cerrar">✕</button></div>
    <div class="pB"><input id="lQ" class="lQ" placeholder="Buscar…">
-   <div id="lL">${ls.map(({e,s})=>`<button class="lItem" data-id="${esc(e.id)}" data-q="${esc(norm(e.dir))}"><i style="background:${EST[s.k][0]}"></i><span><b>${esc(e.dir)}</b><small>${esc(s.t)}${ubic(e)?'':' · todavía no está en el mapa'}</small></span></button>`).join('')||'<div class="vacio">No hay nada cargado todavía.</div>'}</div></div>`;
+   <div id="lL">${ls.map(({e,s})=>`<button class="lItem" data-id="${esc(e.id)}" data-q="${esc(norm(e.dir))}">${MODO==='pub'?`${exhT(e).ico(34,exhT(e).c)}<span><b>${esc(e.dir)}</b><small>${esc(exhN(e))}${ubic(e)?'':' · todavía no está en el mapa'}</small>${horP(e)}</span></button>`:`<i style="background:${EST[s.k][0]}"></i><span><b>${esc(e.dir)}</b><small>${esc(s.t)}${ubic(e)?'':' · todavía no está en el mapa'}</small></span></button>`}`).join('')||'<div class="vacio">No hay nada cargado todavía.</div>'}</div></div>`;
   p.classList.add('on');
   $('#lX').onclick=()=>panelLista(false);
   $('#lQ').oninput=ev=>{const q=norm(ev.target.value);p.querySelectorAll('.lItem').forEach(b=>b.style.display=b.dataset.q.includes(q)?'':'none')};
