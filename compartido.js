@@ -70,7 +70,7 @@
     const l=perm.map(p=>({id:p.user_id,rol:p.rol,detalle:''}));
     // Los ancianos ven Turnos aunque no tengan el permiso cargado (igual que en mi_sesion)
     if(APP==='turnos')gente.forEach(g=>{if(g.categoria==='anciano'&&!cargados.has(g.id))l.push({id:g.id,rol:'ver',detalle:'Por ser anciano'})});
-    if(APP==='territorios')l.forEach(x=>{if(x.rol==='ver')return;const g=gruposDe(enc,'salidas',x.id);x.detalle=g?'Arma salidas: '+g:'No arma salidas'});
+    if(APP==='territorios')l.forEach(x=>{if(x.rol==='ver')return;const g=gruposDe(enc,'salidas',x.id);x.detalle=[g?'Arma salidas: '+g:'No arma salidas',...[['publica','Predicación pública'],['edificios','Edificios']].filter(([a])=>enc.some(e=>e.app===a&&e.user_id===x.id)).map(([,t])=>t)].join(' · ')});
     const claves=[...new Set([...Object.keys(roles),...l.map(x=>x.rol)])];
     claves.forEach(r=>agregar(roles[r]||r,l.filter(x=>x.rol===r).map(x=>({nombre:gente.get(x.id).nombre,detalle:x.detalle}))));
     return S;
