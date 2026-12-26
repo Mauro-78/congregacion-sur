@@ -548,9 +548,12 @@ async function cargarTurnosPortal(){
   if(r.error) throw r.error; if(e.error) throw e.error;
   const DN=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
   const j=(...xs)=>__esc(xs.filter(Boolean).join(' / '));
+  // En la semana de la visita del superintendente de circuito no hay lector
+  const lun=f=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toDateString()};
+  const visitas=new Set(e.data.filter(x=>x.tipo==='visita').map(x=>lun(x.fecha)));
   turnos=r.data.map(x=>{const a=x.a||{},d=new Date(x.fecha+'T12:00:00');
     return {fecha:x.fecha,dia:DN[d.getDay()]+(x.motivo&&!x.cancelada?' ('+__esc(x.motivo)+')':''),finde:x.reunion==='finde',cancelada:x.cancelada,motivo:__esc(x.motivo||''),
-      lector:j(a.lector),sonido:j(a.sonido1,a.sonido2),plat:j(a.plataforma),mic:j(a.mic1,a.mic2),acAud:j(a.ac_aud),acEnt:j(a.ac_ent),pres:j(a.presidente),rev:j(a.revistas),pub:j(a.publicaciones)}});
+      lector:visitas.has(lun(x.fecha))?'':j(a.lector),sonido:j(a.sonido1,a.sonido2),plat:j(a.plataforma),mic:j(a.mic1,a.mic2),acAud:j(a.ac_aud),acEnt:j(a.ac_ent),pres:j(a.presidente),rev:j(a.revistas),pub:j(a.publicaciones)}});
   eventosTurnos=e.data.filter(x=>x.tipo==='visita'&&x.fecha_precursores).map(x=>({fecha:x.fecha_precursores}));
 }
 

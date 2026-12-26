@@ -275,7 +275,9 @@ const SLOTS=[['lector','Lector','lector'],['sonido1','Sonido','sonido'],['sonido
   ['mic1','Micrófonos','microfonos'],['mic2','Micrófonos','microfonos'],['ac_aud','Ac. auditorio','acomodador'],['ac_ent','Ac. entrada','acomodador'],
   ['presidente','Presidente','presidente'],['revistas','Revistas','revistas'],['publicaciones','Publicaciones','publicaciones']];
 const LISTAS=[['lector','Lector'],['sonido','Sonido'],['plataforma','Plataforma'],['microfonos','Micrófonos'],['acomodador','Acomodador (auditorio y entrada)'],['presidente','Presidente (fin de semana)'],['revistas','Revistas'],['publicaciones','Publicaciones']];
-const slotsDe=r=>SLOTS.filter(s=>s[0]!=='presidente'||r.reunion==='finde');
+// En la semana de la visita del superintendente de circuito no hay lector en ninguna de las dos reuniones
+const semVisita=semana=>EV.some(e=>e.tipo==='visita'&&lunes(e.fecha)===semana);
+const slotsDe=r=>SLOTS.filter(s=>(s[0]!=='presidente'||r.reunion==='finde')&&(s[0]!=='lector'||!semVisita(r.semana)));
 const grupo=s=>({sonido1:'sonido',sonido2:'sonido',mic1:'mic',mic2:'mic'})[s]||s;
 const NOM_G={lector:'lector',sonido:'sonido',mic:'micrófonos',plataforma:'plataforma',ac_aud:'acomodador de auditorio',ac_ent:'acomodador de entrada',presidente:'presidente',revistas:'revistas',publicaciones:'publicaciones'};
 const PROHIBIDOS=[['ac_aud','ac_ent'],['revistas','publicaciones'],['sonido','mic']];
@@ -426,7 +428,7 @@ function imprimirTurnos(){
       const z=fD(r.fecha),a=r.a||{},evs=EV.filter(e=>e.fecha===r.fecha||lunes(e.fecha)===r.semana&&e.fecha===r.fecha);
       const fch=`<td class="fch">${DIAS[z.getDay()]} ${z.getDate()}/${z.getMonth()+1}${r.motivo&&!r.cancelada?'<br><span class="esp" style="font-size:10px">'+tabEsc(r.motivo)+'</span>':''}</td>`;
       if(r.cancelada){cuerpo+=`<tr>${fch}<td colspan="6"><span class="esp">No hay reunión</span>${r.motivo?' · '+tabEsc(r.motivo):''}</td></tr>`;continue}
-      cuerpo+=`<tr>${fch}<td>${v(a,['sonido1','sonido2'])}</td><td>${v(a,['plataforma'])}</td><td>${v(a,['mic1','mic2'])}</td><td>${v(a,['ac_aud','ac_ent'])}</td><td>${v(a,['lector'])}${r.reunion==='finde'&&a.presidente?'<br><span class="sub">Pres.:</span> '+tabEsc(a.presidente):''}</td><td>${v(a,['revistas','publicaciones'])}</td></tr>`}
+      cuerpo+=`<tr>${fch}<td>${v(a,['sonido1','sonido2'])}</td><td>${v(a,['plataforma'])}</td><td>${v(a,['mic1','mic2'])}</td><td>${v(a,['ac_aud','ac_ent'])}</td><td>${semVisita(r.semana)?'<span class="sub">Sin lector</span>':v(a,['lector'])}${r.reunion==='finde'&&a.presidente?'<br><span class="sub">Pres.:</span> '+tabEsc(a.presidente):''}</td><td>${v(a,['revistas','publicaciones'])}</td></tr>`}
     if(mes)cuerpo+='</table>';
     abrirHoja(hojaTablero({titulo:'Turnos de servicio',periodo:tabPeriodo(d,ha),cuerpo:cuerpo||'<p>No hay reuniones cargadas en esos meses.</p>',css:'table.t td,table.t th{font-size:10.5px;padding:4px 5px}'}));
   };
@@ -455,7 +457,7 @@ function tarjeta(r,h){
   html+='<div class="asg">';
   const fila=(lab,ss)=>{const vs=ss.map(s=>a[s]?`<span class="${pr[s]?'mal':''}" title="${esc((pr[s]||[]).join(' · '))}">${esc(a[s])}</span>`:'').filter(Boolean);
     return `<div class="l">${lab}</div><div class="v ${vs.length?'':'vac'}">${vs.join(' / ')||'—'}</div>`};
-  html+=fila('Lector',['lector'])+fila('Sonido',['sonido1','sonido2'])+fila('Plataforma',['plataforma'])+fila('Micrófonos',['mic1','mic2'])+fila('Ac. auditorio',['ac_aud'])+fila('Ac. entrada',['ac_ent'])
+  html+=(semVisita(r.semana)?'<div class="l">Lector</div><div class="v vac">No hay, por la visita</div>':fila('Lector',['lector']))+fila('Sonido',['sonido1','sonido2'])+fila('Plataforma',['plataforma'])+fila('Micrófonos',['mic1','mic2'])+fila('Ac. auditorio',['ac_aud'])+fila('Ac. entrada',['ac_ent'])
     +(r.reunion==='finde'?fila('Presidente',['presidente']):'')+fila('Revistas',['revistas'])+fila('Publicaciones',['publicaciones']);
   return html+`</div>${r.nota?`<div class="sub" style="margin-top:6px">${esc(r.nota)}</div>`:''}</div>`;
 }
@@ -494,7 +496,7 @@ function editarReunion(r){
 function dialogoGenerar(){
   const h=hoyISO(),hasta=masDias(h,92);
   modal(`<h2 data-libre>✨ Generar asignaciones</h2>
-    <div class="sub">Reparte a los habilitados de cada responsabilidad en forma pareja dentro del período que elijas, dejando días entre una vez y la otra y respetando qué asignaciones se pueden superponer. Las reuniones sin reunión (asambleas, conmemoración) se saltean.</div>
+    <div class="sub">Reparte a los habilitados de cada responsabilidad en forma pareja dentro del período que elijas, dejando días entre una vez y la otra y respetando qué asignaciones se pueden superponer. Las reuniones sin reunión (asambleas, conmemoración) se saltean, y en la semana de la visita no se pone lector.</div>
     <div class="fila"><div><label>Desde</label><input type="date" id="gD" value="${h}"></div><div><label>Hasta</label><input type="date" id="gH" value="${hasta}"></div></div>
     <label class="chk"><input type="radio" name="gM" value="vacias" checked> Completar solo los lugares vacíos</label>
     <label class="chk" style="margin-top:4px"><input type="radio" name="gM" value="todo"> Rehacer todo en ese período (reemplaza lo cargado)</label>
@@ -534,6 +536,7 @@ function generar(desde,hasta,todo){
     const a=todo?{}:Object.assign({},r.a||{});
     const previo=anterior?Object.values(anterior).map(norm):[];
     let cambio=false;
+    if(a.lector&&semVisita(r.semana)){delete a.lector;cambio=true}
     for(const [s,lab,l] of slotsDe(r)){
       if(a[s]){if(!todo)continue}
       const enUso=Object.entries(a);
@@ -575,7 +578,7 @@ function vEv(){
 function efectoEv(e){
   if(e.tipo.startsWith('asamblea'))return 'No hay reuniones esa semana.';
   if(e.tipo==='conmemoracion'){const d=fD(e.fecha).getDay();return d===0||d===6?'Ese fin de semana no hay reunión.':'Esa semana no hay reunión de entre semana.'}
-  if(e.tipo==='visita')return 'La reunión de entre semana pasa al martes'+(e.fecha_precursores?'; reunión con los precursores el '+fLarga(e.fecha_precursores)+'.':'.');
+  if(e.tipo==='visita')return 'La reunión de entre semana pasa al martes y no hay lector en ninguna de las dos reuniones'+(e.fecha_precursores?'; reunión con los precursores el '+fLarga(e.fecha_precursores)+'.':'.');
   return 'No cambia las reuniones automáticamente (se pueden cambiar a mano).';
 }
 
