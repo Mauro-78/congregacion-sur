@@ -494,7 +494,7 @@ function editarReunion(r){
 function dialogoGenerar(){
   const h=hoyISO(),hasta=masDias(h,92);
   modal(`<h2 data-libre>✨ Generar asignaciones</h2>
-    <div class="sub">Reparte a los habilitados de cada responsabilidad en forma pareja, respetando qué asignaciones se pueden superponer. Las reuniones sin reunión (asambleas, conmemoración) se saltean.</div>
+    <div class="sub">Reparte a los habilitados de cada responsabilidad en forma pareja dentro del período que elijas, dejando días entre una vez y la otra y respetando qué asignaciones se pueden superponer. Las reuniones sin reunión (asambleas, conmemoración) se saltean.</div>
     <div class="fila"><div><label>Desde</label><input type="date" id="gD" value="${h}"></div><div><label>Hasta</label><input type="date" id="gH" value="${hasta}"></div></div>
     <label class="chk"><input type="radio" name="gM" value="vacias" checked> Completar solo los lugares vacíos</label>
     <label class="chk" style="margin-top:4px"><input type="radio" name="gM" value="todo"> Rehacer todo en ese período (reemplaza lo cargado)</label>
@@ -512,12 +512,21 @@ function dialogoGenerar(){
     catch(x){btn.disabled=false;btn.textContent='Generar'}
   };
 }
+const DIAS_HIST=180;
 function generar(desde,hasta,todo){
   const orden=R.slice().sort((a,b)=>a.fecha<b.fecha?-1:1);
-  const cuenta={},ultima={};const k=(l,p)=>l+'|'+norm(p);
-  const sumar=(r,s,p,l)=>{cuenta[k(l,p)]=(cuenta[k(l,p)]||0)+1;ultima[norm(p)]=r.fecha};
-  const inicioHist=masDias(desde,-180);
-  for(const r of orden)if(r.fecha>=inicioHist&&r.fecha<desde&&!r.cancelada)for(const [s,,l] of slotsDe(r))if(r.a&&r.a[s])sumar(r,s,r.a[s],l);
+  // cuenta: veces en cada tarea, solo dentro del período (así un habilitado nuevo no "recupera" lo que no hizo antes).
+  // fechas: cuándo le tocó cada tarea, también antes y después del período, para dejar días entre una y otra.
+  const cuenta={},fechas={},ultima={};const k=(l,p)=>l+'|'+norm(p);
+  const sumar=(r,p,l,cuento)=>{const c=k(l,p);if(cuento)cuenta[c]=(cuenta[c]||0)+1;(fechas[c]=fechas[c]||[]).push(r.fecha)};
+  const dias=(x,y)=>Math.abs(Math.round((fD(x)-fD(y))/864e5));
+  const inicioHist=masDias(desde,-DIAS_HIST);
+  for(const r of orden){
+    if(r.cancelada||r.fecha<inicioHist)continue;
+    const dentro=r.fecha>=desde&&r.fecha<=hasta;
+    if(dentro&&todo)continue;
+    for(const [s,,l] of slotsDe(r)){const p=(r.a||{})[s];if(!p)continue;sumar(r,p,l,dentro);if(r.fecha<desde)ultima[norm(p)]=r.fecha}
+  }
   const filas=[],sinGente=[];let anterior=null;
   for(const r of orden){
     if(r.fecha<desde||r.fecha>hasta)continue;
@@ -533,14 +542,18 @@ function generar(desde,hasta,todo){
       let mejor=null,ms=Infinity;
       for(const p of cand){
         let sc=(cuenta[k(l,p)]||0)*10;
+        const cerca=Math.min(DIAS_HIST,...(fechas[k(l,p)]||[]).map(f=>dias(f,r.fecha)));
+        sc+=20*(1-cerca/DIAS_HIST);                              // cuanto más cerca de otra vez en la misma tarea, peor
+        if(cerca<15)sc+=8;
         if(previo.includes(norm(p)))sc+=6;                       // estuvo en la reunión anterior
         if(enUso.some(([,p2])=>norm(p2)===norm(p)))sc+=4;         // ya tiene otra asignación en esta reunión
         if(ultima[norm(p)]&&ultima[norm(p)]>=masDias(r.fecha,-4))sc+=2;
-        sc+=Math.random()*3;
+        sc+=Math.random();
         if(sc<ms){ms=sc;mejor=p}
       }
-      a[s]=mejor;sumar(r,s,mejor,l);cambio=true;
+      a[s]=mejor;sumar(r,mejor,l,true);cambio=true;
     }
+    for(const p of Object.values(a))ultima[norm(p)]=r.fecha;
     anterior=a;
     if(cambio||todo)filas.push({semana:r.semana,reunion:r.reunion,fecha:r.fecha,a,actualizado:new Date().toISOString(),por:yoNombre()});
   }
