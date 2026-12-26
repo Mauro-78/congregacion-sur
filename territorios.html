@@ -2247,7 +2247,7 @@ function formTerr(gsel,ed){
    <p class="sub">Tocá el territorio en la lista o en el mapa${gsel==='cong'?'':' (también sirve uno de otro grupo)'}. A la derecha podés dejar solo las manzanas que se van a hacer (ej. D,E).</p>
    <ul class="list" id="candList" data-libre></ul></div>
   <div class="fbar"><div class="fFalta" id="sFalta"></div><div class="fbarIn"><button class="btn p" id="crearS">${ed?'Guardar cambios':'Guardar salida'}</button><button class="btn" id="cancS">Cancelar</button></div></div></div>`;
-  listaCand();dibujar();if(ed&&ed.casa)$('#sl')._casa={id:ed.casa,txt:ed.lugar};autoLugar($('#sl'),false,()=>{$('#slHint').textContent=avisoCasa($('#sl'));validarSalida()});
+  listaCand();dibujar();if(ed&&ed.casa)$('#sl')._casa={id:ed.casa,txt:ed.lugar};autoLugar($('#sl'),false,()=>{$('#slHint').textContent=avisoCasa($('#sl'))});
   window.scrollTo(0,0);try{$('#content').scrollTop=0}catch(e){}if(esMovil())$('#sform').scrollIntoView({block:'start'});
   const marcarDia=f=>{$('#sf').value=f;document.querySelectorAll('.dia').forEach(b=>b.classList.toggle('on',b.dataset.dia===f));validarSalida()};
   document.querySelectorAll('.dia').forEach(b=>b.onclick=()=>marcarDia(b.dataset.dia));
