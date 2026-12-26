@@ -871,7 +871,8 @@ async function buscarAltura(calle,num){
 })();
 
 const esMovil=()=>matchMedia('(max-width:800px)').matches;
-const proxNum=()=>Math.max(0,...D.territorios.map(t=>t.base||0))+1;
+/* Los territorios con nombre en vez de número (por ejemplo, los de un pueblo) no cuentan */
+const proxNum=()=>Math.max(0,...D.territorios.map(t=>+t.base).filter(Number.isFinite))+1;
 function aviso(txt,ok,can,conOk=true){
   $('#avisoTxt').textContent=txt;$('#aviso').style.display='flex';$('#avisoOk').style.display=conOk?'':'none';
   $('#avisoOk').onclick=()=>{$('#aviso').style.display='none';ok&&ok()};
