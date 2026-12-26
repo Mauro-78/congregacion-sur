@@ -166,6 +166,7 @@ body{overflow:hidden}
 .croqI .cCal polyline{fill:none;stroke:#c9cfcc;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.croqI .cNom{font:600 10px Arial,sans-serif;fill:#37474f;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}.croqI .cN path{fill:#c62828}.croqI .cN text{font:800 11px Arial,sans-serif;text-anchor:middle;fill:#c62828}
 [data-tema=oscuro] .croqI{background:#1d2120}[data-tema=oscuro] .croqI .cCal polyline{stroke:#4b5552}[data-tema=oscuro] .croqI .cNom{fill:#e0e6e3;stroke:#1d2120}
 .infL{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.mzB{font:inherit;font-weight:800;font-size:17px;min-width:46px;min-height:44px;border-radius:10px;border:2px solid #1e6be6;background:#fff;color:#123a7a;cursor:pointer}.mzB.on{background:#4caf50;border-color:#1b5e20;color:#fff}
+.infMas{width:100%;min-height:50px;font-size:17px;font-weight:800;margin:4px 0;border:2px dashed var(--linea)}.infEl{border:2px solid var(--linea);border-radius:12px;padding:10px;margin:10px 0}.infEl .lItem{min-height:48px}.infTt .btn{float:right;font-size:14px;min-height:40px;margin:-4px 0 4px 8px}
 .infR{display:flex;gap:8px;margin-top:6px}.infR .btn{flex:1;min-height:44px;font-size:15px}
 #iCom{width:100%;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--linea);background:var(--card);color:var(--txt);box-sizing:border-box}
 [data-tema=oscuro] .mzB{background:#1a2638;color:#bcd3f7}[data-tema=oscuro] .croqI polygon{fill:#1a2638}
@@ -560,36 +561,57 @@ async function informar(s){
   const ter=(s.terr||[]).map(id=>MAPA.territorios.find(x=>String(x.id)===String(id))||{id});
   const ST={};ter.forEach(t=>{const L=((MZ&&MZ[t.id])||[]).map(m=>m.l);const asig=(s.mz&&s.mz[t.id]&&s.mz[t.id].length)?s.mz[t.id]:L;ST[t.id]={L,asig,sel:new Set(),todo:null}});
   const CAL={};(s.calles||[]).forEach(c=>CAL[c.id]=null);
+  // lo que se hizo de más: otros territorios (mas) u otras manzanas de uno asignado en parte (st.mas)
+  const mas=[],todos=()=>[...ter,...mas],puede=st=>st.mas?st.L:st.asig;let eligiendo=false,filtro='';
+  const dist=(a,b)=>{const k=Math.cos(a[0][0]*Math.PI/180);let m=1e9;for(const p of a)for(const q of b)m=Math.min(m,Math.hypot(p[0]-q[0],(p[1]-q[1])*k));return m};
+  const base=ter.filter(t=>t.poly),numT=t=>parseInt(t.id)||0;
+  const cerca=MAPA.territorios.map(t=>({t,d:base.length?Math.min(...base.map(b=>dist(b.poly,t.poly))):(esMiGrupo(grupoDe(t))?0:1)})).sort((a,b)=>a.d-b.d||numT(a.t)-numT(b.t)).map(x=>x.t);
+  const listaMas=()=>{const q=filtro.trim().toUpperCase(),op=[];
+    ter.forEach(t=>{const st=ST[t.id],o=st.L.filter(l=>!st.asig.includes(l));if(o.length&&!st.mas&&(!q||String(t.id).toUpperCase().startsWith(q)))op.push([t.id,'Otras manzanas del '+t.id,'No estaban asignadas: '+o.join(', ')])});
+    cerca.filter(t=>!ST[t.id]&&(!q||String(t.id).toUpperCase().startsWith(q))).slice(0,q?12:6).forEach(t=>{const g=grupoDe(t);op.push([t.id,'Territorio '+t.id,g?g.nombre:''])});
+    return op.map(o=>`<button class="lItem" data-mas="${esc(o[0])}"><span><b>${esc(o[1])}</b><small>${esc(o[2])}</small></span></button>`).join('')||'<div class="sub">No hay ningún territorio con ese número.</div>'};
+  const ligarMas=()=>box.querySelectorAll('[data-mas]').forEach(b=>b.onclick=()=>{const id=b.dataset.mas;
+    if(ST[id])ST[id].mas=true;
+    else{const t=MAPA.territorios.find(x=>String(x.id)===id),L=((MZ&&MZ[t.id])||[]).map(m=>m.l);mas.push(t);ST[t.id]={L,asig:L,sel:new Set(),todo:L.length?null:true,extra:true}}
+    eligiendo=false;filtro='';pint();const d=box.querySelector(`[data-bl="${CSS.escape(id)}"]`);if(d)d.scrollIntoView({block:'start'})});
   let box=$('#infBox');if(!box){box=document.createElement('div');box.id='infBox';document.body.appendChild(box)}
   const pint=()=>{
+    const antes=box.querySelector('.infB'),alto=antes&&box.classList.contains('on')?antes.scrollTop:0;
     box.innerHTML=`<div class="infC"><div class="infH"><b>📝 Informar qué se hizo</b><button class="xI" id="iX" aria-label="Cerrar">✕</button></div><div class="infB">
      <div class="sub">${esc(s.fecha?DIAS_L[fDiaS(s.fecha).getDay()]+' '+fDiaS(s.fecha).getDate()+'/'+(fDiaS(s.fecha).getMonth()+1):'')}${s.hora?' · '+esc(s.hora)+' hs':''}${s.lugar?' · '+esc(s.lugar):''}</div>
-     ${ter.map(t=>{const st=ST[t.id];return `<div class="infT"><div class="infTt">Territorio ${esc(t.id)}</div>
-       ${st.asig.length?`<div class="sub">Tocá las manzanas que <b>sí</b> se hicieron:</div>${croqSVG(t,st.sel,st.asig)}<div class="infL">${st.asig.map(l=>`<button class="mzB ${st.sel.has(l)?'on':''}" data-t="${esc(t.id)}" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>
-         <div class="infR"><button class="btn s" data-todo="${esc(t.id)}">✓ Se hizo todo</button><button class="btn s" data-nada="${esc(t.id)}">✗ No se hizo nada</button></div>`
+     ${todos().map(t=>{const st=ST[t.id],boton=l=>`<button class="mzB ${st.sel.has(l)?'on':''}" data-t="${esc(t.id)}" data-l="${esc(l)}">${esc(l)}</button>`;return `<div class="infT" data-bl="${esc(t.id)}"><div class="infTt">${st.extra?`<button class="btn s" data-sacar="${esc(t.id)}">✕ Quitar</button>➕ `:''}Territorio ${esc(t.id)}${st.extra?'<div class="sub">Se hizo además de lo asignado</div>':''}</div>
+       ${st.asig.length?`<div class="sub">Tocá las manzanas que <b>sí</b> se hicieron:</div>${croqSVG(t,st.sel,puede(st))}<div class="infL">${st.asig.map(boton).join('')}</div>
+         ${st.mas?`<div class="sub">➕ Otras manzanas, además de las asignadas:</div><div class="infL">${st.L.filter(l=>!st.asig.includes(l)).map(boton).join('')}</div>`:''}
+         <div class="infR"><button class="btn s" data-todo="${esc(t.id)}">✓ Se hizo todo</button>${st.extra?'':`<button class="btn s" data-nada="${esc(t.id)}">✗ No se hizo nada</button>`}</div>`
+       :st.extra?'<div class="sub">✓ Se informa como hecho.</div>'
        :`<div class="infR"><button class="btn s ${st.todo===true?'p':''}" data-si="${esc(t.id)}">✓ Se hizo</button><button class="btn s ${st.todo===false?'p':''}" data-no="${esc(t.id)}">✗ No se hizo</button></div>`}</div>`}).join('')}
      ${(s.calles||[]).map(c=>`<div class="infT"><div class="infTt">🛣️ ${esc(c.dir)}</div><div class="infR"><button class="btn s ${CAL[c.id]===true?'p':''}" data-cs="${esc(c.id)}">✓ Se terminó</button><button class="btn s ${CAL[c.id]===false?'p':''}" data-cn="${esc(c.id)}">✗ No se terminó</button></div></div>`).join('')}
+     ${eligiendo?`<div class="infEl"><div class="infTt"><button class="btn s" id="iMasNo">Cancelar</button>¿Qué más hicieron?</div><input id="iMasQ" class="lQ" autocomplete="off" placeholder="Número de territorio" value="${esc(filtro)}"><div class="sub">${base.length?'Los más cercanos aparecen primero:':'Tocá el territorio:'}</div><div id="iMasL">${listaMas()}</div></div>`:'<button class="btn infMas" id="iMas">➕ Hicimos algo más</button>'}
      <label class="sub" style="display:block;margin-top:10px">Comentario (opcional)</label><textarea id="iCom" rows="3" placeholder="Ej.: en la manzana C no se pudo entrar">${esc(box.__com||'')}</textarea>
      </div><div class="infF"><button class="btn p" id="iOk">Enviar</button></div></div>`;
-    box.classList.add('on');
+    box.classList.add('on');box.querySelector('.infB').scrollTop=alto;
+    if(eligiendo){$('#iMasNo').onclick=()=>{eligiendo=false;filtro='';pint()};$('#iMasQ').oninput=e=>{filtro=e.target.value;$('#iMasL').innerHTML=listaMas();ligarMas()};ligarMas()}
+    else $('#iMas').onclick=()=>{eligiendo=true;pint();box.querySelector('.infEl').scrollIntoView({block:'start'})};
+    box.querySelectorAll('[data-sacar]').forEach(b=>b.onclick=()=>{const i=mas.findIndex(t=>String(t.id)===b.dataset.sacar);if(i>=0)mas.splice(i,1);delete ST[b.dataset.sacar];pint()});
     $('#iX').onclick=async()=>{
       const hay=($('#iCom').value||'').trim()||Object.values(ST).some(t=>t.sel.size||t.todo!==null)||Object.values(CAL).some(v=>v!==null);
       if(hay&&!await preguntar('Si cerrás ahora, se pierde lo que marcaste.',{titulo:'Todavía no lo enviaste',si:'Cerrar sin enviar',no:'Seguir',peligro:true}))return;
       box.__com='';box.classList.remove('on')};
     $('#iCom').oninput=e=>box.__com=e.target.value;
     box.querySelectorAll('.mzB').forEach(b=>b.onclick=()=>{const st=ST[b.dataset.t];st.sel.has(b.dataset.l)?st.sel.delete(b.dataset.l):st.sel.add(b.dataset.l);st.todo=null;pint()});
-    box.querySelectorAll('.croqI g').forEach(g=>g.onclick=()=>{const t=g.closest('svg').dataset.t,st=ST[t];if(!st.asig.includes(g.dataset.l))return;st.sel.has(g.dataset.l)?st.sel.delete(g.dataset.l):st.sel.add(g.dataset.l);pint()});
-    box.querySelectorAll('[data-todo]').forEach(b=>b.onclick=()=>{const st=ST[b.dataset.todo];st.sel=new Set(st.asig);pint()});
+    box.querySelectorAll('.croqI g').forEach(g=>g.onclick=()=>{const t=g.closest('svg').dataset.t,st=ST[t];if(!puede(st).includes(g.dataset.l))return;st.sel.has(g.dataset.l)?st.sel.delete(g.dataset.l):st.sel.add(g.dataset.l);pint()});
+    box.querySelectorAll('[data-todo]').forEach(b=>b.onclick=()=>{const st=ST[b.dataset.todo];st.sel=new Set([...st.asig,...st.sel]);pint()});
     box.querySelectorAll('[data-nada]').forEach(b=>b.onclick=()=>{const st=ST[b.dataset.nada];st.sel=new Set();st.todo=false;pint();toast('Territorio '+b.dataset.nada+': no se hizo nada')});
     box.querySelectorAll('[data-si]').forEach(b=>b.onclick=()=>{ST[b.dataset.si].todo=true;pint()});
     box.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{ST[b.dataset.no].todo=false;pint()});
     box.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{CAL[b.dataset.cs]=true;pint()});
     box.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>{CAL[b.dataset.cn]=false;pint()});
     $('#iOk').onclick=async()=>{
-      const falta=ter.filter(t=>{const st=ST[t.id];return st.asig.length?(!st.sel.size&&st.todo!==false):st.todo===null}).map(t=>t.id);
+      const falta=todos().filter(t=>{const st=ST[t.id];return st.asig.length?(!st.sel.size&&st.todo!==false):st.todo===null}).map(t=>t.id);
       const faltaC=(s.calles||[]).filter(c=>CAL[c.id]===null);
       if(falta.length||faltaC.length)return toast('Falta indicar: '+[...falta.map(x=>'territorio '+x),...faltaC.map(c=>c.dir)].join(', '));
       const det={terr:{},calles:{}};ter.forEach(t=>{const st=ST[t.id];det.terr[t.id]=st.asig.length?[...st.sel]:(st.todo?['*']:[])});Object.assign(det.calles,CAL);
+      if(mas.length){det.extra={};mas.forEach(t=>{const st=ST[t.id];det.extra[t.id]=st.L.length?[...st.sel]:['*']})}
       $('#iOk').disabled=true;
       const {error}=await sb.rpc('informar_salida',{p_salida:s.id,p_detalle:det,p_comentario:($('#iCom').value||'').trim()});
       if(error){$('#iOk').disabled=false;return toast(String(error.message||'No se pudo enviar').replace(/^.*?: /,''))}
