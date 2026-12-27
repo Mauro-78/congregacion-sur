@@ -988,7 +988,7 @@ async function suEncargados(c){
   const sel=(id,v)=>`<select id="${id}"><option value="">— Sin elegir —</option>${act.map(p=>`<option value="${p.k}" ${p.k===v?'selected':''}>${esc(p.nombre)}${p.anc?' (anciano)':p.sm?' (S.M.)':''}</option>`).join('')}</select>`;
   c.innerHTML=`<p class="sub">El superintendente y su auxiliar aparecen al final del mensaje del S-89 (“ante cualquier inconveniente podés comunicarte con…”), con el celular de Gestión.</p>
     <label>Superintendente de la reunión Vida y Ministerio Cristianos</label>${sel('eSup',e.sup)}
-    <div class="sub">El superintendente ve y puede hacer todo (si tiene el permiso de administrador de esta app en el portal).</div>
+    <div class="sub">El superintendente ve y puede hacer todo (si tiene el permiso de administrador de esta app en el portal). También le llegan los anuncios para este cargo en Agenda y anuncios. Es el mismo que figura en Usuarios y permisos → Responsabilidades: si lo cambiás en un lado, cambia en el otro.</div>
     <label style="margin-top:10px">Auxiliar</label>${sel('eAux',e.aux)}
     <label style="margin-top:10px">Qué ve y puede hacer el auxiliar</label>
     <div class="capL">${CAP.map(([k,t])=>`<label class="chk"><input type="checkbox" data-cap="${k}" ${pa[k]?'checked':''}> ${t}</label>`).join('')}</div>

@@ -338,8 +338,8 @@ const marcaNuevo=x=>esNuevo(x)?'<div><span class="nvTag">🆕 Nuevo</span></div>
 const AUD=[['ancianos','Ancianos'],['sm','Siervos ministeriales'],['pr','Precursores regulares']];
 const VER_TIPO={reunion_ancianos:['ancianos'],reunion_pr_ancianos:['ancianos','pr'],reunion_pr_circuito:['ancianos','pr']};
 // Dirigidos a un cargo o a personas: los ve solo quien corresponde y el superusuario (lo controla Supabase)
-const DIR=[['comite','Comité de Servicio'],['secretario','Secretario'],['servicio','Superintendente de Servicio']];
-const CLAVES_DIR=['comite','secretario','servicio','personas'];
+const DIR=[['comite','Comité de Servicio'],['secretario','Secretario'],['servicio','Superintendente de Servicio'],['vym','Superintendente de Vida y Ministerio']];
+const CLAVES_DIR=['comite','secretario','servicio','vym','personas'];
 let PERS=[],perSel=[];   // personas para elegir (solo superusuario) y las elegidas en el formulario
 const nomPer=id=>(PERS.find(p=>p.id===id)||{}).nombre||'(sin usuario)';
 const verDe=x=>(x.ver&&x.ver.length)?x.ver:((x.solo_ancianos||x.para==='ancianos')?['ancianos']:[]);
@@ -803,6 +803,7 @@ function destinoDe(sec,coord){
   let s=' '+norm(sec).replace(/[^a-z]+/g,' ')+' ';const v=new Set();
   const saca=(re,k)=>{const n=s.replace(re,' ');if(n!==s){s=n;v.add(k)}};
   saca(/ coordinador(es)?( del?( los)? cuerpos? de ancianos)?(?= )/g,'coord');
+  saca(/ superintendentes? de( las?)?( reunion(es)?)?( de)? vida y ministerio( cristianos?)?(?= )/g,'vym');
   saca(/ comites? de servicio(?= )/g,'comite');saca(/ superintendentes? de servicio(?= )/g,'servicio');saca(/ secretarios?(?= )/g,'secretario');
   saca(/ precursores regulares(?= )/g,'pr');saca(/ siervos? ministerial(es)?(?= )/g,'sm');saca(/ (cuerpos? de )?ancianos(?= )/g,'ancianos');
   if(v.size)s=s.replace(/ de (las? |sus? |cada )?congregacion(es)?(?= )/g,' ');
@@ -862,7 +863,7 @@ function anunciosDePdf(lineas,coord){
   const fin=[];for(const x of out){const p=fin[fin.length-1];if(p&&!x.titulo&&x._s&&p._s===x._s)fin[fin.length-1]=unirAn(p,x);else fin.push(x)}
   return {mes,anuncios:fin};
 }
-const oracion=s=>(s.charAt(0)+s.slice(1).toLowerCase()).replace(/\bargentina\b/g,'Argentina').replace(/\buruguay\b/g,'Uruguay').replace(/comit([ée]s?) de servicio/g,'Comit$1 de Servicio');
+const oracion=s=>(s.charAt(0)+s.slice(1).toLowerCase()).replace(/\bargentina\b/g,'Argentina').replace(/\buruguay\b/g,'Uruguay').replace(/comit([ée]s?) de servicio/g,'Comit$1 de Servicio').replace(/vida y ministerio( cristianos)?/g,(m,c)=>'Vida y Ministerio'+(c?' Cristianos':''));
 // al unir, si no los ve la misma gente, hay que volver a elegir
 const mismos=(a,b)=>!!a.ver&&!!b.ver&&[...a.ver].sort().join()===[...b.ver].sort().join()&&[...a.personas].sort().join()===[...b.personas].sort().join();
 const unirAn=(p,x)=>({...p,...(mismos(p,x)?{}:{ver:null,personas:[]}),html:p.html+(x.titulo?(x.html.startsWith('<p>')?`<p><b>${esc(x.titulo)}.</b> `+x.html.slice(3):`<p><b>${esc(x.titulo)}</b></p>`+x.html):x.html),antes:[p,x]});
