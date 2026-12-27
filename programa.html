@@ -197,6 +197,7 @@ main { max-width: 680px; margin: 0 auto; padding: 16px 14px 0; }
 }
 .sec3 .parte-row { border-color: var(--border-sec3); }
 .parte-row:last-child { border-bottom: none; }
+.irNL { display: block; padding: 6px 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .parte-rol { font-size: 12px; color: var(--text3); margin-bottom: 2px; }
 .parte-quien { font-size: 14px; font-weight: 500; color: var(--text); }
 
@@ -275,6 +276,7 @@ async function __gate(){
     if(!session){location.href='./?volver=programa';return false}
     const {data:ses}=await sb.rpc('mi_sesion');
     if(!ses||!ses.activo||ses.debe_cambiar_clave){location.href='./';return false}
+    window.__veNL=!!ses.es_super||(ses.permisos||[]).some(x=>x.app==='necesidades');
     window.__sb=sb;document.body.classList.remove('sin-sesion');return true;
   }catch(e){location.href='./?volver=programa';return false}
 }
@@ -533,7 +535,7 @@ async function cargarVMCPortal(){
       if(p.sec!==sec){sec=p.sec;ps.push({rol:`<span class="vsec ${sec}"><span class="ico">${ICO[sec]}</span>${T[sec]}</span>`,quien:''})}
       const x=(a.p||{})[p.n]||{},tema=/necesidades de la congregaci/i.test(p.titulo)?String((a.temas||{})[p.n]||''):'',rol=`${p.n}. ${p.min} mins. ${p.titulo}${tema?': '+tema:''}`;
       if(EST.includes(p.tipo)){const ayu=p.tipo==='estudiante',pri=par(x.pri,ayu),aux=w.sala_aux?par(x.aux,ayu):'';add(rol,[pri,aux].filter(Boolean).join(' · '))}
-            else add(rol,x.pri&&x.pri.n);
+            else{add(rol,x.pri&&x.pri.n);if(window.__veNL&&/necesidades de la congregaci/i.test(p.titulo))ps[ps.length-1].nl=w.semana}   // solo los ancianos pueden pasar a Necesidades locales
     }
     add('Palabras de conclusión',a.presidente);add('Oración',a.oracion_fin);
     return {semana:w.semana,salaAux:w.sala_aux?E(a.aux_encargado||''):'',partes:ps}});
@@ -743,7 +745,7 @@ function render() {
       <div>`;
     reunion.partes.forEach(p => {
       html += `<div class="parte-row">
-        <div class="parte-rol">${p.rol}</div>
+        <div class="parte-rol">${p.nl ? `<a class="irNL" href="necesidades.html?semana=${p.nl}">${p.rol} ›</a>` : p.rol}</div>
         ${p.quien ? `<div class="parte-quien">${p.quien}</div>` : ''}
       </div>`;
     });
