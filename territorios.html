@@ -2393,7 +2393,7 @@ function guardarEdicion(F,terr,f){
     if(!reg&&D.registros.some(r=>r.t===id&&r.dev&&r.dev.de===s.id)){if(parcial)s.mz[id]=mz;return}
     if(!reg&&devDe(t)){reg=devDe(t);tomarDev(reg,s,gsel,f)}
     if(!reg){reg={id:uid(),t:id,resp:cn,tipo:gsel==='cong'?'Salida de congregación':'Normal',ini:f,fin:null,nota:'',revisar:false,salida:s.id};D.registros.push(reg)}
-    if(!reg.fin){if(!(reg.dev&&reg.avance&&reg.avance.length))reg.ini=f;reg.resp=cn;reg.nota='Salida '+fmt(f);if(parcial)reg.mz=mz;else delete reg.mz}
+    if(!reg.fin){if(!(reg.avance&&reg.avance.length))reg.ini=f;reg.resp=cn;reg.nota='Salida '+fmt(f);if(parcial)reg.mz=mz;else delete reg.mz}
     if(parcial)s.mz[id]=mz;
   });
   {const nuevas=[...F.cal],ant=calRegsSalida(s);
