@@ -2370,7 +2370,7 @@ function validarSalida(inicial){
   const v={dia:!!$('#sf').value,hora:!!$('#sh').value,lugar:!!$('#sl').value.trim(),cond:!!$('#sc').value.trim(),terr:formS.sel.size>0||formS.cal.size>0};
   const nom={dia:'el día',hora:'la hora',lugar:'dónde se encuentran',cond:'quién la conduce',terr:'el territorio o la calle'};
   const fl=Object.keys(v).filter(k=>!v[k]);
-  document.querySelectorAll('.paso[data-p]').forEach(p=>{const k=p.dataset.p;p.classList.toggle('ok',v[k]);p.classList.toggle('falta',!v[k]&&!!formS.intento)});
+  document.querySelectorAll('.paso[data-p]').forEach(p=>{const k=p.dataset.p;p.classList.toggle('ok',v[k]);p.classList.toggle('falta',!v[k]&&formS.intento)});
   $('#crearS').classList.toggle('inc',fl.length>0);
   const sF=$('#sFalta');if(sF){sF.className='fFalta'+(fl.length?'':' ok');sF.textContent=fl.length?'Falta: '+fl.map(k=>nom[k]).join(', '):'✓ Todo completo: ya podés guardar'}
   return fl.map(k=>nom[k]);
