@@ -405,18 +405,27 @@ function msgAcceso(nom,usr,clave,uid){const pn=tcN(String(nom||'').split(' ')[0]
 let YA_ENTRO=new Set();
 let lista=[],CLAVES={},CONT={},filtroU='',verBajas=false,ordenPub=(()=>{try{return localStorage.getItem('ordenPubU')||'az'}catch(e){return 'az'}})();
 async function cargarUsuarios(){
-  const [r1,r2,r3,r4,r5]=await Promise.all([sb.from('perfiles').select('*').order('nombre'),sb.from('permisos').select('*'),sb.from('claves_provisorias').select('*'),sb.rpc('admin_contactos_usuarios'),sb.rpc('admin_ya_entraron')]);
+  const [r1,r2,r3,r4,r5,r6]=await Promise.all([sb.from('perfiles').select('*').order('nombre'),sb.from('permisos').select('*'),sb.from('claves_provisorias').select('*'),sb.rpc('admin_contactos_usuarios'),sb.rpc('admin_ya_entraron'),sb.from('vmc_ajustes').select('valor').eq('clave','encargados').maybeSingle()]);
   YA_ENTRO=new Set(((r5&&r5.data)||[]).map(x=>typeof x==='string'?x:(x.admin_ya_entraron||Object.values(x)[0])));
-  if(r1.error||r2.error)throw (r1.error||r2.error);
+  if(r1.error||r2.error||r6.error)throw (r1.error||r2.error||r6.error);
+  SUP_VM=((r6.data||{}).valor||{}).sup||null;
   CLAVES={};(r3.data||[]).forEach(c=>CLAVES[c.user_id]=c);CONT={};(r4.data||[]).forEach(c=>CONT[c.user_id]=c);
   lista=r1.data.map(p=>({...p,perm:r2.data.filter(x=>x.user_id===p.id)}));
 }
 // ---- responsabilidades (a quién le llegan los anuncios dirigidos a un cargo) ----
-const RESP=['Coordinador','Secretario','Superintendente de Servicio'];
+const RVM='Superintendente de Vida y Ministerio';   // se guarda en Vida y Ministerio (vmc_ajustes → encargados), no en perfiles.cargo: puede sumarse a otro cargo
+const RESP=['Coordinador','Secretario','Superintendente de Servicio',RVM];
+let SUP_VM=null;   // ficha de Gestión del superintendente de Vida y Ministerio ('p:número')
+const tieneResp=(u,c)=>c===RVM?!!SUP_VM&&!!CONT[u.id]&&SUP_VM==='p:'+CONT[u.id].pub_id:u.cargo===c;
+function notaVM(){
+  if(!SUP_VM)return '';const u=lista.find(u=>tieneResp(u,RVM));
+  if(!u)return '⚠️ El que figura en Vida y Ministerio no tiene usuario en el portal: no le llegan los anuncios.';
+  if(!u.activo)return '⚠️ Está dado de baja: no le llegan los anuncios.';
+  return u.es_super||u.perm.some(p=>p.app==='vmc'&&p.rol==='admin')?'':'⚠️ Todavía no tiene el permiso de administrador en Vida y Ministerio. Se da en su usuario, más abajo.'}
 function cajaResp(){
-  const op=(c,k,t)=>{const xs=lista.filter(u=>(u.categoria||'pub')===k&&(u.activo||u.cargo===c));return xs.length?`<optgroup label="${t}">${xs.map(u=>`<option value="${u.id}" ${u.cargo===c?'selected':''}>${esc(tcN(u.nombre))}${u.activo?'':' (dado de baja)'}</option>`).join('')}</optgroup>`:''};
-  return `<div class="panel" style="padding:14px;margin-bottom:14px"><h3 style="margin:0 0 4px">Responsabilidades</h3><div class="sub">Los tres forman el Comité de Servicio. Sus anuncios los ve quien figure acá.</div>
-   ${RESP.map((c,i)=>`<label for="rs${i}">${c}</label><div class="fila" style="gap:8px"><select id="rs${i}" data-resp="${c}" style="flex:1;min-width:0;font-size:16px;min-height:44px"><option value="">Nadie</option>${op(c,'anciano','Ancianos')}${op(c,'sm','Siervos ministeriales')}${op(c,'pub','Publicadores')}</select><button class="btn p oculto" data-rg="${i}">Guardar</button></div>`).join('')}<div class="error" id="rsErr"></div></div>`}
+  const op=(c,k,t)=>{const xs=lista.filter(u=>(u.categoria||'pub')===k&&(u.activo||tieneResp(u,c)));return xs.length?`<optgroup label="${t}">${xs.map(u=>`<option value="${u.id}" ${tieneResp(u,c)?'selected':''}>${esc(tcN(u.nombre))}${u.activo?'':' (dado de baja)'}</option>`).join('')}</optgroup>`:''};
+  return `<div class="panel" style="padding:14px;margin-bottom:14px"><h3 style="margin:0 0 4px">Responsabilidades</h3><div class="sub">Los tres primeros forman el Comité de Servicio. Los anuncios para cada cargo los ve quien figure acá.</div>
+   ${RESP.map((c,i)=>`<label for="rs${i}">${c}</label><div class="fila" style="gap:8px"><select id="rs${i}" data-resp="${c}" style="flex:1;min-width:0;font-size:16px;min-height:44px"><option value="">Nadie</option>${op(c,'anciano','Ancianos')}${op(c,'sm','Siervos ministeriales')}${op(c,'pub','Publicadores')}</select><button class="btn p oculto" data-rg="${i}">Guardar</button></div>${c===RVM&&notaVM()?`<div class="sub" style="margin-top:4px">${notaVM()}</div>`:''}`).join('')}<div class="error" id="rsErr"></div></div>`}
 function activarResp(){
   RESP.forEach((c,i)=>{const s=$('#rs'+i),b=document.querySelector(`[data-rg="${i}"]`),ini=s.value;
     s.onchange=()=>{b.classList.toggle('oculto',s.value===ini);$('#rsErr').textContent=''};
