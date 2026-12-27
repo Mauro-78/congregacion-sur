@@ -531,7 +531,7 @@ async function cargarVMCPortal(){
     let sec='';const T={tesoros:'TESOROS DE LA BIBLIA',maestros:'SEAMOS MEJORES MAESTROS',vida:'NUESTRA VIDA CRISTIANA'};
     for(const p of (w.partes||[])){
       if(p.sec!==sec){sec=p.sec;ps.push({rol:`<span class="vsec ${sec}"><span class="ico">${ICO[sec]}</span>${T[sec]}</span>`,quien:''})}
-      const x=(a.p||{})[p.n]||{},rol=`${p.n}. ${p.min} mins. ${p.titulo}`;
+      const x=(a.p||{})[p.n]||{},tema=/necesidades de la congregaci/i.test(p.titulo)?String((a.temas||{})[p.n]||''):'',rol=`${p.n}. ${p.min} mins. ${p.titulo}${tema?': '+tema:''}`;
       if(EST.includes(p.tipo)){const ayu=p.tipo==='estudiante',pri=par(x.pri,ayu),aux=w.sala_aux?par(x.aux,ayu):'';add(rol,[pri,aux].filter(Boolean).join(' · '))}
             else add(rol,x.pri&&x.pri.n);
     }
