@@ -112,6 +112,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .est{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;margin-top:3px;background:var(--tbg);color:var(--ttx)}
 .est.ok{background:var(--gbg);color:var(--gtx)}.est.p{background:var(--abg);color:var(--atx)}.est.falta{background:#c6282822;color:#c62828}
 .gA{flex-basis:100%;font-size:14px;color:var(--sub)}.gA.av{color:var(--atx)}.gS.ir{outline:3px solid var(--azul);border-radius:8px}
+.oT{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;font:inherit;font-size:16px;color:var(--txt);padding:11px 13px;margin-top:7px;cursor:pointer}.oT:hover{border-color:var(--azul)}.oT span{font-size:14.5px;color:var(--sub)}.oT .av{color:var(--atx)}
 .guiaNL{padding:11px 13px;margin-bottom:12px;border-left:5px solid var(--azul)}.gT{font-weight:800;margin-bottom:6px}.gS{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 4px;border-top:1px solid var(--linea)}.gS.cl{cursor:pointer}.gS.cl:hover{background:var(--card2)}.gS span{color:var(--sub);font-size:14px}
 .hSel{position:relative}.hL{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--card);border:1px solid var(--linea);border-radius:10px;box-shadow:0 6px 18px #0003;max-height:300px;overflow:auto;margin-top:2px}
 .hO{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:9px 12px;border:0;border-bottom:1px solid var(--linea);background:none;color:var(--txt);cursor:pointer}.hO:hover{background:var(--card2)}.hO span{font-size:12.5px;color:var(--sub);text-align:right}.hO.pend span{color:#c62828}
@@ -293,24 +294,47 @@ async function buscarWol(){   // semanas que todavía no están en Vida y Minist
   WOL.buscando=false;pintar();
 }
 // temas por dar, en el orden de la fila (el mismo que usa Supabase)
-const enFila=()=>T.filter(t=>!t.fecha_dada).sort((a,b)=>(a.mes||'9')<(b.mes||'9')?-1:(a.mes||'9')>(b.mes||'9')?1:a.id-b.id);
+const enFila=()=>T.filter(t=>!t.fecha_dada).sort((a,b)=>(+new Date(b.adelantado||0)-+new Date(a.adelantado||0))||((a.mes||'9')<(b.mes||'9')?-1:(a.mes||'9')>(b.mes||'9')?1:a.id-b.id));
 const esInforme=t=>/informe.*cuerpo gobernante/.test(norm(t));
-// cómo está esa semana en Vida y Ministerio
-function lugarVM(s){
+// cómo está esa semana en Vida y Ministerio (con otro hermano, si se pasa el nombre)
+function lugarVM(s,otroH){
   const w=VS.find(x=>x.semana===s),p=w&&(w.partes||[]).find(p=>esNL(p.titulo));if(!p)return null;
-  const a=w.asign||{},q=n=>(((a.p||{})[n]||{}).pri||{}).n||'',quien=q(p.n),titulo=(a.temas||{})[p.n]||'',informe=esInforme(titulo),ig=n=>!!quien&&norm(n)===norm(quien);
+  const a=w.asign||{},q=n=>(((a.p||{})[n]||{}).pri||{}).n||'',quien=otroH||q(p.n),mano=!!((a.nl||{})[p.n]||{}).m,titulo=(a.temas||{})[p.n]||'',informe=esInforme(titulo),ig=n=>!!quien&&norm(n)===norm(quien);
   const otra=(w.partes||[]).find(x=>x.n!==p.n&&ig(q(x.n)));
-  return {quien,titulo,informe,choque:informe?'':ig(a.presidente)?quien+' es el presidente de esa reunión: conviene cambiarlo':otra?quien+' ya tiene otra parte esa semana: '+otra.titulo:''}}
+  return {quien,titulo,informe,mano,choque:informe?'':ig(a.presidente)?quien+' es el presidente de esa reunión: conviene cambiarlo':otra?quien+' ya tiene otra parte esa semana: '+otra.titulo:''}}
+// la próxima necesidad que toma un tema de la fila: no cuentan los informes, lo ya dado ni lo elegido a mano
+function proximaNec(sem=proximasGuia()){
+  const libre=s=>{const l=lugarVM(s);return !(l&&(l.informe||l.mano))&&!T.some(x=>x.semana===s&&x.fecha_dada)};
+  return enFila().map(t=>t.semana).filter(s=>s&&libre(s)).sort()[0]||sem.find(libre)||''}
+const semTxt=s=>{const d=fD(s),f=fD(masDiasN(s,6));return `${d.getDate()}${d.getMonth()!==f.getMonth()?' de '+MESES[d.getMonth()]:''} al ${f.getDate()} de ${MESES[f.getMonth()]}${f.getFullYear()!==fD(hoyISO()).getFullYear()?' de '+f.getFullYear():''}`};
+// pone un tema primero en la fila y avisa en qué semana quedó
+async function ponerPrimero(q,cuando){
+  const {error}=await q;if(error)return toast('Error: '+error.message);
+  await cargar();cerrar();pintar();
+  const t=T.find(x=>x.adelantado&&+new Date(x.adelantado)===+new Date(cuando)),s=t&&(t.semana||proximaNec());
+  toast(s?'Listo: queda para la semana del '+semTxt(s):'Listo: queda primero en la fila')}
+function darOtro(){
+  const s=proximaNec(),l=enFila(),act=l.find(t=>t.semana===s)||(lugarVM(s)?null:l.find(t=>!t.semana)),otros=l.filter(t=>t!==act);
+  modal(`<h2>Próxima necesidad: semana del ${semTxt(s)}</h2>
+    <div class="sub" style="font-size:15px;margin-bottom:12px">${act?`Le toca a <b>${esc(act.hermano||'(sin hermano)')}</b>: ${esc(act.tema)}. Si elegís otro, este y los que siguen se corren a la próxima.`:'Todavía no tiene tema.'}</div>
+    <button class="btn p" id="oN" style="width:100%">＋ Crear un tema nuevo para darlo</button>
+    ${otros.length?`<label style="font-size:15px;margin-top:18px">O adelantá uno de la fila</label>${otros.map(t=>{const c=t.hermano&&lugarVM(s,t.hermano);
+      return `<button type="button" class="card oT" data-a="${t.id}"><b>⏫ ${esc(t.hermano||'(sin hermano)')}</b><span>${esc(t.tema)}</span>${c&&c.choque?`<span class="av a">⚠️ ${esc(c.choque)}</span>`:''}</button>`}).join('')}`:''}
+    <div class="pie"><button class="btn" data-x>Cancelar</button></div>`);
+  $('#oN').onclick=()=>editar({mes:s.slice(0,8)+'01',semana:s,ya:true});
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const t=T.find(x=>String(x.id)===b.dataset.a);
+    if(!await preguntar(`${t.hermano||'Este tema'} pasa a la semana del ${semTxt(s)}.${act?' '+(act.hermano||'El tema que estaba')+' y los que siguen se corren a la próxima necesidad.':''}`,{titulo:'¿Adelantar este tema?',si:'Sí, adelantar'}))return;
+    const c=new Date().toISOString();ponerPrimero(sb.from('nl_temas').update({adelantado:c,actualizado:c,por:yoNombre()}).eq('id',t.id),c)});
+}
 function guiaHTML(){
-  const sem=proximasGuia();
-  const fs=s=>{const d=fD(s),f=fD(masDiasN(s,6));return `${d.getDate()}${d.getMonth()!==f.getMonth()?' de '+MESES[d.getMonth()]:''} al ${f.getDate()} de ${MESES[f.getMonth()]}${f.getFullYear()!==fD(hoyISO()).getFullYear()?' de '+f.getFullYear():''}`};
+  const sem=proximasGuia(),prox=EDITA?proximaNec(sem):'';
   // las semanas que todavía no están en Vida y Ministerio toman lo que sigue en la fila
   const resto=enFila().filter(t=>!t.semana);
   const filas=sem.map(s=>{const l=lugarVM(s),t=T.find(x=>x.semana===s&&!x.fecha_dada)||(l?null:resto.shift()),dado=T.find(x=>x.semana===s&&x.fecha_dada);
-    if(l&&l.informe)return `<div class="gS" data-sem="${s}"><b>Semana del ${fs(s)}</b><span>📺 ${esc(l.titulo)}${l.quien?' · '+esc(l.quien):''}</span></div>`;
-    if(dado)return `<div class="gS" data-sem="${s}"><b>Semana del ${fs(s)}</b><span>✓ ${esc(dado.tema)}${dado.hermano?' · '+esc(dado.hermano):''}</span></div>`;
+    if(l&&l.informe)return `<div class="gS" data-sem="${s}"><b>Semana del ${semTxt(s)}</b><span>📺 ${esc(l.titulo)}${l.quien?' · '+esc(l.quien):''}</span></div>`;
+    if(dado)return `<div class="gS" data-sem="${s}"><b>Semana del ${semTxt(s)}</b><span>✓ ${esc(dado.tema)}${dado.hermano?' · '+esc(dado.hermano):''}</span></div>`;
     const otro=l&&!t&&l.quien;
-    return `<div class="gS ${EDITA?'cl':''}" data-sem="${s}" data-t="${t?t.id:''}"><b>Semana del ${fs(s)}</b><span>${t?esc(t.tema)+(t.hermano?' · '+esc(t.hermano):''):otro?esc(l.quien)+' · <i>elegido a mano, sin tema en la fila</i>':(EDITA?'<i>Sin tema: tocá para cargarlo</i>':'<i>Sin tema todavía</i>')}</span>${t&&t.titulo?`<div class="gA">Título: ${esc(t.titulo)}</div>`:''}${l&&l.choque?`<div class="gA av">⚠️ ${esc(l.choque)}</div>`:''}</div>`});
+    return `<div class="gS ${EDITA?'cl':''}" data-sem="${s}" data-t="${t?t.id:''}"><b>Semana del ${semTxt(s)}</b><span>${t?esc(t.tema)+(t.hermano?' · '+esc(t.hermano):''):otro?esc(l.quien)+' · <i>elegido a mano, sin tema en la fila</i>':(EDITA?'<i>Sin tema: tocá para cargarlo</i>':'<i>Sin tema todavía</i>')}</span>${t&&t.titulo?`<div class="gA">Título: ${esc(t.titulo)}</div>`:''}${l&&l.choque?`<div class="gA av">⚠️ ${esc(l.choque)}</div>`:''}${s===prox?'<div class="gA"><button type="button" class="btn s" id="otroNL">⏫ Adelantar otro tema o crear uno</button></div>':''}</div>`});
   return `<div class="card guiaNL"><div class="gT">📖 Próximas necesidades locales, según la Guía de actividades:</div>
     <div class="sub" style="margin-bottom:6px">Los temas por dar hacen fila según el mes previsto. Si llega un informe del Cuerpo Gobernante, todos se corren a la próxima.</div>
     ${filas.join('')||'<div class="sub">No se encontraron semanas con “Necesidades de la congregación” en la Guía de actividades cargada.</div>'}
@@ -329,9 +353,9 @@ function marcar(txt){const e=esc(txt);if(!busca.trim())return e;const q=norm(bus
 function pintar(){
   const anios=[...new Set(T.map(t=>fechaRef(t).slice(0,4)).filter(Boolean))].sort().reverse();
   const hers=[...new Set(T.map(t=>t.hermano).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
-  const q=norm(busca.trim());
+  const q=norm(busca.trim()),puesto=enFila();
   const lista=T.filter(t=>(!q||norm(t.tema+' '+t.fuente+' '+t.hermano+' '+t.nota).includes(q))&&(!fAnio||fechaRef(t).startsWith(fAnio))&&(!fHer||t.hermano===fHer))
-    .sort((a,b)=>(!a.fecha_dada)!==(!b.fecha_dada)?(a.fecha_dada?1:-1):!a.fecha_dada?((a.mes||'')<(b.mes||'')?-1:1):(fechaRef(a)<fechaRef(b)?1:-1));   // primero las que faltan dar
+    .sort((a,b)=>(!a.fecha_dada)!==(!b.fecha_dada)?(a.fecha_dada?1:-1):!a.fecha_dada?puesto.indexOf(a)-puesto.indexOf(b):(fechaRef(a)<fechaRef(b)?1:-1));   // primero las que faltan dar
   let html=`<div class="barra"><input id="bq" placeholder="🔎 Buscar tema, fuente o hermano…" style="flex:1;min-width:200px" value="${esc(busca)}">
     <select id="fa" style="width:auto"><option value="">Todos los años</option>${anios.map(a=>`<option>${a}</option>`).join('')}</select>
     <select id="fh" style="width:auto;max-width:180px"><option value="">Todos los hermanos</option>${hers.map(h=>`<option>${esc(h)}</option>`).join('')}</select>
@@ -344,7 +368,7 @@ function pintar(){
     if(a!==anioAnt){anioAnt=a;html+=`<div class="mes">${a}</div>`}
     const [cl,txt]=estado(t);
     html+=`<div class="card nl ${EDITA?'cl':''} ${cl}" data-id="${t.id}">
-      <div class="nlf"><div class="m">${(t.fecha_dada||t.mes)?MESES[+(t.fecha_dada||t.mes).slice(5,7)-1].slice(0,3):'—'}</div><span class="est ${cl}">${esc(txt)}</span>
+      <div class="nlf"><div class="m">${(t.fecha_dada||t.mes)?MESES[+(t.fecha_dada||t.mes).slice(5,7)-1].slice(0,3):'—'}</div><span class="est ${cl}">${esc(txt)}</span>${t.adelantado&&!t.fecha_dada?' <span class="est">⏫ Adelantado</span>':''}
         ${t.fecha_dada&&t.mes&&t.fecha_dada.slice(0,7)!==t.mes.slice(0,7)?`<div class="sub" style="font-size:11.5px">(estaba previsto para ${nomMes(t.mes)})</div>`:''}</div>
       <div style="min-width:0"><div class="tt">${marcar(t.tema||'(sin tema)')}</div><div class="qui">${marcar(t.hermano||'—')}</div>
         ${t.fuente?`<details><summary>Fuente o indicaciones</summary><div class="fu">${marcar(t.fuente)}</div></details>`:''}
@@ -358,15 +382,17 @@ function pintar(){
   document.querySelectorAll('details').forEach(d=>d.onclick=e=>e.stopPropagation());
   document.querySelectorAll('.gS[data-sem]').forEach(el=>{if(EDITA&&el.classList.contains('cl'))el.onclick=()=>{const s=el.dataset.sem,t=T.find(x=>String(x.id)===el.dataset.t);editar(t||{mes:s.slice(0,8)+'01',semana:s})}});
   if(IR){const el=document.querySelector(`.gS[data-sem="${IR}"]`);if(el){el.classList.add('ir');el.scrollIntoView({block:'center'})}IR=null}
+  if($('#otroNL'))$('#otroNL').onclick=e=>{e.stopPropagation();darOtro()};
   buscarWol();
   if(EDITA){$('#nuevo').onclick=()=>editar({mes:hoyISO().slice(0,8)+'01'});document.querySelectorAll('.nl[data-id]').forEach(el=>el.onclick=()=>editar(T.find(t=>t.id==el.dataset.id)))}
 }
 function editar(t){
   const nuevo=!t.id;
-  modal(`<h2>${nuevo?'Nuevo tema':'Editar tema'}</h2>${t.semana?`<div class="sub" style="margin-bottom:6px">📖 Para la semana del ${fCorta(t.semana)} (Necesidades de la congregación en la Guía de actividades)</div>`:''}
+  modal(`<h2>${t.ya?'Tema nuevo para darlo ya':nuevo?'Nuevo tema':'Editar tema'}</h2>${t.ya?`<div class="av a" style="margin:4px 0;font-size:15px">⏫ Pasa al primer lugar: semana del ${semTxt(t.semana)}. Los demás se corren a la próxima.</div>`:t.semana?`<div class="sub" style="margin-bottom:6px">📖 Para la semana del ${fCorta(t.semana)} (Necesidades de la congregación en la Guía de actividades)</div>`:''}
     <div class="fila"><div><label>Mes previsto</label><input type="month" id="eM" value="${t.mes?t.mes.slice(0,7):''}"></div>
     <div><label>Mes en que se da</label><input type="month" id="eF" value="${t.fecha_dada?t.fecha_dada.slice(0,7):''}"></div></div>
-    <div class="sub" style="margin-top:4px">La fila va por el mes previsto: para adelantar un tema, poné un mes anterior. El mes en que se da se completa solo cuando pasa la reunión: si todavía no se dio, dejalo vacío.</div>
+    <div class="sub" style="margin-top:4px">La fila va por el mes previsto. Para adelantar un tema, usá “⏫ Adelantar otro tema o crear uno”, en la próxima necesidad. El mes en que se da se completa solo cuando pasa la reunión: si todavía no se dio, dejalo vacío.</div>
+    ${t.adelantado&&!t.fecha_dada?'<button type="button" class="btn s" id="eVol" style="margin-top:10px">↩️ Ya no adelantarlo: que vuelva a su lugar</button>':''}
     <label>Hermano</label><div class="hSel"><input id="eH" autocomplete="off" value="${esc(t.hermano||'')}" placeholder="Tocá para ver los ancianos"><div id="hL" class="hL" hidden></div></div>
     <label>Tema</label><input id="eT" value="${esc(t.tema||'')}">
     <label>Título que eligió el orador</label><input id="eTi" value="${esc(t.titulo||'')}" placeholder="Se puede completar más adelante">
@@ -388,8 +414,10 @@ function editar(t){
   $('#eOk').onclick=()=>{
     const m=$('#eM').value,fila={titulo:$('#eTi').value.trim(),mes:m?m+'-01':null,fecha_dada:$('#eF').value?$('#eF').value+'-01':null,hermano:$('#eH').value.trim(),tema:$('#eT').value.trim(),fuente:$('#eFu').value.trim(),nota:$('#eN').value.trim(),actualizado:new Date().toISOString(),por:yoNombre()};
     if(!fila.tema)return toast('Falta el tema');if(esInforme(fila.titulo))return toast('Los informes del Cuerpo Gobernante se cargan en Vida y Ministerio, en el título de esa semana');if(!fila.mes&&!fila.fecha_dada)return toast('Poné el mes previsto o la fecha');
+    if(t.ya){fila.adelantado=fila.actualizado;return ponerPrimero(sb.from('nl_temas').insert(fila),fila.adelantado)}
     guardar(nuevo?sb.from('nl_temas').insert(fila):sb.from('nl_temas').update(fila).eq('id',t.id));
   };
+  if($('#eVol'))$('#eVol').onclick=()=>guardar(sb.from('nl_temas').update({adelantado:null,actualizado:new Date().toISOString(),por:yoNombre()}).eq('id',t.id),'Volvió a su lugar en la fila');
   if(!nuevo)confirmarBorrar($('#eDel'),()=>guardar(sb.from('nl_temas').delete().eq('id',t.id),'Borrado'),{titulo:'¿Borrar el tema?'});
 }
 
