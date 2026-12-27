@@ -140,6 +140,7 @@ h2.mover{cursor:move;user-select:none}
 .sala input{margin-bottom:2px}.ult{font-size:11.5px;color:var(--sub);min-height:14px;margin-bottom:4px}
 .tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--abg);color:var(--atx)}
 
+.temaN{margin:8px 0 4px;max-width:620px}.temaN input{width:100%;font-size:16px;min-height:44px}.temaN .sub{margin-top:3px}
 .cmp{display:flex;gap:4px;align-items:center}.cmp input{flex:1;min-width:0}.cmp .elg{padding:4px 9px;min-height:0}
 .av2{font-size:12px;line-height:1.35;margin-top:3px;border-radius:6px;padding:3px 7px}.av2.r{background:#fde2e1;color:#9b1c1c}.av2.a{background:#fff4d6;color:#7a5200}
 [data-tema=oscuro] .av2.r{background:#4a1f1f;color:#ffb4b0}[data-tema=oscuro] .av2.a{background:#3d3214;color:#ffd98a}
@@ -417,7 +418,8 @@ function asignaciones(s){
 function repetidos(s){
   const as=asignaciones(s),m={};
   for(const x of as){const k=norm(x.nombre);(m[k]=m[k]||[]).push(x)}
-  const ok=xs=>xs.every(x=>['presidente','oracion_fin'].includes(x.slot));      // el presidente suele hacer la oración final
+  const inf=(s.partes||[]).filter(p=>esInforme(s,p)).map(p=>p.n+'prin');
+  const ok=xs=>xs.every(x=>['presidente','oracion_fin',...inf].includes(x.slot));      // el presidente suele hacer la oración final y presenta los informes del Cuerpo Gobernante
   return Object.values(m).filter(xs=>xs.length>1&&!ok(xs));
 }
 function ultimaVez(nombre,antesDe){
@@ -459,7 +461,7 @@ function detalle(){
     for(const p of ps){
       const x=((a.p||{})[p.n])||{};const est=ES_ESTUDIANTE(p.tipo),ayu=p.tipo==='estudiante';
       if(p.tipo==='estudio'&&s.visita){const ts=temaSC(s.semana);h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${ts.titulo?esc(ts.titulo):'Discurso de servicio del superintendente de circuito'}</b> <span class="sub">(30 min.) · Discurso de servicio${ts.nombre?' · '+esc(ts.nombre):''} · en lugar del Estudio bíblico de la congregación${ts.titulo?'':' · el título se carga en Visita → Arreglos de la semana'}</span></div></div>`;continue}
-      h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${esc(p.titulo)}</b> <span class="sub">(${p.min} min.)${p.desc?'':p.ref?' · '+esc(p.ref):''}</span>${p.desc?`<div class="descP">${esc(p.desc)}</div>`:''}</div><div class="salas">`;
+      h+=`<div class="card parte"><div class="pt"><b>${p.n}. ${esc(p.titulo)}</b> <span class="sub">(${p.min} min.)${p.desc?'':p.ref?' · '+esc(p.ref):''}</span>${p.desc?`<div class="descP">${esc(p.desc)}</div>`:''}</div>${esNeces(p)?`<div class="temaN"><label for="tN${p.n}">Título del tema</label><input id="tN${p.n}" data-tn="${p.n}" value="${esc(temaDe(s,p))}" placeholder="Ej.: Informe 8 del Cuerpo Gobernante" autocomplete="off"><div class="sub">Lo ven todos en el Programa semanal y sale en la hoja del mes. Si es un informe del Cuerpo Gobernante, lo presenta el presidente.</div></div>`:''}<div class="salas">`;
       const sala=(k,lab)=>{const v=x[k]||{};return `<div class="sala"><div class="sl">${lab}</div>${campo(p.n+'.'+k+'.n',v.n,est?'Estudiante':(p.tipo==='estudio'?'Conductor':'Hermano'))}
         ${ayu?campo(p.n+'.'+k+'.a',v.a,'Ayudante'):''}
 </div>`};
@@ -471,12 +473,28 @@ function detalle(){
   }
   if(s.nota)h+=`<div class="sub">${esc(s.nota)}</div>`;
   $('#det').innerHTML=h;
-  document.querySelectorAll('input.asg').forEach(i=>{i.oninput=()=>{fijar(s,i.dataset.k,i.value);programarGuardado(s)};i.onfocus=()=>mostrarUlt(i,s);i.onchange=()=>{mostrarUlt(i,s);detalleSuave(s)}});
+  document.querySelectorAll('input.asg').forEach(i=>{i.oninput=()=>{fijar(s,i.dataset.k,i.value);programarGuardado(s)};i.onfocus=()=>mostrarUlt(i,s);i.onchange=()=>{if(i.dataset.k==='presidente'){seguirPresidente(s,i.defaultValue);programarGuardado(s)}mostrarUlt(i,s);detalleSuave(s)}});
+  document.querySelectorAll('[data-tn]').forEach(i=>{const p=s.partes.find(x=>String(x.n)===i.dataset.tn),era=esInforme(s,p);
+    i.oninput=()=>{fijarTema(s,p,i.value);programarGuardado(s)};i.onchange=()=>{if(!era&&esInforme(s,p))ponerPresidente(s,p);detalleSuave(s)}});
   if($('#cAux'))$('#cAux').onchange=e=>{s.sala_aux=e.target.checked;programarGuardado(s,true)};
   $('#cVis').onchange=e=>{s.visita=e.target.checked;if(s.visita)s.sala_aux=false;else s.sala_aux=true;programarGuardado(s,true)};
   document.querySelectorAll('input.asg').forEach(i=>mostrarUlt(i,s));
   if(!PUEDE.editar)document.querySelectorAll('#det input,#det select').forEach(i=>{i.disabled=true});if(!PUEDE.elegir)document.querySelectorAll('#det .elg').forEach(b=>b.remove());
-  document.querySelectorAll('.elg').forEach(b=>b.onclick=()=>elegir(s,b.dataset.e,n=>{const i=document.querySelector(`input.asg[data-k="${b.dataset.e}"]`);i.value=n;fijar(s,b.dataset.e,n);programarGuardado(s);detalleSuave(s)}));
+  document.querySelectorAll('.elg').forEach(b=>b.onclick=()=>elegir(s,b.dataset.e,n=>{const i=document.querySelector(`input.asg[data-k="${b.dataset.e}"]`);i.value=n;fijar(s,b.dataset.e,n);if(b.dataset.e==='presidente')seguirPresidente(s,i.defaultValue);programarGuardado(s);detalleSuave(s)}));
+}
+// ---- Necesidades de la congregación: título del tema (asign.temas) y quién las presenta ----
+const temaDe=(s,p)=>String((((s.asign||{}).temas)||{})[p.n]||'');
+const esInforme=(s,p)=>esNeces(p)&&/informe.*cuerpo gobernante/.test(norm(temaDe(s,p)));
+function fijarTema(s,p,v){s.asign=s.asign||{};s.asign.temas={...(s.asign.temas||{}),[p.n]:v.trim()}}
+// los informes son un video: por defecto los presenta el presidente
+function ponerPresidente(s,p){
+  const pr=(s.asign.presidente||'').trim(),k=p.n+'.pri.n',antes=valor(s,k);
+  if(!pr||norm(antes)===norm(pr))return;
+  fijar(s,k,pr);programarGuardado(s);toast(antes?`Como es un informe, lo presenta el presidente: ${pr} (estaba ${antes})`:`Como es un informe, lo presenta el presidente: ${pr}`);
+}
+// si cambia el presidente, el informe pasa al nuevo (salvo que se haya elegido a otro a propósito)
+function seguirPresidente(s,antes){
+  for(const p of s.partes||[])if(esInforme(s,p)){const v=valor(s,p.n+'.pri.n');if(!v||norm(v)===norm(antes))fijar(s,p.n+'.pri.n',s.asign.presidente||'')}
 }
 function detalleSuave(s){const y=scrollY;detalle();scrollTo(0,y)}
 function mostrarUlt(i,s){const d=document.querySelector(`[data-u="${i.dataset.k}"]`);if(!d)return;const v=i.value.trim();if(!v){d.textContent='';return}
@@ -652,8 +670,9 @@ function slotInfo(s,key){
         if(x.sexo===tit.sexo)return true;return r.regla==='mismo_fam'&&mismaFamilia(x,tit)}}}
     return {cat:'estudiante',req:()=>true,regla:'',p,est:true};
   }
+  if(esInforme(s,p))return {cat:'ancsm',informe:true,req:x=>x.anc&&puedeAnc(x,'vida')||x===personaDe((s.asign||{}).presidente),regla:'Es un informe del Cuerpo Gobernante (un video): por defecto lo presenta el presidente.',p};
+  if(esNeces(p))return {cat:'ancsm',req:x=>x.anc&&puedeAnc(x,'vida'),regla:R.neces+' Conviene que no sea el presidente.',p};
   if(p.tipo==='conductor')return {cat:'ancsm',req:x=>puedeAnc(x,'vida'),regla:R.conductor,p};
-  if(esNeces(p))return {cat:'ancsm',req:x=>x.anc&&puedeAnc(x,'vida'),regla:R.neces,p};
   if(p.tipo==='perlas')return {cat:'ancsm',req:x=>puedeAnc(x,'perlas'),regla:R.ancsm,p};
   if(p.sec==='tesoros')return {cat:'ancsm',req:x=>puedeAnc(x,'tesoros'),regla:R.ancsm,p};
   return {cat:'ancsm',req:x=>puedeAnc(x,'vida'),regla:R.ancsm,p};
@@ -699,7 +718,8 @@ function puntaje(x,info,semana,I,usados){
 }
 function candidatos(s,key,I,usados){
   const info=slotInfo(s,key);if(!info)return [];
-  return PER.filter(x=>disponible(x,info)&&info.req(x)).map(x=>({p:x,...puntaje(x,info,s.semana,I,usados)})).sort((a,b)=>b.sc-a.sc||a.p.nombre.localeCompare(b.p.nombre,'es'));
+  const pres=info.informe?personaDe((s.asign||{}).presidente):null;
+  return PER.filter(x=>disponible(x,info)&&info.req(x)).map(x=>({p:x,pres:x===pres,...puntaje(x,info,s.semana,I,usados)})).sort((a,b)=>b.pres-a.pres||b.sc-a.sc||a.p.nombre.localeCompare(b.p.nombre,'es'));
 }
 // claves de campos de una semana en el orden en que conviene asignarlos
 function camposSemana(s){
@@ -719,7 +739,7 @@ const valor=(s,k)=>{const a=s.asign||{};if(!k.includes('.'))return a[k]||'';cons
 function autoSemana(s,reemplazar){
   s.asign=s.asign||{};
   if(s.visita)s.sala_aux=false;
-  if(reemplazar){const keep={};s.asign=keep}
+  if(reemplazar)s.asign=s.asign.temas?{temas:s.asign.temas}:{};   // los títulos no se borran
   const I=indiceHist(eventos(s.semana));
   const usados=new Set(Object.values(asignacionesPlanas(s)).map(n=>personaDe(n)).filter(Boolean).map(p=>p.k));
   // encargado de la sala auxiliar: el mismo todo el mes
@@ -727,6 +747,7 @@ function autoSemana(s,reemplazar){
   for(const k of camposSemana(s)){
     if(valor(s,k))continue;
     if(k==='oracion_fin'&&s.asign.presidente){fijar(s,k,s.asign.presidente);continue}
+    if(s.asign.presidente&&(s.partes||[]).some(p=>k===p.n+'.pri.n'&&esInforme(s,p))){fijar(s,k,s.asign.presidente);continue}
     if(k==='aux_encargado'){const otra=S.find(x=>x!==s&&x.semana.slice(0,7)===mes&&(x.asign||{}).aux_encargado);if(otra){fijar(s,k,otra.asign.aux_encargado);const q=personaDe(otra.asign.aux_encargado);if(q)usados.add(q.k);continue}}
     const c=candidatos(s,k,I,usados)[0];if(!c)continue;
     fijar(s,k,c.p.nombre);usados.add(c.p.k);
@@ -743,6 +764,7 @@ function avisos(s,key,nombre){
     if(!p.sexo)out.push({t:'a',m:'Falta indicar si es varón o mujer.'});
     else if(!info.req(p))out.push({t:'r',m:'No cumple la regla. '+info.regla});
     if(info.est||info.cat==='ancsm'){const e=edad(p,s.semana);if(e!==null&&e<0)out.push({t:'a',m:'La fecha de nacimiento en Gestión parece estar mal ('+p.nac+').'});else if(e!==null&&e<18)out.push({t:'a',m:`Es menor de edad (${e} años): revisá si el tema es apropiado. ${R.menor}`})}
+    if(info.p&&esNeces(info.p)&&!info.informe&&p===personaDe((s.asign||{}).presidente))out.push({t:'a',m:'Es el presidente de esta reunión. '+(temaDe(s,info.p)?'Conviene que este tema lo presente otro anciano.':'Si no es un informe del Cuerpo Gobernante, conviene que lo presente otro anciano.')});
     if(info.p&&TEMA_FAMILIA.test(info.p.titulo+' '+(info.p.ref||'')))out.push({t:'a',m:'El tema trata sobre la familia: confirmá que sea ejemplar en el ámbito familiar.'});
   }
   return out;
@@ -754,7 +776,7 @@ function elegir(s,key,alElegir){
   const I=indiceHist(eventos(s.semana)),usados=new Set(Object.entries(asignacionesPlanas(s)).filter(([k])=>k!==key).map(([,n])=>personaDe(n)).filter(Boolean).map(p=>p.k));
   const info=slotInfo(s,key);if(!info){toast('Este campo no tiene reglas');return}
   const lista=candidatos(s,key,I,usados);
-  const fila=c=>`<tr data-n="${esc(c.p.nombre)}"><td><b>${esc(c.p.nombre)}</b>${c.p.anc?' <span class="tag">Anc.</span>':c.p.sm?' <span class="tag">S.M.</span>':''}${(()=>{const e=edad(c.p,s.semana);return e!==null&&e>=0&&e<18?' <span class="tag r">menor</span>':''})()}${usados.has(c.p.k)?' <span class="tag r">ya tiene parte esta semana</span>':''}</td><td class="sub">${c.ult?fCorta(c.ult)+' (hace '+dias(c.ult,s.semana)+' días)':'Nunca'}</td></tr>`;
+  const fila=c=>`<tr data-n="${esc(c.p.nombre)}"><td><b>${esc(c.p.nombre)}</b>${c.p.anc?' <span class="tag">Anc.</span>':c.p.sm?' <span class="tag">S.M.</span>':''}${(()=>{const e=edad(c.p,s.semana);return e!==null&&e>=0&&e<18?' <span class="tag r">menor</span>':''})()}${c.pres?' <span class="tag">Presidente</span>':usados.has(c.p.k)?' <span class="tag r">ya tiene parte esta semana</span>':''}</td><td class="sub">${c.ult?fCorta(c.ult)+' (hace '+dias(c.ult,s.semana)+' días)':'Nunca'}</td></tr>`;
   modal(`<h2>Elegir · ${esc(info.p?info.p.n+'. '+info.p.titulo:key)}</h2><div class="sub">${esc(info.regla||'')} Ordenados por quién hace más tiempo que no participa en esta clase de asignación.</div>
     <input id="eF" data-libre placeholder="Buscar…" style="margin:10px 0"><div class="tw" style="max-height:60vh;overflow:auto"><table class="tL elegir"><thead><tr><th>Nombre</th><th>Última vez</th></tr></thead><tbody>${lista.map(fila).join('')||'<tr><td colspan="2" class="sub">No hay candidatos que cumplan la regla.</td></tr>'}</tbody></table></div>`);
   ventanaAncha();
@@ -1032,7 +1054,7 @@ function hojaMes(m,mh){mh=mh||m;
       for(const p of ps){const x=P[p.n]||{},pri=x.pri||{},aux=x.aux||{},est=ES_ESTUDIANTE(p.tipo);
         const nm=v=>e(v.n)+(v.a?' - '+e(v.a):'');
         if(est&&conAux&&!cab){h+=`<tr class="cabS"><td></td><td>Sala principal</td><td>Sala auxiliar</td></tr>`;cab=true}
-        const tit=`${p.n}. ${p.min} mins. ${e(p.titulo)}`;
+        const tit=`${p.n}. ${p.min} mins. ${e(p.titulo)}${esNeces(p)&&temaDe(s,p)?': '+e(temaDe(s,p)):''}`;
         if(p.tipo==='estudio'&&s.visita){const ts=temaSC(s.semana);h+=fila(`${p.n}. 30 mins. ${e(ts.titulo||'Discurso de servicio del superintendente de circuito')}`,e(ts.nombre||'Superintendente de circuito'))}
         else if(est&&conAux)h+=`<tr><td>${tit}</td><td>${nm(pri)}</td><td>${nm(aux)}</td></tr>`;
         else h+=fila(tit,nm(pri));
