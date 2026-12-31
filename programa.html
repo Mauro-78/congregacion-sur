@@ -67,18 +67,39 @@ header img{border:2px solid #fff;object-fit:cover}
 
 /* SEMANA */
 .semanaP{position:sticky;top:var(--altoEnc);z-index:10;background:var(--bg-card);border-bottom:1px solid var(--border);padding:8px 14px}
-.week-nav{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:6px}
+.week-nav{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);cursor:pointer;font-family:inherit;flex:none}
-.btn.fl{width:44px;padding:0!important;font-size:22px!important}
+body .btn.fl{min-height:50px;padding:6px 16px;font-size:18px;gap:10px}
+.fle{font-size:32px;line-height:.7;margin-top:-5px}
 .btn:active{opacity:.7}
-.btn.loading{opacity:.6;pointer-events:none}
-#act-icon{font-size:20px;line-height:1}
-.spin{display:inline-block;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
 .week-pill{flex:1;min-width:0;text-align:center;line-height:1.2;color:var(--text)}
 .week-dates{font-size:17px;font-weight:700}
 .week-year{font-size:14px;color:var(--text2)}
-@media(max-width:700px){.semanaP{padding:5px 10px}.week-nav{gap:5px}#btn-act{width:44px;padding:0}.week-dates{font-size:16px}.week-year{font-size:13px}}
+/* celular parado: la fecha arriba y los dos botones grandes abajo, mitad y mitad */
+@media(max-width:599px){.semanaP{padding:6px 10px 8px}
+  .week-nav{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+  .week-pill{grid-area:1/1/2/3;display:flex;align-items:baseline;justify-content:center;gap:7px;padding-right:64px;padding-left:64px;white-space:nowrap}
+  .week-nav .hoy{grid-area:1/2;justify-self:end;z-index:1}
+  .ant{grid-area:2/1}.sig{grid-area:2/2}
+  .week-dates{font-size:18px}.week-year{font-size:15px}}
+@media(max-width:359px){.week-pill{padding-left:0;padding-right:58px}}
+
+/* LO MÍO: las asignaciones de quien entró */
+:root{--yo:#fff0a8;--yoB:#d99a00;--yoT:#1a1a1e}
+[data-tema=oscuro]{--yo:#4d3d05;--yoB:#ffcb3d;--yoT:#fff}
+mark.yo{background:none;color:inherit;font-weight:800}
+mark.yo::before{content:'⭐\00a0'}
+body main .mia{background:var(--yo);box-shadow:inset 6px 0 0 var(--yoB)}
+.mia .row-label,.mia .parte-rol,.mia .row-value,.mia .parte-quien{color:var(--yoT)}
+.mia .row-value,.mia .parte-quien{font-size:17px!important}
+.mia .row-label,.mia .parte-rol{font-size:14px}
+.mia .parte-rol a{color:inherit}
+.misA{background:var(--yo);color:var(--yoT);border:2px solid var(--yoB);border-radius:var(--radius);padding:12px 14px;margin-bottom:18px;font-size:17px;line-height:1.35}
+.misA h2{font-size:18px;line-height:1.25;margin-bottom:4px}
+.misA .dia{font-weight:800;margin-top:8px}
+.misA ul{margin:2px 0 0 22px}
+.misA li{margin-top:3px;overflow-wrap:anywhere}
+.reint{text-align:center;padding:26px 14px;font-size:18px}.reint .btn{margin-top:14px;font-size:18px;min-height:50px}
 
 /* MAIN */
 main { max-width: 680px; margin: 0 auto; padding: 16px 14px 0; }
@@ -201,6 +222,7 @@ main { max-width: 680px; margin: 0 auto; padding: 16px 14px 0; }
 .parte-rol { font-size: 12px; color: var(--text3); margin-bottom: 2px; }
 .parte-quien { font-size: 14px; font-weight: 500; color: var(--text); }
 
+.sala-tag.mia { display: block; font-size: 16px; color: var(--yoT); }
 .sala-tag {
   display: inline-block;
   font-size: 11px;
@@ -241,12 +263,15 @@ main { max-width: 680px; margin: 0 auto; padding: 16px 14px 0; }
   .week-nav,main{max-width:1500px}
   .week-pill{display:flex;align-items:baseline;justify-content:center;gap:10px}
   .week-dates{font-size:20px}.week-year{font-size:17px}
-  main{padding:18px 20px 0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:24px;align-items:start}
+  main{padding:18px 20px 0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:24px;align-items:start}
   .section{min-width:0}
-  .sec1{grid-column:1;grid-row:1}
-  .sec2{grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:14px;align-items:start}
+  .misA{grid-column:1/-1;grid-row:1;display:flex;flex-wrap:wrap;gap:0 48px}.misA h2{flex:1 1 100%}
+  .mia .row-label,.mia .parte-rol{font-size:15px}
+  .sec1{grid-column:1;grid-row:2}
+  .sec2{grid-column:1;grid-row:3;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:14px;align-items:start}
   .sec2 .section-header{grid-column:1/-1}
-  .sec3{grid-column:2;grid-row:1/span 2}
+  .sec3{grid-column:2;grid-row:2/span 2}
+  .reint{grid-column:1/-1}
   .section-title-text{font-size:18px}
   .card-day{font-size:16px}.card-date{font-size:15px;color:var(--text2)}
   .titulo-disc{font-size:18px}
@@ -269,14 +294,17 @@ main { max-width: 680px; margin: 0 auto; padding: 16px 14px 0; }
 <style>body.sin-sesion{visibility:hidden}</style>
 <script>
 // Solo para usuarios del portal Congregación Sur
+// nombre sin tildes, mayúsculas ni signos, para comparar
+const __nomN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z ]/g,'').replace(/\s+/g,' ').trim();
 async function __gate(){
   try{
     const sb=supabase.createClient('https://bdqctkzdysvkpqpfzbmx.supabase.co','sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4',{auth:{persistSession:true,storageKey:'congsur-sesion'}});
     const {data:{session}}=await sb.auth.getSession();
     if(!session){location.href='./?volver=programa';return false}
-    const {data:ses}=await sb.rpc('mi_sesion');
+    const [{data:ses},{data:noms}]=await Promise.all([sb.rpc('mi_sesion'),sb.rpc('mis_nombres')]);   // si mis_nombres falla, alcanza con el nombre de la sesión
     if(!ses||!ses.activo||ses.debe_cambiar_clave){location.href='./';return false}
     window.__veNL=!!ses.es_super||(ses.permisos||[]).some(x=>x.app==='necesidades');
+    window.__yo=new Set([ses.nombre,...(Array.isArray(noms)?noms:[])].map(__nomN).filter(Boolean));
     window.__sb=sb;document.body.classList.remove('sin-sesion');return true;
   }catch(e){location.href='./?volver=programa';return false}
 }
@@ -367,14 +395,13 @@ window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nom
   <button class="btnTema" onclick="cambiarTema()">🌙</button>
 </header>
 <div class="semanaP"><div class="week-nav">
-  <button class="btn fl" onclick="changeWeek(-1)" aria-label="Semana anterior">‹</button>
+  <button class="btn p fl ant" onclick="changeWeek(-1)" aria-label="Semana anterior"><span class="fle" aria-hidden="true">‹</span>Anterior</button>
   <div class="week-pill">
     <div class="week-dates" id="week-dates"></div>
     <div class="week-year" id="week-year"></div>
   </div>
-  <button class="btn" onclick="goToday()">Hoy</button>
-  <button class="btn fl" onclick="changeWeek(1)" aria-label="Semana siguiente">›</button>
-  <button class="btn" id="btn-act" onclick="actualizarDesdeDrive()" aria-label="Actualizar"><span id="act-icon">↻</span><span class="tl">Actualizar</span></button>
+  <button class="btn hoy" onclick="goToday()">Hoy</button>
+  <button class="btn p fl sig" onclick="changeWeek(1)" aria-label="Semana siguiente">Siguiente<span class="fle" aria-hidden="true">›</span></button>
 </div></div>
 
 <main id="content"></main>
@@ -411,12 +438,11 @@ let turnos = [];
 let reuniones = [];
 
 // ---- ACTUALIZACIÓN DESDE GOOGLE DRIVE ----
-async function actualizarDesdeDrive() {
-  const btn = document.getElementById('btn-act');
-  const icon = document.getElementById('act-icon');
-  btn.classList.add('loading');
-  icon.innerHTML = '<span class="spin">↻</span>';
-  toast('Actualizando...');
+let ultimaCarga = 0, cargando = false, fallo = false;
+async function actualizarDesdeDrive(callado) {
+  if (cargando) return;
+  cargando = true;
+  if (!callado) toast('Actualizando...');
 
   const fetchCSV = (url) => fetch(url, {cache: 'no-store'})
     .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
@@ -437,16 +463,25 @@ async function actualizarDesdeDrive() {
     const ahora = new Date().toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'});
     const info = `Actualizado: ${ahora} | Disc:${discursos.length} Turn:${turnos.length} Reu:${reuniones.length}`;
     document.getElementById('update-info').textContent = info;
-    toast('\u2713 Programa actualizado');
+    if (!callado) toast('\u2713 Programa actualizado');
+    ultimaCarga = Date.now(); fallo = false;
     render();
   } catch(e) {
     document.getElementById('update-info').textContent = 'Error: ' + e.message;
-    toast(discursos.length || turnos.length || reuniones.length ? 'Sin conexi\u00f3n. Queda lo \u00faltimo cargado' : 'No se pudo cargar. Toc\u00e1 \u21bb');
+    if (discursos.length || turnos.length || reuniones.length) { if (!callado) toast('Sin conexi\u00f3n. Queda lo \u00faltimo cargado'); }
+    else { fallo = true; render(); }
   }
 
-  btn.classList.remove('loading');
-  icon.innerHTML = '↻';
+  cargando = false;
 }
+// Sin botón: el programa se actualiza solo al abrir y al volver a la página después de un rato
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && window.__sb && Date.now() - ultimaCarga > 120000) actualizarDesdeDrive(true);
+});
+
+// ---- LO MÍO ----
+const esYo = n => !!n && !!window.__yo && window.__yo.has(__nomN(n));
+const conMarca = n => n ? (esYo(n) ? `<mark class="yo">${__esc(n)}</mark>` : __esc(n)) : '';
 
 function parsearCSV(text) {
   const lines = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n');
@@ -486,19 +521,22 @@ async function cargarDiscursosPortal(){
     sb.from('conf_salidas').select('fecha,conferenciante,destino,bosquejo,texto,destinos').order('fecha')
   ]);
   if(p.error) throw p.error; if(s.error) throw s.error;
-  const sal={};
+  const sal={},salMio={};
+  const deSur=c=>!c||/^\s*sur\b/i.test(c);   // un visitante con el mismo nombre no soy yo
   for(const x of s.data){
     const ds=(x.destinos&&x.destinos.length)?x.destinos:(x.destino?[{c:x.destino,b:x.bosquejo}]:[]),ig=ds.every(d=>(d.b||null)===((ds[0]||{}).b||null)),tc=c=>String(c||'').toLowerCase().replace(/(^|\s|\()([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase()),ly=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
-      const t=x.conferenciante?`${x.conferenciante}${ds.length?' → '+ly(ds.map(d=>tc(d.c)+(!ig&&d.b?' (N.º '+d.b+')':''))):''}${ig&&ds[0]&&ds[0].b?' (N.º '+ds[0].b+')':''}`:(x.texto||'');
+      const t=x.conferenciante?`${conMarca(x.conferenciante)}${__esc(ds.length?' → '+ly(ds.map(d=>tc(d.c)+(!ig&&d.b?' (N.º '+d.b+')':''))):'')}${__esc(ig&&ds[0]&&ds[0].b?' (N.º '+ds[0].b+')':'')}`:__esc(x.texto||'');
+    if(esYo(x.conferenciante))(salMio[x.fecha]=salMio[x.fecha]||[]).push('Discurso en otra congregación'+(ds.length?': '+ly(ds.map(d=>tc(d.c))):''));
     if(!t) continue; (sal[x.fecha]=sal[x.fecha]||[]).push(t);
   }
   const fechas=new Set(p.data.map(x=>x.fecha));
   const lista=p.data.filter(x=>x.tipo!=='vacio').map(x=>{
     const tit=x.titulo||'';
     return {d:x.fecha,titulo:__esc(x.bosquejo&&tit?`${tit} (N.º ${x.bosquejo})`:tit),
-      conf:__esc([x.conferenciante,x.congregacion].filter(Boolean).join(' · ')),salen:__esc((sal[x.fecha]||[]).join(' / '))};
+      conf:[deSur(x.congregacion)?conMarca(x.conferenciante):__esc(x.conferenciante),__esc(x.congregacion)].filter(Boolean).join(' · '),salen:(sal[x.fecha]||[]).join(' / '),
+      mio:[...(deSur(x.congregacion)&&esYo(x.conferenciante)?['Discurso público'+(tit?': '+tit:'')]:[]),...(salMio[x.fecha]||[])]};
   });
-  for(const f in sal) if(!fechas.has(f)) lista.push({d:f,titulo:'',conf:'',salen:__esc(sal[f].join(' / '))});
+  for(const f in sal) if(!fechas.has(f)) lista.push({d:f,titulo:'',conf:'',salen:sal[f].join(' / '),mio:salMio[f]||[]});
   lista.sort((a,b)=>a.d<b.d?-1:1);
   discursos=lista;
 }
@@ -527,18 +565,21 @@ async function cargarVMCPortal(){
   const {data,error}=await sb.from('vmc_semanas').select('semana,partes,asign,sala_aux').order('semana');
   if(error||!data||!data.length) return false;
   const E=__esc,EST=['lectura','estudiante','est_discurso'];
-  const par=(v,ayu)=>v?[v.n,ayu?v.a:''].filter(Boolean).join(' - '):'';
-  reuniones=data.map(w=>{const a=w.asign||{},ps=[];const add=(rol,q)=>ps.push({rol:E(rol),quien:E(q||'')});
-    add('Oración',a.oracion_ini);add('Palabras de introducción',a.presidente);
+  par=(v,ayu)=>v?[v.n,ayu?v.a:''].filter(Boolean).map(conMarca).join(' - '):'';
+  reuniones=data.map(w=>{const a=w.asign||{},ps=[],mio=[];const add=(rol,q)=>ps.push({rol:E(rol),quien:q||''});   // q ya viene listo para mostrar (conMarca)
+    if(esYo(a.presidente))mio.push('Presidente de Vida y Ministerio');if(esYo(a.oracion_ini))mio.push('Oración de inicio');if(w.sala_aux&&esYo(a.aux_encargado))mio.push('Encargado de la sala auxiliar');
+    add('Oración',conMarca(a.oracion_ini));add('Palabras de introducción',conMarca(a.presidente));
     let sec='';const T={tesoros:'TESOROS DE LA BIBLIA',maestros:'SEAMOS MEJORES MAESTROS',vida:'NUESTRA VIDA CRISTIANA'};
     for(const p of (w.partes||[])){
       if(p.sec!==sec){sec=p.sec;ps.push({rol:`<span class="vsec ${sec}"><span class="ico">${ICO[sec]}</span>${T[sec]}</span>`,quien:''})}
       const x=(a.p||{})[p.n]||{},tema=/necesidades de la congregaci/i.test(p.titulo)?String((a.temas||{})[p.n]||''):'',rol=`${p.n}. ${p.min} mins. ${p.titulo}${tema?': '+tema:''}`;
+      for(const [v,sala] of [[x.pri,''],[EST.includes(p.tipo)&&w.sala_aux?x.aux:null,' (sala auxiliar)']])if(v){
+        if(esYo(v.n))mio.push(`${p.n}. ${p.titulo}${sala}`);else if(p.tipo==='estudiante'&&esYo(v.a))mio.push(`${p.n}. ${p.titulo}, como ayudante${sala}`)}
       if(EST.includes(p.tipo)){const ayu=p.tipo==='estudiante',pri=par(x.pri,ayu),aux=w.sala_aux?par(x.aux,ayu):'';add(rol,[pri,aux].filter(Boolean).join(' · '))}
-            else{add(rol,x.pri&&x.pri.n);if(window.__veNL&&/necesidades de la congregaci/i.test(p.titulo))ps[ps.length-1].nl=w.semana}   // solo los ancianos pueden pasar a Necesidades locales
+            else{add(rol,conMarca(x.pri&&x.pri.n));if(window.__veNL&&/necesidades de la congregaci/i.test(p.titulo))ps[ps.length-1].nl=w.semana}   // solo los ancianos pueden pasar a Necesidades locales
     }
-    add('Palabras de conclusión',a.presidente);add('Oración',a.oracion_fin);
-    return {semana:w.semana,salaAux:w.sala_aux?E(a.aux_encargado||''):'',partes:ps}});
+    add('Palabras de conclusión',conMarca(a.presidente));add('Oración',conMarca(a.oracion_fin));if(esYo(a.oracion_fin))mio.push('Oración final');
+    return {semana:w.semana,salaAux:w.sala_aux?conMarca(a.aux_encargado):'',partes:ps,mio}});
   return true;
 }
 
@@ -549,13 +590,15 @@ async function cargarTurnosPortal(){
   const [r,e]=await Promise.all([sb.from('turnos_reuniones').select('fecha,reunion,cancelada,motivo,a').order('fecha'),sb.from('turnos_eventos').select('tipo,fecha,fecha_precursores,titulo')]);
   if(r.error) throw r.error; if(e.error) throw e.error;
   const DN=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
-  const j=(...xs)=>__esc(xs.filter(Boolean).join(' / '));
+  const j=(...xs)=>xs.filter(Boolean).map(conMarca).join(' / ');
+  const TAR=[['Lector','lector'],['Sonido','sonido1','sonido2'],['Plataforma','plataforma'],['Micrófonos','mic1','mic2'],['Acomodador en el auditorio','ac_aud'],['Acomodador en la entrada','ac_ent'],['Presidente','presidente'],['Revistas','revistas'],['Publicaciones','publicaciones']];
   // En la semana de la visita del superintendente de circuito no hay lector
   const lun=f=>{const d=new Date(f+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toDateString()};
   const visitas=new Set(e.data.filter(x=>x.tipo==='visita').map(x=>lun(x.fecha)));
   turnos=r.data.map(x=>{const a=x.a||{},d=new Date(x.fecha+'T12:00:00');
     return {fecha:x.fecha,dia:DN[d.getDay()]+(x.motivo&&!x.cancelada?' ('+__esc(x.motivo)+')':''),finde:x.reunion==='finde',cancelada:x.cancelada,motivo:__esc(x.motivo||''),
-      lector:visitas.has(lun(x.fecha))?'':j(a.lector),sonido:j(a.sonido1,a.sonido2),plat:j(a.plataforma),mic:j(a.mic1,a.mic2),acAud:j(a.ac_aud),acEnt:j(a.ac_ent),pres:j(a.presidente),rev:j(a.revistas),pub:j(a.publicaciones)}});
+      lector:visitas.has(lun(x.fecha))?'':j(a.lector),sonido:j(a.sonido1,a.sonido2),plat:j(a.plataforma),mic:j(a.mic1,a.mic2),acAud:j(a.ac_aud),acEnt:j(a.ac_ent),pres:j(a.presidente),rev:j(a.revistas),pub:j(a.publicaciones),
+      mio:x.cancelada?[]:TAR.filter(([n,...cs])=>!(n==='Lector'&&visitas.has(lun(x.fecha)))&&cs.some(c=>esYo(a[c]))).map(t=>t[0])}});
   eventosTurnos=e.data.filter(x=>x.tipo==='visita'&&x.fecha_precursores).map(x=>({fecha:x.fecha_precursores}));
 }
 
@@ -708,7 +751,12 @@ function render() {
   const trs = turnos.filter(t => t.fecha >= mon && t.fecha <= sunISO);
   const reunion = reuniones.find(r => r.semana === mon);
 
-  let html = '';
+  if (fallo) {
+    document.getElementById('content').innerHTML = `<div class="reint">No se pudo cargar el programa.<br>Fijate si tenés internet.<br><button class="btn p" onclick="actualizarDesdeDrive()">Probar de nuevo</button></div>`;
+    return;
+  }
+
+  let html = misAsignaciones(discs, trs, reunion);
 
   // SECCIÓN 1 — DISCURSO
   html += `<div class="section sec1">
@@ -797,7 +845,26 @@ function render() {
   });
   html += `</div>`;
 
-  document.getElementById('content').innerHTML = html;
+  const cont = document.getElementById('content');
+  cont.innerHTML = html;
+  cont.querySelectorAll('mark.yo').forEach(m => { const f = m.closest('.row,.parte-row,.sala-tag'); if (f) f.classList.add('mia'); });
+}
+
+// Recuadro de arriba: todo lo que tiene esa semana quien entró, por día
+function misAsignaciones(discs, trs, reunion) {
+  const dias = {};
+  const sumar = (f, xs) => { if (xs && xs.length) (dias[f] = dias[f] || []).push(...xs); };
+  const entre = trs.find(t => !t.finde);
+  if (reunion && !(entre && entre.cancelada)) sumar(entre ? entre.fecha : '', reunion.mio);
+  trs.forEach(t => sumar(t.fecha, t.mio));
+  discs.forEach(d => sumar(d.d, d.mio));
+  const fs = Object.keys(dias).sort();
+  if (!fs.length) return '';
+  const DN = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  const nom = f => { if (!f) return 'Reunión de entre semana'; const d = new Date(f + 'T12:00:00'); return `${DN[d.getDay()]} ${d.getDate()} de ${MONTHSFULL[d.getMonth()]}`; };
+  const actual = currentMonday.getTime() === getMondayOf(new Date()).getTime();
+  return `<section class="misA"><h2>⭐ ${actual ? 'Lo que te toca esta semana' : 'Lo que te toca en la semana elegida'}</h2>${fs.map(f =>
+    `<div><div class="dia">${nom(f)}</div><ul>${dias[f].map(x => `<li>${__esc(x)}</li>`).join('')}</ul></div>`).join('')}</section>`;
 }
 
 // ---- LOGO ----
