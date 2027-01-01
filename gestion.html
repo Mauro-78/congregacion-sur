@@ -209,6 +209,9 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
  body.impFicha .cont{display:none}body.impFicha .fondoM{position:static;background:none;padding:0}body.impFicha .modal{box-shadow:none;border:0;width:100%}
  body.impFicha .tMw{max-height:none;overflow:visible}body:not(.impFicha) #capa{display:none}}
 
+/* la ficha se imprime siempre con los colores de día, aunque esté puesto el modo noche */
+@media print{html[data-tema=oscuro]:has(body.impFicha){color-scheme:light}[data-tema=oscuro] body.impFicha{color-scheme:light;--fondo:#fff;--card:#fff;--card2:#eef1f6;--modal:#fff;--inp:#fff;--linea:#d8dee8;--txt:#1b2230;--sub:#5d6878;--lab:#3a4555;--bGris:#eef1f6;--bGrisTx:#1b2230;--bLinea:#d0d7e2;--ibg:#e3edff;--itx:#1d4fb8;color:var(--txt);background:#fff}
+ [data-tema=oscuro] body.impFicha .tM tr.fReg td{background:#e8f5e9}[data-tema=oscuro] body.impFicha .tM tr.fAux td{background:#fff8e1}[data-tema=oscuro] body.impFicha .tM td.hot{color:#d93025}[data-tema=oscuro] body.impFicha .oriC{color:var(--azul)}}
 .tM tr.fAnio td{background:var(--ibg);color:var(--itx);font-weight:800;font-size:15px;padding:8px 10px!important;border-top:3px solid var(--azul)!important;text-align:left}.tM tr.fAnio span{font-weight:600}
 @media screen and (max-width:760px){.tM tr.fAnio td{display:block}}
 @media print{#ficha tr.fAnio{break-after:avoid}#ficha tr.fAnio td{background:#e3edff;color:#1d4fb8;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
