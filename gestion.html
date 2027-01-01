@@ -1086,7 +1086,7 @@ const perAS=(mes,anioServ)=>String(mes).padStart(2,'0')+'-'+(mes>=9?anioServ-1:a
 
 function pintarArchivos(f,i){
   const box=$('#fArch');if(!box)return;const l=f.archivos||[];
-  box.innerHTML=l.length?`<div class="card arcH"><b>📎 Respaldo de otra congregación</b>${l.map(a=>`<div class="arcF"><span>${esc(a.archivo||'archivo')} <span class="sub">· ${esc(a.origen)} · ${esc(a.subido)}${a.por?' · '+esc(a.por):''}</span></span><span class="sp"></span><button class="btn s" data-av="${a.id}">👁 Ver</button>${PUEDE?`<button class="btn s d" data-ab="${a.id}">🗑</button>`:''}</div>`).join('')}</div>`:'';
+  box.innerHTML=l.length?`<div class="card arcH"><b>📎 Respaldo de otra congregación</b>${l.map(a=>`<div class="arcF"><span>${esc(a.archivo||'archivo')} <span class="sub">· ${esc(a.origen)} · ${esc(a.subido)}${a.por?' · '+esc(a.por):''}</span></span><span class="sp"></span><button class="btn s" data-av="${a.id}">👁 Ver</button>${SECRE?`<button class="btn s d" data-ab="${a.id}">🗑</button>`:''}</div>`).join('')}</div>`:'';
   box.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{const a=l.find(x=>x.id==b.dataset.av);const w=window.open('','_blank');
     const {data,error}=await sb.storage.from('gestion').createSignedUrl(a.ruta,300);if(error){if(w)w.close();return toast('Error: '+error.message)}if(w)w.location=data.signedUrl;else location.href=data.signedUrl});
   box.querySelectorAll('[data-ab]').forEach(b=>b.onclick=async()=>{if(!await preguntar('Los meses cargados no se tocan.',{titulo:'¿Borrar este archivo de respaldo?',si:'Sí, borrar',peligro:true}))return;
