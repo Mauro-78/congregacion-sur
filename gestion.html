@@ -157,7 +157,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .tE td.per,.tE th:first-child{position:sticky;left:0;z-index:2;background:var(--card2)}.tE tr.fReg td.per{background:#e8f5e9}.tE tr.fAux td.per{background:#fff8e1}
 .eAcc{position:sticky;bottom:-20px;background:var(--modal);padding:10px 0 4px;margin-bottom:-4px;align-items:center}.eAcc .sp{flex:1}
 
-@media(max-width:760px){
+@media screen and (max-width:760px){
  .tCard thead{display:none}.tCard,.tCard tbody{display:block;width:100%}
  .tCard tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;border-top:1px solid var(--linea)}
  .tCard tbody td{border:0!important;padding:5px 12px!important;display:flex;flex-direction:column;gap:2px;font-size:14.5px;min-width:0}
@@ -208,6 +208,13 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 @media print{header,.aviso2,.filtros,.barra .btn,.xCerrar,.fNav,.fAcc{display:none!important}
  body.impFicha .cont{display:none}body.impFicha .fondoM{position:static;background:none;padding:0}body.impFicha .modal{box-shadow:none;border:0;width:100%}
  body.impFicha .tMw{max-height:none;overflow:visible}body:not(.impFicha) #capa{display:none}}
+
+/* S-21 impreso: datos como en la ficha y cada mes en un renglón, siempre con colores de día */
+.kvs.soloPrint{display:none}
+@media print{.fS21{--txt:#1b2230;--sub:#5d6878;--card:#fff;--card2:#eef1f6;--linea:#d8dee8;--azul:#1e6be6;background:#fff!important;color:var(--txt);border-color:var(--linea)}body .tImp{color:#1b2230}
+ .fS21 .fDat,.fS21 .fCab .sub{display:none}.fS21 .kvs.soloPrint{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 12px;margin:6px 0 10px}.fS21 .kv{font-size:13px}.fS21 .kv span{font-size:11px}
+ .fS21 .tw{overflow:visible}.fS21 .tCard{font-size:12.5px}.fS21 .tCard th{position:static;font-size:10.5px;padding:5px 6px}.fS21 .tCard td{padding:4px 6px}.fS21 .tCard td:not(:nth-child(6)){white-space:nowrap}.fS21 tr{break-inside:avoid}
+ .fS21 .tM td.hot{color:#d93025!important}.fS21 tr.fReg td{background:#e8f5e9!important}.fS21 tr.fAux td{background:#fff8e1!important}}
 
 #movBar{position:fixed;left:0;right:0;bottom:0;z-index:900;background:var(--card,#fff);color:var(--txt,#111);border-top:2px solid #1e6be6;box-shadow:0 -4px 16px #0003;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .movBs{display:flex;flex-wrap:wrap;gap:6px}.movBs .btn{min-height:42px}.movOn{outline:3px solid #1e6be6;outline-offset:-3px;background:#e8f0fd!important}[data-tema=oscuro] .movOn{background:#1a2638!important}[data-mv]{cursor:pointer}.mvC{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
@@ -499,7 +506,7 @@ async function datos(){
   (data.inf||[]).forEach(([n,p,s,h,ho,e,o,g,x])=>{n=String(n||'').trim();if(!n||!/^\d{2}-\d{4}$/.test(p||''))return;
     (H[n.toUpperCase()]=H[n.toUpperCase()]||[]).push({n,p,k:+p.slice(3)*100+ +p.slice(0,2),s:String(s||'').trim(),h:String(h??'').trim(),ho:String(ho??'').trim(),e:String(e??'').trim(),o:String(o||''),g:String(g??'').trim(),x:String(x||'').trim()})});
   Object.values(H).forEach(l=>l.sort((a,b)=>a.k-b.k));
-  const pubs=(data.pubs||[]).map(([n,g,s,c,r,nac,bau,cel,tel])=>({n:String(n).trim(),g:g||'',s:String(s||'').trim(),c:c||'',r:r||'',nac:nac||'',bau:bau||'',cel:cel||'',tel:tel||''}));
+  const pubs=(data.pubs||[]).map(([n,g,s,c,r,nac,bau,cel,tel,dir,sx])=>({dir:dir||'',sx:sx||'',n:String(n).trim(),g:g||'',s:String(s||'').trim(),c:c||'',r:r||'',nac:nac||'',bau:bau||'',cel:cel||'',tel:tel||''}));
   const asis=(data.asis||[]).map(([f,p,t,pr,v,tot])=>{const m=String(f||'').match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return null;
     const mesF=m[2]+'-'+m[1];let tipo=String(t||'').trim();if(!tipo){const d=new Date(+m[1],+m[2]-1,+m[3]).getDay();tipo=d===0||d===6?'Fin de semana':'Entre semana'}
     return {f:m[0],per:/^\d{2}-\d{4}$/.test(p||'')?p:mesF,mesF,tipo,total:+tot||((+pr||0)+(+v||0))}}).filter(Boolean);
@@ -680,7 +687,7 @@ async function vS21(){
     <div class="sub noPrint" style="margin:0 0 8px">${ps.length} ficha${ps.length!==1?'s':''}</div>`+(ps.map(p=>{const ms=(G.H[p.n.toUpperCase()]||[]).filter(m=>per.has(m.p));
     let tot=0;ms.forEach(m=>tot+=num(m.h));
     return `<div class="card fS21"><div class="fCab"><b>${esc(p.n)}</b><span class="sub">${[p.r,p.c||'Inactivo','Grupo '+(p.g||'—')].filter(Boolean).map(esc).join(' · ')}</span></div>
-      <div class="sub fDat">Nac.: ${esc(p.nac||'—')} · Bautismo: ${esc(p.bau||'—')} · Cel.: ${esc(p.cel||'—')}${p.tel?' · Tel.: '+esc(p.tel):''}</div>
+      <div class="sub fDat">${p.dir?`Dir.: ${esc(p.dir)} · `:''}Nac.: ${esc(p.nac||'—')} · Bautismo: ${esc(p.bau||'—')} · Cel.: ${esc(p.cel||'—')}${p.tel?' · Tel.: '+esc(p.tel):''}</div>${datosImp(p)}
       <div class="tw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${ms.map(m=>`<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${m.x?`<span class="oriC">🔁 ${esc(m.x)}</span> `:''}${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
       ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div>${S21C.prom?promPR(ms):''}</div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
@@ -694,6 +701,12 @@ function sugS21(){
   const l=G.pubs.filter(p=>{const n=norm(p.n);return pal.every(x=>n.includes(x))}).sort((a,b)=>a.n.localeCompare(b.n,'es'));
   box.innerHTML=l.length?l.map((p,i)=>`<button type="button" data-u="${i}"><b>${esc(p.n)}</b><span class="sub">${esc([p.g?'Grupo '+p.g:'',p.c||'Inactivo'].filter(Boolean).join(' · '))}</span></button>`).join(''):'<div class="sub">No hay nadie con ese nombre.</div>';
   box.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{S21C.uno=l[+b.dataset.u].n;vS21()});
+}
+
+// Datos completos para la hoja impresa, iguales a los de la ficha
+function datosImp(p){
+  const eN=anios(p.nac),eB=anios(p.bau),kv=(l,v,x)=>`<div class="kv"><span>${l}</span><b>${esc(v||'—')}${x?` <small>(${x})</small>`:''}</b></div>`;
+  return `<div class="kvs soloPrint">${kv('Dirección',p.dir)}${kv('Celular',p.cel)}${kv('Teléfono',p.tel)}${kv('Varón/Mujer',p.sx==='H'?'Varón':p.sx==='M'?'Mujer':'')}${kv('Condición',p.c||'Inactivo')}${kv('Grupo',p.g?'Grupo '+p.g:'')}${kv('Responsabilidad',p.r)}${kv('Fecha de nacimiento',p.nac,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',p.bau,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>`;
 }
 
 // Resumen de promedios como P. Regular, por año de servicio (sep–ago), dentro del rango elegido
