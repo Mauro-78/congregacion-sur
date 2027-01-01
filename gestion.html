@@ -473,19 +473,20 @@ async function verFicha(i){
     <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><div class="fTopB">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button>':''}<button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div></div>
     <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Varón/Mujer',f.sexo==='H'?'Varón':f.sexo==='M'?'Mujer':'— (falta indicar)')}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
-    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button><button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button>${ADMIN?'<button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
+    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button>':''}${SECRE?'<button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button><button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div><div id="fArch"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${m.origen?`<span class="oriC">🔁 ${esc(m.origen)}</span> `:''}${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
   const tw=$('#ficha .tMw');if(tw){tw.scrollTop=tw.scrollHeight;if(esCel()){const u=tw.querySelector('tbody tr:last-child');if(u)setTimeout(()=>u.scrollIntoView({block:'end'}),50)}}
   document.querySelectorAll('#ficha [data-n]').forEach(b=>b.onclick=()=>verFicha(i+(+b.dataset.n)));
-  $('#bFCsv').onclick=()=>descargar(`ficha_${f.nombre}.csv`,[['Período','Servicio','Horas','H otros','Estudios','Observaciones','Grupo'],...f.meses.map(m=>[m.periodo,m.servicio,m.horas,m.hOtros,m.estudios,m.observac,m.grupo])]);
-  $('#bFImp').onclick=()=>{document.body.classList.add('impFicha');window.print();setTimeout(()=>document.body.classList.remove('impFicha'),500)};
+  if($('#bFCsv'))$('#bFCsv').onclick=()=>descargar(`ficha_${f.nombre}.csv`,[['Período','Servicio','Horas','H otros','Estudios','Observaciones','Grupo'],...f.meses.map(m=>[m.periodo,m.servicio,m.horas,m.hOtros,m.estudios,m.observac,m.grupo])]);
+  if($('#bFImp'))$('#bFImp').onclick=()=>{document.body.classList.add('impFicha');window.print();setTimeout(()=>document.body.classList.remove('impFicha'),500)};
   if($('#bProm'))$('#bProm').onclick=()=>promedios(f,reg);
   if($('#bDel'))$('#bDel').onclick=()=>eliminarPub(f);
   $('#bVerD').onclick=()=>{LS('verDatos',verDatos()?'0':'1');verFicha(i)};
   if($('#bDat'))$('#bDat').onclick=()=>editarDatos(f,i);
-  if($('#bEdit')){$('#bEdit').onclick=()=>editarMeses(f,i);$('#bMes').onclick=()=>agregarMes(f,i);$('#bHist').onclick=()=>traerHistorial(f,i)}
+  if($('#bEdit')){$('#bEdit').onclick=()=>editarMeses(f,i);$('#bMes').onclick=()=>agregarMes(f,i)}
+  if($('#bHist'))$('#bHist').onclick=()=>traerHistorial(f,i);
   pintarArchivos(f,i);
   if(VISTA[i+1])traerFicha(VISTA[i+1].nombre).catch(()=>{});
 }
@@ -817,7 +818,7 @@ function mesAGrupo(){
 
 // ===== Alta y baja de publicadores (administradores) =====
 let ADMIN=false;
-// Solo el secretario (Usuarios y permisos, Responsabilidades) y el superusuario: alta de publicadores, CSV e imprimir la lista
+// Solo el secretario (Usuarios y permisos, Responsabilidades) y el superusuario: alta, baja, historial de otra congregación, CSV e imprimir (lista y ficha)
 let SECRE=false;
 const IGN=['DE','DEL','LA','LAS','LOS','Y','VDA'];
 const tokens=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z]+/g,' ').trim().split(' ').filter(t=>t.length>=2&&!IGN.includes(t));
