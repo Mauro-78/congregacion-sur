@@ -209,11 +209,13 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
  body.impFicha .cont{display:none}body.impFicha .fondoM{position:static;background:none;padding:0}body.impFicha .modal{box-shadow:none;border:0;width:100%}
  body.impFicha .tMw{max-height:none;overflow:visible}body:not(.impFicha) #capa{display:none}}
 
+.fS21 .tM tr.fAnio td{background:var(--ibg);color:var(--itx);font-weight:800;font-size:15px;padding:8px 10px!important;border-top:3px solid var(--azul)!important;text-align:left}.fS21 tr.fAnio span{font-weight:600}
+@media screen and (max-width:760px){.fS21 .tM tr.fAnio td{display:block}}
 /* S-21 impreso: datos como en la ficha y cada mes en un renglón, siempre con colores de día */
 .kvs.soloPrint{display:none}
-@media print{.fS21{--txt:#1b2230;--sub:#5d6878;--card:#fff;--card2:#eef1f6;--linea:#d8dee8;--azul:#1e6be6;background:#fff!important;color:var(--txt);border-color:var(--linea)}body .tImp{color:#1b2230}
+@media print{.fS21{--txt:#1b2230;--sub:#5d6878;--card:#fff;--card2:#eef1f6;--linea:#d8dee8;--azul:#1e6be6;--ibg:#e3edff;--itx:#1d4fb8;background:#fff!important;color:var(--txt);border-color:var(--linea)}body .tImp{color:#1b2230}
  .fS21 .fDat,.fS21 .fCab .sub{display:none}.fS21 .kvs.soloPrint{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 12px;margin:6px 0 10px}.fS21 .kv{font-size:13px}.fS21 .kv span{font-size:11px}
- .fS21 .tw{overflow:visible}.fS21 .tCard{font-size:12.5px}.fS21 .tCard th{position:static;font-size:10.5px;padding:5px 6px}.fS21 .tCard td{padding:4px 6px}.fS21 .tCard td:not(:nth-child(6)){white-space:nowrap}.fS21 tr{break-inside:avoid}
+ .fS21 .tw{overflow:visible}.fS21 .tCard{font-size:12.5px}.fS21 .tCard th{position:static;font-size:10.5px;padding:5px 6px}.fS21 .tCard td{padding:4px 6px}.fS21 .tCard td:not(:nth-child(6)){white-space:nowrap}.fS21 tr{break-inside:avoid}.fS21 .tM tr.fAnio td{font-size:12.5px;padding:5px 6px!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.fS21 tr.fAnio{break-after:avoid}
  .fS21 .tM td.hot{color:#d93025!important}.fS21 tr.fReg td{background:#e8f5e9!important}.fS21 tr.fAux td{background:#fff8e1!important}}
 
 #movBar{position:fixed;left:0;right:0;bottom:0;z-index:900;background:var(--card,#fff);color:var(--txt,#111);border-top:2px solid #1e6be6;box-shadow:0 -4px 16px #0003;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
@@ -656,7 +658,7 @@ async function vAnalisis(){
 }
 
 // ---------- S-21 de varios publicadores ----------
-let S21C={filtro:'activos',grupo:'',desde:'',hasta:'',prom:LS('s21prom')!=='0',uno:''};
+let S21C={filtro:'activos',grupo:'',desde:'',hasta:'',prom:LS('s21prom')!=='0',uno:'',antes:''};
 function listarG(filtro,grupo,mes,desde,hasta){
   const esAuxF=filtro.includes('auxiliar');const rango=esAuxF&&desde&&hasta?new Set(periodosEntre(desde,hasta)):null;
   return G.pubs.filter(p=>{if(grupo&&p.g!==grupo)return false;const hist=G.H[p.n.toUpperCase()]||[],m=hist.find(h=>h.p===mes);
@@ -670,7 +672,7 @@ function gPasa(f,serv,cond){const s=serv.toLowerCase(),c=String(cond||'').toLowe
     'p. auxiliar 15 o 30':s==='p. auxiliar 15'||s==='p. auxiliar 30',irregular:s==='irregular',mudados:s.includes('mud'),fallecidos:s.includes('fallec'),sacados:s.includes('sacad')}[f]??true}
 async function vS21(){
   if(!S21C.hasta){const n=perNum(mesAct())-1;S21C.hasta=numPer(n);S21C.desde=numPer(n-5)}
-  const n=perNum(mesAct());let op='';for(let k=n;k>=n-48;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
+  const n=perNum(mesAct());let op='';for(let k=n;k>=Math.min(n-48,perNum(S21C.desde)||n);k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
   const uno=S21C.uno;
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint">${uno?`<div class="s21U"><b>👤 ${esc(uno)}</b><button class="btn" id="tX">✕ Ver todos</button></div>`
     :`<div class="s21B"><label for="tQ">Buscar un publicador</label><input id="tQ" placeholder="Escribí un nombre…" autocomplete="off"><div id="tSug"></div></div>`}<div class="filaG"><label class="${uno?'oculto':''}">Filtro <select id="tF">${FILTROS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
@@ -679,7 +681,7 @@ async function vS21(){
   $('#tF').value=S21C.filtro;$('#tG').value=S21C.grupo;$('#tD').value=S21C.desde;$('#tH').value=S21C.hasta;
   $('#tP').onchange=e=>{S21C.prom=e.target.checked;LS('s21prom',S21C.prom?'1':'0');vS21()};
   ['tF','tG','tD','tH'].forEach((id,i)=>$('#'+id).onchange=e=>{S21C[['filtro','grupo','desde','hasta'][i]]=e.target.value;vS21()});
-  if(uno)$('#tX').onclick=()=>{S21C.uno='';vS21()};
+  if(uno)$('#tX').onclick=()=>{S21C.uno='';S21C.desde=S21C.antes||S21C.desde;vS21()};
   else{$('#tQ').oninput=sugS21;$('#tQ').onkeydown=e=>{if(e.key==='Enter'){const b=document.querySelectorAll('#tSug button');if(b.length===1)b[0].click()}}}
   try{await datos()}catch(e){if($('#tRes'))$('#tRes').innerHTML=`<div class="vacio">Error: ${esc(e.message)}</div>`;return}
   const per=new Set(periodosEntre(S21C.desde,S21C.hasta)),ps=S21C.uno?G.pubs.filter(p=>p.n===S21C.uno):listarG(S21C.filtro,S21C.grupo,S21C.hasta,S21C.desde,S21C.hasta);
@@ -689,7 +691,7 @@ async function vS21(){
     return `<div class="card fS21"><div class="fCab"><b>${esc(p.n)}</b><span class="sub">${[p.r,p.c||'Inactivo','Grupo '+(p.g||'—')].filter(Boolean).map(esc).join(' · ')}</span></div>
       <div class="sub fDat">${p.dir?`Dir.: ${esc(p.dir)} · `:''}Nac.: ${esc(p.nac||'—')} · Bautismo: ${esc(p.bau||'—')} · Cel.: ${esc(p.cel||'—')}${p.tel?' · Tel.: '+esc(p.tel):''}</div>${datosImp(p)}
       <div class="tw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
-      ${ms.map(m=>`<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${m.x?`<span class="oriC">🔁 ${esc(m.x)}</span> `:''}${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
+      ${filasS21(ms)||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
       ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div>${S21C.prom?promPR(ms):''}</div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
   if($('#tQ')&&$('#tQ').value)sugS21();
 }
@@ -700,7 +702,17 @@ function sugS21(){
   if(!G){box.innerHTML='<div class="sub">Cargando…</div>';return}
   const l=G.pubs.filter(p=>{const n=norm(p.n);return pal.every(x=>n.includes(x))}).sort((a,b)=>a.n.localeCompare(b.n,'es'));
   box.innerHTML=l.length?l.map((p,i)=>`<button type="button" data-u="${i}"><b>${esc(p.n)}</b><span class="sub">${esc([p.g?'Grupo '+p.g:'',p.c||'Inactivo'].filter(Boolean).join(' · '))}</span></button>`).join(''):'<div class="sub">No hay nadie con ese nombre.</div>';
-  box.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{S21C.uno=l[+b.dataset.u].n;vS21()});
+  box.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{S21C.uno=l[+b.dataset.u].n;S21C.antes=S21C.desde;S21C.desde=desdeSeguido(S21C.uno,S21C.hasta)||S21C.desde;vS21()});
+}
+// Primer mes de la última seguidilla de registros sin cortes (hasta el mes elegido). Un mes cargado con "No" también es un registro.
+function desdeSeguido(nombre,hasta){
+  const ks=new Set((G.H[nombre.toUpperCase()]||[]).map(m=>perNum(m.p)).filter(k=>k<=perNum(hasta)));if(!ks.size)return '';
+  let k=Math.max(...ks);while(ks.has(k-1))k--;return numPer(k);
+}
+// Filas de meses del S-21, con un renglón que marca dónde empieza cada año de servicio (septiembre a agosto)
+function filasS21(ms){
+  let ant=0;return ms.map(m=>{const y=Math.floor(m.k/100)+(m.k%100>=9?1:0),corte=y!==ant;ant=y;
+    return `${corte?`<tr class="fAnio"><td colspan="7">Año de servicio ${y} <span>(sep ${String(y-1).slice(2)} – ago ${String(y).slice(2)})</span></td></tr>`:''}<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${m.x?`<span class="oriC">🔁 ${esc(m.x)}</span> `:''}${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`}).join('');
 }
 
 // Datos completos para la hoja impresa, iguales a los de la ficha
