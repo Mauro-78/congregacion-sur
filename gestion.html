@@ -148,6 +148,9 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .anG{display:grid;grid-template-columns:1fr 1fr;gap:10px}.anC{padding:12px 14px;margin-bottom:10px}.anH{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.anN{font-size:28px;font-weight:800}
 .anL{margin:8px 0 0;padding-left:18px;font-size:14px;columns:2;column-gap:24px}.anScroll{max-height:320px;overflow:auto}
 .fS21{padding:12px 14px;margin-bottom:12px;break-inside:avoid}.fCab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.fCab b{font-size:16px}.fDat{margin:4px 0 8px}
+.s21B{margin-bottom:12px}.s21B label{display:block;font-size:15px;font-weight:700;margin-bottom:5px}.s21B input{width:100%;min-height:46px;font-size:17px}#tSug{max-height:320px;overflow:auto}#tSug>.sub{padding:12px 4px;font-size:16px}
+#tSug button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:9px 12px;margin-top:6px;font:inherit;font-size:16px;text-align:left;border:1px solid var(--linea);border-radius:10px;background:var(--card2);color:var(--txt);cursor:pointer}#tSug button:hover{background:var(--hover)}#tSug button .sub{flex:none;font-size:14px}
+.s21U{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.s21U b{font-size:18px;min-width:0}.s21U .btn{flex:none}
 .oriC{font-size:12px;font-weight:700;color:var(--azul);white-space:nowrap}.fInac td,.pc.fInac{opacity:.62}.hOff td{opacity:.45}.arcH{padding:10px 14px;margin-bottom:10px}.arcF{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
 .chkG{flex-direction:row!important;align-items:center;gap:6px!important;font-size:14px!important;white-space:nowrap;padding-bottom:10px}.chkG input{width:auto;margin:0}.resPR{margin-top:10px}
 .tE td{padding:3px 4px}.tE select,.tE input{font-size:14px;padding:5px 6px;width:100%;min-width:60px}.tE .eN{width:62px;min-width:52px}.tE td:nth-child(2){min-width:130px}.tE td:nth-child(6){min-width:150px}
@@ -646,7 +649,7 @@ async function vAnalisis(){
 }
 
 // ---------- S-21 de varios publicadores ----------
-let S21C={filtro:'activos',grupo:'',desde:'',hasta:'',prom:LS('s21prom')!=='0'};
+let S21C={filtro:'activos',grupo:'',desde:'',hasta:'',prom:LS('s21prom')!=='0',uno:''};
 function listarG(filtro,grupo,mes,desde,hasta){
   const esAuxF=filtro.includes('auxiliar');const rango=esAuxF&&desde&&hasta?new Set(periodosEntre(desde,hasta)):null;
   return G.pubs.filter(p=>{if(grupo&&p.g!==grupo)return false;const hist=G.H[p.n.toUpperCase()]||[],m=hist.find(h=>h.p===mes);
@@ -661,15 +664,19 @@ function gPasa(f,serv,cond){const s=serv.toLowerCase(),c=String(cond||'').toLowe
 async function vS21(){
   if(!S21C.hasta){const n=perNum(mesAct())-1;S21C.hasta=numPer(n);S21C.desde=numPer(n-5)}
   const n=perNum(mesAct());let op='';for(let k=n;k>=n-48;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
-  $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><label>Filtro <select id="tF">${FILTROS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
-    <label>Grupo <select id="tG"><option value="">Todos</option>${[1,2,3,4,5,6,7].map(g=>`<option value="${g}">Grupo ${g}</option>`).join('')}</select></label>
+  const uno=S21C.uno;
+  $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint">${uno?`<div class="s21U"><b>👤 ${esc(uno)}</b><button class="btn" id="tX">✕ Ver todos</button></div>`
+    :`<div class="s21B"><label for="tQ">Buscar un publicador</label><input id="tQ" placeholder="Escribí un nombre…" autocomplete="off"><div id="tSug"></div></div>`}<div class="filaG"><label class="${uno?'oculto':''}">Filtro <select id="tF">${FILTROS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
+    <label class="${uno?'oculto':''}">Grupo <select id="tG"><option value="">Todos</option>${[1,2,3,4,5,6,7].map(g=>`<option value="${g}">Grupo ${g}</option>`).join('')}</select></label>
     <label>Desde <select id="tD">${op}</select></label><label>Hasta <select id="tH">${op}</select></label><label class="chkG"><input type="checkbox" id="tP" ${S21C.prom?'checked':''}> Promedios de P. Regular</label><span class="sp"></span><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div></div><div id="tRes"><div class="vacio">Cargando…</div></div>`;
   $('#tF').value=S21C.filtro;$('#tG').value=S21C.grupo;$('#tD').value=S21C.desde;$('#tH').value=S21C.hasta;
   $('#tP').onchange=e=>{S21C.prom=e.target.checked;LS('s21prom',S21C.prom?'1':'0');vS21()};
   ['tF','tG','tD','tH'].forEach((id,i)=>$('#'+id).onchange=e=>{S21C[['filtro','grupo','desde','hasta'][i]]=e.target.value;vS21()});
-  try{await datos()}catch(e){$('#tRes').innerHTML=`<div class="vacio">Error: ${esc(e.message)}</div>`;return}
-  const per=new Set(periodosEntre(S21C.desde,S21C.hasta)),ps=listarG(S21C.filtro,S21C.grupo,S21C.hasta,S21C.desde,S21C.hasta);
-  $('#tRes').innerHTML=`<div class="tImp">S-21 · ${esc((FILTROS.find(f=>f[0]===S21C.filtro)||[])[1]||'')}${S21C.grupo?' · Grupo '+S21C.grupo:''} · ${perTxt(S21C.desde)} a ${perTxt(S21C.hasta)}</div>
+  if(uno)$('#tX').onclick=()=>{S21C.uno='';vS21()};
+  else{$('#tQ').oninput=sugS21;$('#tQ').onkeydown=e=>{if(e.key==='Enter'){const b=document.querySelectorAll('#tSug button');if(b.length===1)b[0].click()}}}
+  try{await datos()}catch(e){if($('#tRes'))$('#tRes').innerHTML=`<div class="vacio">Error: ${esc(e.message)}</div>`;return}
+  const per=new Set(periodosEntre(S21C.desde,S21C.hasta)),ps=S21C.uno?G.pubs.filter(p=>p.n===S21C.uno):listarG(S21C.filtro,S21C.grupo,S21C.hasta,S21C.desde,S21C.hasta);
+  $('#tRes').innerHTML=`<div class="tImp">S-21 · ${S21C.uno?esc(S21C.uno):esc((FILTROS.find(f=>f[0]===S21C.filtro)||[])[1]||'')+(S21C.grupo?' · Grupo '+S21C.grupo:'')} · ${perTxt(S21C.desde)} a ${perTxt(S21C.hasta)}</div>
     <div class="sub noPrint" style="margin:0 0 8px">${ps.length} ficha${ps.length!==1?'s':''}</div>`+(ps.map(p=>{const ms=(G.H[p.n.toUpperCase()]||[]).filter(m=>per.has(m.p));
     let tot=0;ms.forEach(m=>tot+=num(m.h));
     return `<div class="card fS21"><div class="fCab"><b>${esc(p.n)}</b><span class="sub">${[p.r,p.c||'Inactivo','Grupo '+(p.g||'—')].filter(Boolean).map(esc).join(' · ')}</span></div>
@@ -677,6 +684,16 @@ async function vS21(){
       <div class="tw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${ms.map(m=>`<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${m.x?`<span class="oriC">🔁 ${esc(m.x)}</span> `:''}${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
       ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div>${S21C.prom?promPR(ms):''}</div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
+  if($('#tQ')&&$('#tQ').value)sugS21();
+}
+// Buscador del S-21: busca entre todos, sin importar el filtro ni el grupo elegidos
+function sugS21(){
+  const pal=norm($('#tQ').value).split(/\s+/).filter(Boolean),box=$('#tSug');
+  if(!pal.length){box.innerHTML='';return}
+  if(!G){box.innerHTML='<div class="sub">Cargando…</div>';return}
+  const l=G.pubs.filter(p=>{const n=norm(p.n);return pal.every(x=>n.includes(x))}).sort((a,b)=>a.n.localeCompare(b.n,'es'));
+  box.innerHTML=l.length?l.map((p,i)=>`<button type="button" data-u="${i}"><b>${esc(p.n)}</b><span class="sub">${esc([p.g?'Grupo '+p.g:'',p.c||'Inactivo'].filter(Boolean).join(' · '))}</span></button>`).join(''):'<div class="sub">No hay nadie con ese nombre.</div>';
+  box.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{S21C.uno=l[+b.dataset.u].n;vS21()});
 }
 
 // Resumen de promedios como P. Regular, por año de servicio (sep–ago), dentro del rango elegido
