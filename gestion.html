@@ -128,6 +128,8 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .kvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 16px}
 .kv{display:flex;flex-direction:column;font-size:14.5px}.kv span{color:var(--sub);font-size:12px}.kv small{color:var(--sub);font-weight:400}
 .fAcc{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px}
+/* Candado en lo que es solo del secretario: lo ve únicamente el superusuario. Al sumar un botón así, agregarlo también en compartido.js (BOTONES) */
+body.esSuper .soloSec{position:relative}body.esSuper .soloSec::after{content:"🔒";position:absolute;top:-8px;right:-5px;width:20px;height:20px;border-radius:50%;background:var(--card);border:1px solid var(--linea);font-size:11px;line-height:18px;text-align:center;pointer-events:none}
 .promB{padding:12px;margin-bottom:10px}.promF{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px}.promF label{font-size:13px;display:flex;gap:6px;align-items:center}
 .tMw{max-height:55vh;overflow:auto;border:1px solid var(--linea);border-radius:10px}
 .tM{width:100%;border-collapse:collapse;font-size:14px}.tM th{position:sticky;top:0;background:var(--card2);text-align:left;font-size:12px;color:var(--sub);padding:7px 8px}
@@ -351,7 +353,7 @@ async function iniciar(){
     if(!p&&false)p={rol:'ver'};
     if(!p){location.href='./';return}
     EDITA=p.rol==='admin';
-    document.body.classList.toggle('solover',!EDITA);
+    document.body.classList.toggle('solover',!EDITA);document.body.classList.toggle('esSuper',!!ses.es_super);
     $('#quien').textContent=(ses.nombre||ses.usuario||'');
     document.body.classList.remove('sin-sesion');
   }catch(e){location.href='./?volver='+APP;return}
@@ -409,7 +411,7 @@ function pintarPub(){
         <div id="stats" class="statsF"></div>
       </div>
       <div class="barra"><span class="sp"></span>
-        <button class="btn s p" id="bNuevo" style="display:none">👤 Nuevo publicador</button><button class="btn s p" id="bMesG" style="display:none">📅 Mes a un grupo</button><button class="btn s" id="bVista"></button><button class="btn s" id="bCsv" style="display:none">⬇️ CSV</button><button class="btn s" id="bImp" style="display:none">🖨️ Imprimir</button></div>
+        <button class="btn s p soloSec" id="bNuevo" style="display:none">👤 Nuevo publicador</button><button class="btn s p" id="bMesG" style="display:none">📅 Mes a un grupo</button><button class="btn s" id="bVista"></button><button class="btn s soloSec" id="bCsv" style="display:none">⬇️ CSV</button><button class="btn s soloSec" id="bImp" style="display:none">🖨️ Imprimir</button></div>
       <div id="res"></div>`;
     $('#fFil').onchange=e=>{F.filtro=e.target.value;LS('filtro',F.filtro);recargar()};
     $('#fGru').onchange=e=>{F.grupo=e.target.value;LS('grupo',F.grupo);recargar()};
@@ -474,7 +476,7 @@ async function verFicha(i){
     <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><div class="fTopB">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button>':''}<button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div></div>
     <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Varón/Mujer',f.sexo==='H'?'Varón':f.sexo==='M'?'Mujer':'— (falta indicar)')}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
-    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir actividad</button>'+(faltaMes(f)?'<button class="btn s" id="bMes">➕ Agregar mes</button>':''):''}${SECRE?'<button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button><button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
+    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir actividad</button>'+(faltaMes(f)?'<button class="btn s" id="bMes">➕ Agregar mes</button>':''):''}${SECRE?'<button class="btn s soloSec" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s soloSec" id="bFCsv">⬇️ CSV</button><button class="btn s soloSec" id="bFImp">🖨️ Imprimir</button><button class="btn s d soloSec" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div><div id="fArch"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${filasS21(f.meses.map(m=>({p:m.periodo,k:kPer(m.periodo),s:m.servicio||'',h:m.horas||'',ho:m.hOtros||'',e:m.estudios||'',o:m.observac||'',g:m.grupo||'',x:m.origen||''})))}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
@@ -1087,7 +1089,7 @@ const perAS=(mes,anioServ)=>String(mes).padStart(2,'0')+'-'+(mes>=9?anioServ-1:a
 
 function pintarArchivos(f,i){
   const box=$('#fArch');if(!box)return;const l=f.archivos||[];
-  box.innerHTML=l.length?`<div class="card arcH"><b>📎 Respaldo de otra congregación</b>${l.map(a=>`<div class="arcF"><span>${esc(a.archivo||'archivo')} <span class="sub">· ${esc(a.origen)} · ${esc(a.subido)}${a.por?' · '+esc(a.por):''}</span></span><span class="sp"></span><button class="btn s" data-av="${a.id}">👁 Ver</button>${SECRE?`<button class="btn s d" data-ab="${a.id}">🗑</button>`:''}</div>`).join('')}</div>`:'';
+  box.innerHTML=l.length?`<div class="card arcH"><b>📎 Respaldo de otra congregación</b>${l.map(a=>`<div class="arcF"><span>${esc(a.archivo||'archivo')} <span class="sub">· ${esc(a.origen)} · ${esc(a.subido)}${a.por?' · '+esc(a.por):''}</span></span><span class="sp"></span><button class="btn s" data-av="${a.id}">👁 Ver</button>${SECRE?`<button class="btn s d soloSec" data-ab="${a.id}">🗑</button>`:''}</div>`).join('')}</div>`:'';
   box.querySelectorAll('[data-av]').forEach(b=>b.onclick=async()=>{const a=l.find(x=>x.id==b.dataset.av);const w=window.open('','_blank');
     const {data,error}=await sb.storage.from('gestion').createSignedUrl(a.ruta,300);if(error){if(w)w.close();return toast('Error: '+error.message)}if(w)w.location=data.signedUrl;else location.href=data.signedUrl});
   box.querySelectorAll('[data-ab]').forEach(b=>b.onclick=async()=>{if(!await preguntar('Los meses cargados no se tocan.',{titulo:'¿Borrar este archivo de respaldo?',si:'Sí, borrar',peligro:true}))return;
