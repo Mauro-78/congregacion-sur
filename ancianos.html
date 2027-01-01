@@ -141,10 +141,14 @@ mark{background:#ffe066;color:#111;border-radius:3px;padding:0 1px}
 .raP .rtEd{min-height:70px;font-size:15px}.raP .rtBar{padding:4px}.raP .rtB{min-width:32px;height:30px}.raP.nuevoP{box-shadow:0 0 0 3px var(--azul)}.raHist .hR{color:#d32f2f;padding-left:22px}.raHist{white-space:pre-wrap;padding:14px 16px;font-size:14.5px;line-height:1.5}.accN input{font-size:14px!important}
 
 .agCard{padding:12px 14px;margin-bottom:12px;border-left:5px solid var(--cel)}.agCard h3{margin:0;font-size:17px}
+.agCard>summary{display:flex;align-items:center;gap:10px;min-height:44px;margin:-6px 0;list-style:none;color:var(--txt)}.agCard>summary::-webkit-details-marker{display:none}.agCard>summary h3{flex:1}
+.agCard>summary .pico{flex:none;font-size:15px;font-weight:700;color:var(--mes)}.agCard>summary .pico::after{content:"Ver ▾"}.agCard[open]>summary .pico::after{content:"Ocultar ▴"}details.agCard{font-size:inherit;margin-top:0}
+.acS{display:flex;align-items:flex-start;gap:8px}.acS .accI{flex:1;min-width:0}.acS .accI span{overflow-wrap:anywhere}.acN{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acN input:first-child{flex:3 1 200px;width:auto;min-width:0}.acN input{flex:1 1 90px;width:auto;min-width:0}.acN .btn{flex:0 0 auto}@media(max-width:640px){.acN .btn{flex:1 1 100%}}
+.acDet{margin:0 0 6px 26px}.acDet summary{min-height:30px;font-size:14px}
 .agFil{display:flex;gap:6px;margin:10px 0 4px}.agFil button{flex:1 1 0;min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid var(--linea);background:var(--card2);color:var(--txt);font-size:15px;font-weight:700;line-height:1.2;cursor:pointer}.agFil button.on{background:var(--azul);border-color:var(--azul);color:#fff}
 .agIt{padding:11px 0;border-top:1px solid var(--linea)}.agIt summary{font-size:16px;line-height:1.35;color:var(--txt);overflow-wrap:anywhere}.agIt details{margin:0}
 .agM{display:block;font-size:14px;font-weight:400;color:var(--sub);margin-top:2px}.agTx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.45;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--card2);color:var(--txt)}
-.agPie{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.agYa{font-size:14px;font-weight:700;border-radius:8px;padding:5px 10px;background:var(--gbg);color:var(--gtx)}
+.agPie{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}@media(max-width:400px){.agPie{gap:6px}.agPie .btn.s{padding-left:6px;padding-right:6px}}.agYa{font-size:14px;font-weight:700;border-radius:8px;padding:5px 10px;background:var(--gbg);color:var(--gtx)}
 
 /* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
 [data-tema=oscuro]{color-scheme:dark}
@@ -338,11 +342,11 @@ function rtValor(id){const ed=document.getElementById(id);const h=rtLimpio(ed.in
   return conFormato?RT+h:ed.innerText.replace(/ /g,' ').replace(/\n{3,}/g,'\n\n').trim()}
 
 // ---------- Reuniones de ancianos (solo el superusuario) ----------
-let R=[],P=[],VER=null;   // reuniones, puntos, reunión abierta
+let R=[],P=[],AC=[],VER=null;   // reuniones, puntos, acciones que no son de ninguna reunión, reunión abierta
 async function cargar(){
-  const [r,p]=await Promise.all([sb.from('ra_reuniones').select('*').order('fecha',{ascending:false}),sb.from('ra_puntos').select('*').order('orden'),cargarAncianos(),cargarAgenda()]);
-  if(r.error||p.error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc((r.error||p.error).message)+'</div>';throw (r.error||p.error)}
-  R=r.data;P=p.data;
+  const [r,p,ac]=await Promise.all([sb.from('ra_reuniones').select('*').order('fecha',{ascending:false}),sb.from('ra_puntos').select('*').order('orden'),sb.from('ra_acciones').select('*').order('id'),cargarAncianos(),cargarAgenda()]);
+  const err=r.error||p.error||ac.error;if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.message)+'</div>';throw err}
+  R=r.data;P=p.data;AC=ac.data;
 }
 // ---------- anuncios de Agenda y anuncios ----------
 // Solo se leen: acá nunca se cambian. Pasar uno a la agenda crea un punto con una copia del texto, que Mauro puede acortar antes.
@@ -360,16 +364,33 @@ const agTit=a=>a.titulo||agPlano(a).replace(/\s+/g,' ').slice(0,70)||'(sin títu
 // punto de la agenda que salió de este anuncio (el más nuevo, porque los pendientes se copian a la reunión siguiente)
 const agPunto=a=>P.filter(p=>p.ag_id===a.id).sort((x,y)=>y.id-x.id)[0];
 function agYa(a){const p=agPunto(a);if(!p)return '';const r=R.find(x=>x.id===p.reunion_id);return r&&r.fecha?'✓ En la reunión del '+fCorta(r.fecha):'✓ En los puntos para la próxima'}
+// acción pendiente que salió de este anuncio
+function agAcc(a){const x=AC.filter(x=>x.ag_id===a.id).pop();return !x?'':x.hecho?'✓ Hecho'+(x.cuando?' el '+fCorta(x.cuando):''):'✓ En acciones'}
 // cont: dónde se dibuja; r: reunión a la que pasan (sin reunión, van a los puntos para la próxima)
 function pintarAgenda(cont,r){
   const xs=AG.filter(AG_FIL[AG_F][1]),max=4,ver=AG_TODO?xs:xs.slice(0,max);
   cont.innerHTML=`<div class="agFil">${Object.keys(AG_FIL).map(k=>`<button type="button" data-agf="${k}" class="${k===AG_F?'on':''}" aria-pressed="${k===AG_F}">${AG_FIL[k][0]}</button>`).join('')}</div>
-    ${ver.map(a=>{const ya=agYa(a);return `<div class="agIt"><details><summary>${esc(agTit(a))}<span class="agM">${esc([nomMes(a.mes),a.seccion].filter(Boolean).join(' · '))}</span></summary><div class="agTx">${esc(agPlano(a))}</div></details>
-      <div class="agPie">${ya?`<span class="agYa">${ya}</span>`:`<button type="button" class="btn s edita" data-agp="${a.id}">+ Pasar a la agenda</button>`}</div></div>`}).join('')||`<div class="sub" style="padding:10px 0;font-size:15px">${AG_ERR?'No se pudieron leer los anuncios. Probá de nuevo en un rato.':'No hay anuncios para mostrar acá.'}</div>`}
+    ${ver.map(a=>{const ya=agYa(a),yaA=agAcc(a);return `<div class="agIt"><details><summary>${esc(agTit(a))}<span class="agM">${esc([nomMes(a.mes),a.seccion].filter(Boolean).join(' · '))}</span></summary><div class="agTx">${esc(agPlano(a))}</div></details>
+      <div class="agPie">${ya?`<span class="agYa">${ya}</span>`:`<button type="button" class="btn s edita" data-agp="${a.id}">+ Pasar a la agenda</button>`}${yaA?`<span class="agYa">${yaA}</span>`:`<button type="button" class="btn s edita" data-aga="${a.id}">+ Pasar a acciones</button>`}</div></div>`}).join('')||`<div class="sub" style="padding:10px 0;font-size:15px">${AG_ERR?'No se pudieron leer los anuncios. Probá de nuevo en un rato.':'No hay anuncios para mostrar acá.'}</div>`}
     ${xs.length>max?`<button type="button" class="btn" data-agm style="width:100%;margin-top:6px">${AG_TODO?'Ver menos':'Ver más ('+(xs.length-max)+')'}</button>`:''}`;
   cont.querySelectorAll('[data-agf]').forEach(b=>b.onclick=()=>{AG_F=b.dataset.agf;AG_TODO=false;pintarAgenda(cont,r)});
   const m=cont.querySelector('[data-agm]');if(m)m.onclick=()=>{AG_TODO=!AG_TODO;pintarAgenda(cont,r)};
   cont.querySelectorAll('[data-agp]').forEach(b=>b.onclick=()=>{const a=AG.find(x=>x.id===+b.dataset.agp);nuevoPunto(r,{titulo:agTit(a),detalle:agPlano(a),ag_id:a.id})});
+  cont.querySelectorAll('[data-aga]').forEach(b=>b.onclick=()=>{const a=AG.find(x=>x.id===+b.dataset.aga);editarAccion({texto:agTit(a),detalle:agPlano(a),ag_id:a.id})});
+}
+// ---------- acciones pendientes que no son de ninguna reunión ----------
+const recordar=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const filaAcc=a=>`<div class="acS"><label class="accI ${a.hecho?'hecho':''}"><input type="checkbox" data-ac="${a.id}" ${a.hecho?'checked':''}> <span>${esc(a.texto)}${a.quien?` <b>· ${esc(a.quien)}</b>`:''}${a.hecho&&a.cuando?`<span class="sub"> (hecho ${fCorta(a.cuando)})</span>`:''}</span></label><button class="btn s edita" data-ace="${a.id}" title="Editar la acción" aria-label="Editar la acción">✏️</button></div>${a.detalle&&!a.hecho?`<details class="acDet"><summary>Ver el detalle</summary><div class="agTx">${esc(a.detalle)}</div></details>`:''}`;
+function editarAccion(a){   // sin id es nueva (viene de un anuncio)
+  modal(`<h2>${a.id?'Editar la acción':'Pasar el anuncio a acciones pendientes'}</h2>
+    ${a.id?'':'<div class="sub" style="font-size:15px;line-height:1.4">Queda en tu lista de cosas para hacer. No sale en la agenda de la reunión.</div>'}
+    <label>Qué hay que hacer</label><input id="xT" value="${esc(a.texto||'')}">
+    <label>Quién <span class="sub">(opcional)</span></label><input id="xQ" list="dlQ" value="${esc(a.quien||'')}"><datalist id="dlQ">${ANC.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <label>Detalle <span class="sub">(opcional)</span></label><textarea id="xD" style="min-height:140px">${esc(a.detalle||'')}</textarea>
+    <div class="pie">${a.id?'<button class="btn d izq" id="xDel">Borrar</button>':''}<button class="btn" data-x>Cancelar</button><button class="btn p" id="xOk">${a.id?'Guardar':'Agregar'}</button></div>`);
+  $('#xOk').onclick=async()=>{const f={texto:$('#xT').value.trim(),quien:$('#xQ').value.trim(),detalle:$('#xD').value.trim(),por:yoNombre()};if(!f.texto)return toast('Falta qué hay que hacer');
+    const b=$('#xOk');b.disabled=true;if(!await guardar(a.id?sb.from('ra_acciones').update(f).eq('id',a.id):sb.from('ra_acciones').insert({...f,ag_id:a.ag_id}),a.id?'Guardado':'Anuncio pasado a acciones pendientes'))b.disabled=false};
+  if(a.id)confirmarBorrar($('#xDel'),()=>guardar(sb.from('ra_acciones').delete().eq('id',a.id),'Borrada'),{titulo:'¿Borrar la acción?'});
 }
 const nomMes=iso=>iso?MESES[+iso.slice(5,7)-1]+' '+iso.slice(0,4):'';
 const masMeses=(iso,n)=>{const d=fD(iso);d.setMonth(d.getMonth()+n);return isoD(d)};
@@ -402,8 +423,11 @@ function pintar(){
     <div class="fila" style="margin-top:8px"><input id="blN" placeholder="Nuevo punto para la próxima reunión…" style="flex:1"><button class="btn p" id="blA">+ Agregar</button></div>
     ${pend.length&&!prox?`<div class="sub" style="margin-top:8px">Además, al armar la próxima reunión pasan como pendientes los <b>${pend.length}</b> puntos sin resolver de la reunión del ${fCorta(ult.fecha)}.</div>`:''}
     <div class="fila" style="justify-content:flex-end;margin-top:8px">${prox?`<button class="btn" data-r="${prox.id}">Abrir la próxima reunión →</button>`:`<button class="btn p" id="nueva">🗓 Armar la próxima reunión</button>`}</div></div>`;
-  html+=`<div class="card agCard"><h3>📌 Anuncios de Agenda</h3><div class="sub" style="font-size:14px;margin-top:3px">Tocá un anuncio para leerlo. Lo que pases va a ${prox?'la reunión del '+fCorta(prox.fecha):'los puntos para la próxima reunión'}.</div><div id="agL"></div></div>`;
-  if(todasAcc.length)html+=`<div class="card raAcc"><h3>☑️ Acciones pendientes <span class="sub">(${todasAcc.length})</span></h3>${todasAcc.map(x=>`<label class="accI"><input type="checkbox" data-acc="${x.p.id}:${x.i}"> <span>${esc(x.a.t)}${x.a.quien?` <b>· ${esc(x.a.quien)}</b>`:''}<span class="sub"> — ${esc(x.p.titulo)} (${fCorta((R.find(r=>r.id===x.p.reunion_id)||{}).fecha||hoyISO())})</span></span></label>`).join('')}</div>`;
+  html+=`<details class="card agCard" id="agC" ${recordar('congsur-ra-anuncios')==='no'?'':'open'}><summary><h3>📌 Anuncios de Agenda</h3><span class="pico"></span></summary><div class="sub" style="font-size:14px;margin-top:3px">Tocá un anuncio para leerlo. Lo que pases a la agenda va a ${prox?'la reunión del '+fCorta(prox.fecha):'los puntos para la próxima reunión'}.</div><div id="agL"></div></details>`;
+  const sueltas=AC.filter(a=>!a.hecho),hechas=AC.filter(a=>a.hecho).sort((a,b)=>(b.cuando||'').localeCompare(a.cuando||'')||b.id-a.id),nAcc=sueltas.length+todasAcc.length;
+  html+=`<div class="card raAcc"><h3>☑️ Acciones pendientes <span class="sub">(${nAcc})</span></h3>${nAcc?'':'<div class="sub" style="margin-top:4px">No hay nada pendiente.</div>'}${sueltas.map(filaAcc).join('')}${todasAcc.map(x=>`<label class="accI"><input type="checkbox" data-acc="${x.p.id}:${x.i}"> <span>${esc(x.a.t)}${x.a.quien?` <b>· ${esc(x.a.quien)}</b>`:''}<span class="sub"> — ${esc(x.p.titulo)} (${fCorta((R.find(r=>r.id===x.p.reunion_id)||{}).fecha||hoyISO())})</span></span></label>`).join('')}
+    <div class="acN edita"><input id="acT" placeholder="Algo para hacer…" aria-label="Algo para hacer"><input id="acQ" placeholder="Quién" aria-label="Quién" list="dlQ2"><button class="btn p" id="acA">+ Agregar</button></div><datalist id="dlQ2">${ANC.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    ${hechas.length?`<details style="margin-top:10px"><summary style="font-size:15px;min-height:32px">Ver las ya hechas (${hechas.length})</summary>${hechas.map(filaAcc).join('')}</details>`:''}</div>`;
   let anioAnt='';
   for(const r of R){
     const a=r.fecha?r.fecha.slice(0,4):'Sin fecha';if(a!==anioAnt){anioAnt=a;html+=`<div class="mes">${a}</div>`}
@@ -415,7 +439,12 @@ function pintar(){
   $('#vista').innerHTML=html;
   document.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{VER=+el.dataset.r;pintar();scrollTo(0,0)});
   document.querySelectorAll('[data-ep]').forEach(el=>el.onclick=()=>editarPunto(P.find(p=>p.id===+el.dataset.ep)));
-  pintarAgenda($('#agL'),prox);
+  pintarAgenda($('#agL'),prox);$('#agC').ontoggle=e=>recordar('congsur-ra-anuncios',e.target.open?'si':'no');
+  const addA=async()=>{const t=$('#acT').value.trim();if(!t)return toast('Escribí qué hay que hacer');$('#acA').disabled=true;if(!await guardar(sb.from('ra_acciones').insert({texto:t,quien:$('#acQ').value.trim(),por:yoNombre()}),'Acción agregada'))$('#acA').disabled=false};
+  $('#acA').onclick=addA;$('#acT').onkeydown=$('#acQ').onkeydown=e=>{if(e.key==='Enter'&&!$('#acA').disabled)addA()};
+  document.querySelectorAll('[data-ace]').forEach(b=>b.onclick=()=>editarAccion(AC.find(a=>a.id===+b.dataset.ace)));
+  document.querySelectorAll('[data-ac]').forEach(c=>c.onchange=async()=>{const a=AC.find(x=>x.id===+c.dataset.ac),f={hecho:c.checked,cuando:c.checked?hoyISO():null,por:yoNombre()};
+    const {error}=await sb.from('ra_acciones').update(f).eq('id',a.id);if(error){c.checked=!c.checked;return toast('Error: '+error.message)}Object.assign(a,f);toast(f.hecho?'✓ Hecho':'Vuelve a pendientes');pintar()});
   const add=async()=>{const t=$('#blN').value.trim();if(!t)return;await guardar(sb.from('ra_puntos').insert({titulo:t,orden:(bl.length?Math.max(...bl.map(p=>p.orden)):0)+1,por:yoNombre()}),'Punto agregado')};
   $('#blA').onclick=add;$('#blN').onkeydown=e=>{if(e.key==='Enter')add()};
   if($('#nueva'))$('#nueva').onclick=()=>editarReunion({fecha:est,hora:ult?ult.hora:'',lugar:ult?ult.lugar:'Salón del Reino'},true);
@@ -453,7 +482,7 @@ function pintarReunion(r){
   $('#volver').onclick=()=>{VER=null;pintar()};$('#edR').onclick=()=>editarReunion(r);
   $('#cop').onclick=async()=>{const t=textoAgenda(r);try{await navigator.clipboard.writeText(t);toast('Agenda copiada')}catch(e){modal(`<h2 data-libre>Agenda</h2><textarea rows="18" style="width:100%">${esc(t)}</textarea>`)}};
   $('#imp').onclick=()=>imprimir(r);$('#pdf').onclick=()=>crearPDF(r);$('#addP').onclick=()=>nuevoPunto(r);
-  if($('#agR'))$('#agR').onclick=()=>{modal('<h2 data-libre>📌 Anuncios de Agenda</h2><div class="sub" style="font-size:14px">Tocá un anuncio para leerlo. Lo que pases va a esta reunión.</div><div id="agV"></div>');pintarAgenda($('#agV'),r)};
+  if($('#agR'))$('#agR').onclick=()=>{modal('<h2 data-libre>📌 Anuncios de Agenda</h2><div class="sub" style="font-size:14px">Tocá un anuncio para leerlo. Lo que pases a la agenda va a esta reunión.</div><div id="agV"></div>');pintarAgenda($('#agV'),r)};
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarPunto(P.find(p=>p.id===+b.dataset.ed)));
   ps.forEach(p=>{const id='res'+p.id;rtActivar(id);const ed=document.getElementById(id);
     ed.addEventListener('focusout',async e=>{if(ed.contains(e.relatedTarget)||(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(`.rtBar[data-para="${id}"]`)))return;
