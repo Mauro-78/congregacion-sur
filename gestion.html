@@ -209,8 +209,9 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
  body.impFicha .cont{display:none}body.impFicha .fondoM{position:static;background:none;padding:0}body.impFicha .modal{box-shadow:none;border:0;width:100%}
  body.impFicha .tMw{max-height:none;overflow:visible}body:not(.impFicha) #capa{display:none}}
 
-.fS21 .tM tr.fAnio td{background:var(--ibg);color:var(--itx);font-weight:800;font-size:15px;padding:8px 10px!important;border-top:3px solid var(--azul)!important;text-align:left}.fS21 tr.fAnio span{font-weight:600}
-@media screen and (max-width:760px){.fS21 .tM tr.fAnio td{display:block}}
+.tM tr.fAnio td{background:var(--ibg);color:var(--itx);font-weight:800;font-size:15px;padding:8px 10px!important;border-top:3px solid var(--azul)!important;text-align:left}.tM tr.fAnio span{font-weight:600}
+@media screen and (max-width:760px){.tM tr.fAnio td{display:block}}
+@media print{#ficha tr.fAnio{break-after:avoid}#ficha tr.fAnio td{background:#e3edff;color:#1d4fb8;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 /* S-21 impreso: datos como en la ficha y cada mes en un renglón, siempre con colores de día */
 .kvs.soloPrint{display:none}
 @media print{.fS21{--txt:#1b2230;--sub:#5d6878;--card:#fff;--card2:#eef1f6;--linea:#d8dee8;--azul:#1e6be6;--ibg:#e3edff;--itx:#1d4fb8;background:#fff!important;color:var(--txt);border-color:var(--linea)}body .tImp{color:#1b2230}
@@ -476,7 +477,7 @@ async function verFicha(i){
     <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir actividad</button>'+(faltaMes(f)?'<button class="btn s" id="bMes">➕ Agregar mes</button>':''):''}${SECRE?'<button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button><button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div><div id="fArch"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
-      ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${m.origen?`<span class="oriC">🔁 ${esc(m.origen)}</span> `:''}${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
+      ${filasS21(f.meses.map(m=>({p:m.periodo,k:kPer(m.periodo),s:m.servicio||'',h:m.horas||'',ho:m.hOtros||'',e:m.estudios||'',o:m.observac||'',g:m.grupo||'',x:m.origen||''})))}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
   const tw=$('#ficha .tMw');if(tw){tw.scrollTop=tw.scrollHeight;if(esCel()){const u=tw.querySelector('tbody tr:last-child');if(u)setTimeout(()=>u.scrollIntoView({block:'end'}),50)}}
   document.querySelectorAll('#ficha [data-n]').forEach(b=>b.onclick=()=>verFicha(i+(+b.dataset.n)));
   if($('#bFCsv'))$('#bFCsv').onclick=()=>descargar(`ficha_${f.nombre}.csv`,[['Período','Servicio','Horas','H otros','Estudios','Observaciones','Grupo'],...f.meses.map(m=>[m.periodo,m.servicio,m.horas,m.hOtros,m.estudios,m.observac,m.grupo])]);
@@ -710,7 +711,7 @@ function desdeSeguido(nombre,hasta){
   const ks=new Set((G.H[nombre.toUpperCase()]||[]).map(m=>perNum(m.p)).filter(k=>k<=perNum(hasta)));if(!ks.size)return '';
   let k=Math.max(...ks);while(ks.has(k-1))k--;return numPer(k);
 }
-// Filas de meses del S-21, con un renglón que marca dónde empieza cada año de servicio (septiembre a agosto)
+// Filas de meses del S-21 y de la ficha, con un renglón que marca dónde empieza cada año de servicio (septiembre a agosto)
 function filasS21(ms){
   let ant=0;return ms.map(m=>{const y=Math.floor(m.k/100)+(m.k%100>=9?1:0),corte=y!==ant;ant=y;
     return `${corte?`<tr class="fAnio"><td colspan="7">Año de servicio ${y} <span>(sep ${String(y-1).slice(2)} – ago ${String(y).slice(2)})</span></td></tr>`:''}<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${m.x?`<span class="oriC">🔁 ${esc(m.x)}</span> `:''}${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`}).join('');
