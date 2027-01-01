@@ -473,7 +473,7 @@ async function verFicha(i){
     <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><div class="fTopB">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button>':''}<button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div></div>
     <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Varón/Mujer',f.sexo==='H'?'Varón':f.sexo==='M'?'Mujer':'— (falta indicar)')}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
-    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir meses</button>'+(faltaMes(f)?'<button class="btn s" id="bMes">➕ Agregar mes</button>':''):''}${SECRE?'<button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button><button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
+    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir actividad</button>'+(faltaMes(f)?'<button class="btn s" id="bMes">➕ Agregar mes</button>':''):''}${SECRE?'<button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button><button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div><div id="fArch"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${m.origen?`<span class="oriC">🔁 ${esc(m.origen)}</span> `:''}${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
@@ -747,7 +747,7 @@ function filaEdit(m,i){return `<tr class="${claseServ(m.servicio)}" data-r="${i}
   <td><input class="eN" data-i="${i}" data-c="grupo" inputmode="numeric" value="${esc(m.grupo||'')}"></td></tr>`}
 function editarMeses(f,i){
   EDIT={f,i,meses:(f.meses||[]).map(m=>({...m})),orig:JSON.stringify(f.meses||[])};
-  $('#ficha').innerHTML=`<div class="fNav"><b>Cargar / Corregir meses</b></div><h2 class="fNom">${esc(f.nombre)}</h2>
+  $('#ficha').innerHTML=`<div class="fNav"><b>Cargar / Corregir actividad</b></div><h2 class="fNom">${esc(f.nombre)}</h2>
     <div class="sub">Tocá el mes que querés cargar. Para Publicadores, en Horas elegí Sí o No; para precursores, escribí las horas. Si marca "No", ese mes pasa a Irregular.</div>
     <div id="eAviso"></div>
     <div class="tw tMw"><table class="tM tE tCard"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>${EDIT.meses.map(filaEdit).join('')}</tbody></table></div>
@@ -940,7 +940,7 @@ function editarDatos(f,i){
     <label>Dirección</label><input id="dDir" class="mayus" value="${esc(f.direccion||'')}">
 <label>Varón o mujer</label><div class="sexoR"><label class="chk" style="margin:0"><input type="radio" name="dSx" value="H" ${f.sexo==='H'?'checked':''}> Varón</label><label class="chk" style="margin:0"><input type="radio" name="dSx" value="M" ${f.sexo==='M'?'checked':''}> Mujer</label></div>
     <label>Responsabilidad</label><select id="dR"><option value="">—</option>${['Anciano','S. Ministerial'].map(r=>`<option ${r===String(f.responsabilidad).replace('S.Ministerial','S. Ministerial')?'selected':''}>${r}</option>`).join('')}</select>
-    <div class="sub" style="margin-top:8px">El servicio, el grupo y la condición salen del último mes cargado: se cambian en "Cargar / Corregir meses".</div>
+    <div class="sub" style="margin-top:8px">El servicio, el grupo y la condición salen del último mes cargado: se cambian en "Cargar / Corregir actividad".</div>
     <div class="fAcc"><button class="btn" id="dCan">Cancelar</button><span class="sp"></span><button class="btn p" id="dOk">${IC_OK}Guardar</button></div>`;
   document.querySelectorAll('#ficha input.mayus').forEach(x=>x.addEventListener('input',()=>{const p=x.selectionStart;x.value=x.value.toUpperCase();try{x.setSelectionRange(p,p)}catch(e){}}));
   $('#dCan').onclick=()=>verFicha(i);
