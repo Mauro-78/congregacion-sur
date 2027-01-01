@@ -312,7 +312,7 @@ const planoAg=t=>{t=String(t||'');return (t.startsWith('<!--rt-->')?new DOMParse
 const tituloAg=x=>x.titulo||planoAg(x.texto).replace(/\s+/g,' ').slice(0,70)||'(sin título)';
 const mesAg=x=>{if(!x.mes)return '';const d=fD(x.mes);return MESES[d.getMonth()]+' de '+d.getFullYear()};
 const verAg=(x,quitar)=>`<div class="agRef"><details><summary>📌 <b>${esc(tituloAg(x))}</b><span class="agM">Agenda y anuncios · ${esc(mesAg(x))} · tocá para leerlo</span></summary><div class="agTx">${esc(planoAg(x.texto))}</div></details>${quitar?`<button type="button" class="btn s" data-agq="${x.ag_id}">Quitar</button>`:''}</div>`;
-const refsBosq=n=>RF.filter(x=>x.bosquejo===n);
+const refsBosq=n=>RF.filter(x=>x.bosquejo===n).sort((a,b)=>(b.mes||'').localeCompare(a.mes||'')||b.id-a.id);
 // Buscador de anuncios de Agenda. Lo elegido recién se guarda con el botón Guardar de la ventana.
 function selectorAgenda(cont,ya,unico,alCambiar){
   let sel=ya.slice(),lista=null,abierto=false;
@@ -492,11 +492,12 @@ function vCon(){
 }
 function vAnu(){
   let html=`<div class="barra"><span class="sub">Comunicados que afectan a los discursos públicos. Se tienen en cuenta al programar.</span><span class="esp"></span><button class="btn p edita" id="nuevoAnu">+ Anuncio</button></div>`;
-  for(const a of A.slice().sort((x,y)=>x.fecha<y.fecha?1:-1))html+=`<div class="card anu ${a.tipo}"><div style="display:flex;gap:8px"><h3 style="flex:1">${a.ag?'':esc(a.titulo)}</h3><button class="btn s edita" data-a="${a.id}">Editar</button></div>
+  for(const a of A.slice().sort((x,y)=>(y.fecha||'').localeCompare(x.fecha||'')||y.id-x.id))html+=`<div class="card anu ${a.tipo}"><div style="display:flex;gap:8px"><h3 style="flex:1">${a.ag?'':esc(a.titulo)}</h3><button class="btn s edita" data-a="${a.id}">Editar</button><button class="btn s d edita" data-ab="${a.id}">Borrar</button></div>
     ${a.ag?verAg(a.ag):`<div>${esc(a.texto)}</div>`}<div class="sub" style="margin-top:6px">${esc({revisado:'Bosquejo revisado',restriccion:'Restricción',especial:'Semana especial',nota:'Nota'}[a.tipo]||a.tipo)}${(a.bosquejos||[]).length?' · Bosquejos: '+a.bosquejos.join(', '):''}${a.desde?' · Del '+fCorta(a.desde)+(a.hasta?' al '+fCorta(a.hasta):''):''} · Recibido ${fCorta(a.fecha)}</div></div>`;
   if(!A.length)html+='<div class="vacio">Sin anuncios</div>';
   $('#vista').innerHTML=html;
-  if(EDITA){$('#nuevoAnu').onclick=()=>editarAnuncio({fecha:hoyISO(),tipo:'nota',bosquejos:[]});document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>editarAnuncio(A.find(a=>a.id==b.dataset.a)))}
+  if(EDITA){$('#nuevoAnu').onclick=()=>editarAnuncio({fecha:hoyISO(),tipo:'nota',bosquejos:[]});document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>editarAnuncio(A.find(a=>a.id==b.dataset.a)));
+    document.querySelectorAll('[data-ab]').forEach(b=>confirmarBorrar(b,()=>guardar(sb.from('conf_anuncios').delete().eq('id',b.dataset.ab),'Borrado'),{titulo:'¿Borrar el anuncio?'}))}
 }
 
 // ---------- compartir conferenciantes por WhatsApp ----------
