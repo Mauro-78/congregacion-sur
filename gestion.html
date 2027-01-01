@@ -224,6 +224,27 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
  .fS21 .tw{overflow:visible}.fS21 .tCard{font-size:12.5px}.fS21 .tCard th{position:static;font-size:10.5px;padding:5px 6px}.fS21 .tCard td{padding:4px 6px}.fS21 .tCard td:not(:nth-child(6)){white-space:nowrap}.fS21 tr{break-inside:avoid}.fS21 .tM tr.fAnio td{font-size:12.5px;padding:5px 6px!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.fS21 tr.fAnio{break-after:avoid}
  .fS21 .tM td.hot{color:#d93025!important}.fS21 tr.fReg td{background:#e8f5e9!important}.fS21 tr.fAux td{background:#fff8e1!important}}
 
+/* carga guiada: letras y botones grandes, una persona por pantalla */
+.gBig{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;margin:0 0 12px;padding:16px 18px;border:0;border-radius:16px;background:#1e6be6;color:#fff;text-align:left;cursor:pointer;box-shadow:0 4px 14px #0004}.gBig.listo{background:#1b6e3c}.gBig:disabled{opacity:.6}
+.gBig .ico{font-size:34px}.gBig b{display:block;font-size:21px;line-height:1.2}.gBig small{display:block;font-size:17px;margin-top:4px}
+.gOtro{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:15px}.gOtro select{width:auto;min-height:44px}
+.guia{max-width:600px;margin:0 auto;padding:0 2px 24px}.guia .avT{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px}
+.guia .riel{height:12px;border-radius:9px;background:var(--chip);overflow:hidden;margin:8px 0 18px}.guia .riel i{display:block;height:100%;background:#1f9d55;border-radius:9px}
+.guia h2{font-size:28px;line-height:1.15;margin:0 0 4px;overflow-wrap:anywhere}.guia .sub{font-size:16px;line-height:1.4}.guia .gOk{margin:-8px 0 14px;font-size:16px;font-weight:700;color:var(--gtx)}
+.guia fieldset{border:0;padding:0;margin:22px 0 0;min-width:0}.guia legend{padding:0;font-size:20px;font-weight:700;margin-bottom:10px}
+.guia .ops{display:grid;grid-template-columns:1fr 1fr;gap:12px}.guia .ops.col{grid-template-columns:1fr;gap:8px}
+.guia .ops button{min-height:72px;font-size:26px;font-weight:800;border-radius:14px;border:2px solid var(--bLinea);background:var(--card);color:var(--txt);cursor:pointer}.guia .ops.col button{min-height:56px;font-size:18px;text-align:left;padding:8px 16px}
+.guia .ops button[aria-pressed=true]{background:#1b6e3c;border-color:#1b6e3c;color:#fff}.guia .ops.col button[aria-pressed=true]{background:#1e6be6;border-color:#1e6be6}.guia .ops button.no[aria-pressed=true]{background:#a33a12;border-color:#a33a12}
+.guia input.num{font-size:32px!important;font-weight:800;text-align:center;min-height:72px;border:2px solid var(--bLinea);border-radius:14px}.guia #guN{min-height:54px;font-size:18px!important}
+.guia .paso{display:grid;grid-template-columns:76px 1fr 76px;align-items:center;gap:10px}.guia .paso button{min-height:68px;font-size:36px;line-height:1;font-weight:700;border-radius:14px;border:2px solid var(--bLinea);background:var(--bGris);color:var(--bGrisTx);cursor:pointer}.guia .paso output{text-align:center;font-size:36px;font-weight:800}
+.guia .gNota{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--abg);color:var(--atx);font-size:17px}
+.guia .mas{display:flex;flex-direction:column;align-items:flex-start;margin-top:16px}.guia .mas button{min-height:46px;padding:8px 0;border:0;background:none;color:var(--ntx);font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.guia .pieG{margin-top:22px}.guia .pieG .btn{width:100%;min-height:54px;font-size:18px}.guia .pieG .btn.p{min-height:64px;font-size:21px}.guia .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.guia button:disabled{opacity:.4}
+.guia .gFin{padding:20px;border-radius:16px;background:var(--abg);color:var(--atx)}.guia .gFin.bien{background:var(--gbg);color:var(--gtx)}.guia .gFin p{margin:8px 0 0;font-size:18px;line-height:1.4}
+.guia h3{font-size:18px;margin:22px 0 8px}.guia h3 small{font-size:15px;color:var(--sub);font-weight:500}
+.guia .gFila{display:block;width:100%;min-height:60px;padding:10px 14px;margin-bottom:8px;text-align:left;border:1px solid var(--linea);border-radius:12px;background:var(--card);color:var(--txt);cursor:pointer}.guia .gFila b{display:block;font-size:18px}.guia .gFila span{display:block;font-size:16px;color:var(--sub)}.guia .gFila span::first-letter{text-transform:uppercase}
+@media print{.gBig,.gOtro{display:none!important}}
+
 #movBar{position:fixed;left:0;right:0;bottom:0;z-index:900;background:var(--card,#fff);color:var(--txt,#111);border-top:2px solid #1e6be6;box-shadow:0 -4px 16px #0003;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .movBs{display:flex;flex-wrap:wrap;gap:6px}.movBs .btn{min-height:42px}.movOn{outline:3px solid #1e6be6;outline-offset:-3px;background:#e8f0fd!important}[data-tema=oscuro] .movOn{background:#1a2638!important}[data-mv]{cursor:pointer}.mvC{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
 /* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
@@ -382,11 +403,11 @@ let F={filtro:LS('filtro')||'activos',grupo:LS('grupo')||'',mes:mesAct(),q:''};
 let RES=null,LISTA=[],GRUPOS=[],VISTA=[],FICHAS=new Map(),VISTA_T=LS('vista')||'';
 
 async function cargar(){
-  if(PUEDE===null){const r=await sb.rpc('gest_permisos');const d=(!r.error&&r.data)||{};PUEDE=!!d.cargar;ADMIN=!!d.admin;EXTRA=!!d.extra;SECRE=!!d.secretario}
+  if(PUEDE===null){const r=await sb.rpc('gest_permisos');const d=(!r.error&&r.data)||{};PUEDE=!!d.cargar;ADMIN=!!d.admin;EXTRA=!!d.extra;SECRE=!!d.secretario;MIG='grupo' in d?String(d.grupo||''):null}
   $('#res')&&($('#res').innerHTML='<div class="vacio">Cargando…</div>');
   const {data,error}=await sb.rpc('gest_listado',{p_filtro:F.filtro,p_grupo:F.grupo,p_mes:F.mes});
   if(error){toast('Error: '+error.message);LISTA=[];return}
-  LISTA=data.data||[];GRUPOS=data.grupos||[];RES=data.resumen||null;FICHAS.clear();
+  LISTA=data.data||[];GRUPOS=data.grupos||[];RES=data.resumen||null;FICHAS.clear();if(!enGuia)traerGuia();
 }
 let TAB=LS('tab')||'lista';
 const TABS=[['lista','👥 Publicadores'],['asis','🗓️ Asistencia'],['grupos','👪 Grupos'],['novedades','📌 Novedades'],['sucursal','📋 Informe a Sucursal'],['analisis','📈 Análisis'],['s21','📄 S-21']];
@@ -405,7 +426,7 @@ function pintar(){
 }
 function pintarPub(){
   if(!$('#res')){
-    $('#cuerpo').innerHTML=`
+    $('#cuerpo').innerHTML=`<div id="gBot" class="noPrint"></div>
       <div class="card filtros">
         <div><label for="fFil">Filtro principal</label><select id="fFil">${FILTROS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>
         <div><label>Mes</label><div class="mesNav"><button class="btn s" data-m="-1" aria-label="Mes anterior">◄</button><select id="fMes"></select><button class="btn s" data-m="1" aria-label="Mes siguiente">►</button></div></div>
@@ -416,13 +437,14 @@ function pintarPub(){
       <div class="barra"><span class="sp"></span>
         <button class="btn s p soloSec" id="bNuevo" style="display:none">👤 Nuevo publicador</button><button class="btn s p" id="bMesG" style="display:none">📅 Mes a un grupo</button><button class="btn s" id="bVista"></button><button class="btn s soloSec" id="bCsv" style="display:none">⬇️ CSV</button><button class="btn s soloSec" id="bImp" style="display:none">🖨️ Imprimir</button></div>
       <div id="res"></div>`;
+    pintarBotonGuia();
     $('#fFil').onchange=e=>{F.filtro=e.target.value;LS('filtro',F.filtro);recargar()};
     $('#fGru').onchange=e=>{F.grupo=e.target.value;LS('grupo',F.grupo);recargar()};
     $('#fMes').onchange=e=>{F.mes=e.target.value;recargar()};
     document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{F.mes=numPer(perNum(F.mes)+(+b.dataset.m));recargar()});
     $('#fQ').oninput=e=>{F.q=e.target.value;pintarLista()};
     $('#bVista').onclick=()=>{VISTA_T=modoVista()==='tarjetas'?'tabla':'tarjetas';LS('vista',VISTA_T);pintarLista()};
-    if(PUEDE){$('#bMesG').style.display='';$('#bMesG').onclick=mesAGrupo}if(SECRE){[['#bNuevo',nuevoPub],['#bCsv',csvLista],['#bImp',()=>window.print()]].forEach(([b,f])=>{$(b).style.display='';$(b).onclick=f})}
+    if(PUEDE&&(SECRE||MIG!=='')){$('#bMesG').style.display='';$('#bMesG').onclick=mesAGrupo}if(SECRE){[['#bNuevo',nuevoPub],['#bCsv',csvLista],['#bImp',()=>window.print()]].forEach(([b,f])=>{$(b).style.display='';$(b).onclick=f})}
   }
   $('#fFil').value=F.filtro;
   const n=perNum(mesAct());let op='';for(let k=n+1;k>=n-36;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
@@ -476,10 +498,10 @@ async function verFicha(i){
   const kv=(l,v,extra)=>`<div class="kv"><span>${l}</span><b>${esc(v||'—')}${extra?` <small>(${extra})</small>`:''}</b></div>`;
   const reg=(f.meses||[]).filter(m=>String(m.servicio).toLowerCase()==='p. regular');
   $('#ficha').innerHTML=`<div class="fNav"><button class="btn s" data-n="-1" ${i?'':'disabled'}>◄</button><span class="sub">${i+1} de ${VISTA.length}</span><button class="btn s" data-n="1" ${i<VISTA.length-1?'':'disabled'}>►</button></div>
-    <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><div class="fTopB">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button>':''}<button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div></div>
+    <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><div class="fTopB">${puedeG(f.grupo)?'<button class="btn s" id="bDat">📝 Editar datos</button>':''}<button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div></div>
     <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Varón/Mujer',f.sexo==='H'?'Varón':f.sexo==='M'?'Mujer':'— (falta indicar)')}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
-    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir actividad</button>'+(faltaMes(f)?'<button class="btn s" id="bMes">➕ Agregar mes</button>':''):''}${SECRE?'<button class="btn s soloSec" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s soloSec" id="bFCsv">⬇️ CSV</button><button class="btn s soloSec" id="bFImp">🖨️ Imprimir</button><button class="btn s d soloSec" id="bDel">🗑️ Eliminar</button>':''}</div>
+    ${PUEDE&&!puedeG(f.grupo)?`<div class="sub" style="margin-top:10px">👁 ${f.grupo?'Es del grupo '+esc(f.grupo)+': podés':'Podés'} ver su actividad, pero no cambiarla.</div>`:''}<div class="fAcc">${puedeG(f.grupo)?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir actividad</button>'+(faltaMes(f)?'<button class="btn s" id="bMes">➕ Agregar mes</button>':''):''}${SECRE?'<button class="btn s soloSec" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s soloSec" id="bFCsv">⬇️ CSV</button><button class="btn s soloSec" id="bFImp">🖨️ Imprimir</button><button class="btn s d soloSec" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div><div id="fArch"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${filasS21(f.meses.map(m=>({p:m.periodo,k:kPer(m.periodo),s:m.servicio||'',h:m.horas||'',ho:m.hOtros||'',e:m.estudios||'',o:m.observac||'',g:m.grupo||'',x:m.origen||''})))}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
@@ -786,12 +808,12 @@ async function guardarEdit(sig){
     document.querySelectorAll('.eAcc .btn').forEach(b=>b.disabled=true);
     const {data,error}=await sb.rpc('gest_guardar_meses',{p_nombre:f.nombre,p_meses:cambios});
     if(error){document.querySelectorAll('.eAcc .btn').forEach(b=>b.disabled=false);return toast('Error: '+error.message)}
-    FICHAS.delete(f.nombre);G=null;
+    FICHAS.delete(f.nombre);G=null;traerGuia();
     const aj=(data&&data.ajustes)||[];toast(aj.length?'Guardado · '+aj.join(' · '):'Guardado');
   }else toast('No había cambios');
   EDIT=null;
   const j=i+(+sig||0);
-  if(sig&&VISTA[j]){const sf=await traerFicha(VISTA[j].nombre).catch(()=>null);await verFicha(j);if(sf&&PUEDE)editarMeses(sf,j)}else verFicha(i);
+  if(sig&&VISTA[j]){const sf=await traerFicha(VISTA[j].nombre).catch(()=>null);await verFicha(j);if(sf&&puedeG(sf.grupo))editarMeses(sf,j)}else verFicha(i);
 }
 // "Agregar mes" aparece solo si a la persona le falta alguno de los últimos 6 meses terminados (desde su primer mes cargado).
 // El mes en curso no cuenta: todavía no se informa.
@@ -806,12 +828,12 @@ async function agregarMes(f,i){
   $('#mCan').onclick=()=>verFicha(i);
   $('#mOk').onclick=async()=>{const p=$('#mA').value;$('#mOk').disabled=true;const {error}=await sb.rpc('gest_agregar_mes',{p_nombre:f.nombre,p_per:p});
     if(error){$('#mOk').disabled=false;return toast('Error: '+error.message)}
-    FICHAS.delete(f.nombre);G=null;toast('Se agregó '+perTxt(p));const nf=await traerFicha(f.nombre);editarMeses(nf,i)};
+    FICHAS.delete(f.nombre);G=null;traerGuia();toast('Se agregó '+perTxt(p));const nf=await traerFicha(f.nombre);editarMeses(nf,i)};
 }
 function mesAGrupo(){
   const n=perNum(mesAct());let op='';for(let k=n;k>=n-6;k--){const p=numPer(k);op+=`<option value="${p}" ${p===numPer(n-1)?'selected':''}>${perTxt(p)}</option>`}
   modal(`<h2 data-libre>📅 Mes a un grupo</h2><div class="sub">Agrega el mes, vacío, a todos los publicadores activos del grupo que todavía no lo tienen.</div>
-    <div class="filaG" style="margin-top:12px"><label>Grupo <select id="gG">${(GRUPOS.length?GRUPOS:[1,2,3,4,5,6,7]).map(g=>`<option ${String(g)===F.grupo?'selected':''}>${g}</option>`).join('')}</select></label><label>Mes <select id="gP">${op}</select></label></div>
+    <div class="filaG" style="margin-top:12px"><label>Grupo <select id="gG">${(GRUPOS.length?GRUPOS:[1,2,3,4,5,6,7]).filter(puedeG).map(g=>`<option ${String(g)===F.grupo?'selected':''}>${g}</option>`).join('')}</select></label><label>Mes <select id="gP">${op}</select></label></div>
     <div class="fAcc"><button class="btn" data-x>Cancelar</button><button class="btn p" id="gOk">Agregar</button></div>`);
   $('#capa [data-x].btn').onclick=cerrar;
   $('#gOk').onclick=async()=>{const g=$('#gG').value,p=$('#gP').value;if(!await preguntar(`Se agrega ${perTxt(p)}, vacío, a los publicadores activos del grupo ${g} que todavía no lo tienen.`,{titulo:'¿Agregar el mes?',si:'Sí, agregar'}))return;$('#gOk').disabled=true;
@@ -819,6 +841,103 @@ function mesAGrupo(){
     cerrar();FICHAS.clear();G=null;const a=(data.agregados||[]).length;
     toast(`Se agregó ${perTxt(p)} a ${a} publicador${a!==1?'es':''} del grupo ${g}`+(data.omitidos?` (${data.omitidos} ya lo tenían)`:''));await recargar()};
 }
+// ===== Carga guiada: un botón grande lleva persona por persona con el mes anterior al actual =====
+// Los datos salen de gest_guiada; se guarda con gest_guardar_meses, igual que "Cargar / Corregir actividad"
+let MIG=null,GU=null,GUG='',GP=-1,GB=null,GOK='',enGuia=false;
+// Cada uno cambia solo a los de su grupo; el secretario y el superusuario, a todos (lo controla Supabase con gest_puede_grupo)
+const puedeG=g=>!!PUEDE&&(SECRE||MIG===null||String(g||'')===MIG);
+const guPer=()=>numPer(perNum(mesAct())-1),guMes=()=>MESES[+guPer().slice(0,2)-1],guAnt=()=>MESES[+numPer(perNum(guPer())-1).slice(0,2)-1];
+const esAux=s=>/auxiliar/i.test(s||''),esPrec=s=>conHorasNum(s),hecho=p=>!!(p.mes&&String(p.mes.horas||'').trim());
+const nomServ=s=>({'p. regular':'Precursor regular','p. auxiliar 15':'Precursor auxiliar de 15 horas','p. auxiliar 30':'Precursor auxiliar de 30 horas'})[String(s||'').toLowerCase()]||'Publicador';
+const txtEst=n=>!num(n)?'sin estudios':num(n)===1?'1 estudio':n+' estudios';
+const txtAct=m=>{const h=String(m.horas||'').trim();return /^no$/i.test(h)?'no predicó':/^s[ií]$/i.test(h)?'predicó, '+txtEst(m.estudios):h?`${h} ${num(h)===1?'hora':'horas'}${num(m.hOtros)?' + '+m.hOtros+' de otros servicios':''}, ${txtEst(m.estudios)}`:''};
+const guFaltan=()=>GU.personas.filter(p=>!hecho(p));
+async function traerGuia(){
+  if(!PUEDE)return;const {data,error}=await sb.rpc('gest_guiada',{p_per:guPer(),p_grupo:GUG||null});
+  if(!error&&data&&data.grupo&&data.personas.length)GU=data;else if(!error)GU=null;
+  if(!enGuia)pintarBotonGuia();return !error;
+}
+function pintarBotonGuia(){
+  const c=$('#gBot');if(!c)return;if(!GU){c.innerHTML='';return}
+  const t=GU.personas.length,f=guFaltan().length,h=t-f;
+  c.innerHTML=`<button class="gBig ${f?'':'listo'}" id="gIr"><span class="ico">${f?'📝':'✅'}</span><span><b>${f?(h?'Seguir con la actividad de ':'Cargar la actividad de ')+guMes():guMes()[0].toUpperCase()+guMes().slice(1)+' está completo'}</b><small>Grupo ${esc(GU.grupo)} · ${f?(h?`ya cargaste ${h}, ${f===1?'falta 1':'faltan '+f}`:t+(t===1?' persona':' personas')):'tocá para ver o corregir'}</small></span></button>
+    ${SECRE&&GRUPOS.length>1?`<div class="gOtro"><label for="gSel">Cargar otro grupo</label><select id="gSel" data-libre>${GRUPOS.map(g=>`<option value="${g}" ${String(g)===GU.grupo?'selected':''}>Grupo ${g}</option>`).join('')}</select></div>`:''}`;
+  $('#gIr').onclick=abrirGuia;if($('#gSel'))$('#gSel').onchange=e=>{GUG=e.target.value;traerGuia()};
+}
+async function abrirGuia(){
+  const b=$('#gIr');if(b)b.disabled=true;
+  // Agrega el mes, vacío, a quien no lo tiene: lo mismo que "Mes a un grupo"
+  if(GU.personas.some(p=>!p.mes)){const {error}=await sb.rpc('gest_mes_grupo',{p_grupo:GU.grupo,p_per:guPer()});if(error){if(b)b.disabled=false;return toast('Error: '+error.message)}FICHAS.clear();G=null}
+  if(!await traerGuia()||!GU){if(b)b.disabled=false;return toast('Error: no se pudo abrir la carga. Probá de nuevo.')}
+  if(!enGuia)history.pushState({guia:1},'','#cargar');enGuia=true;document.getElementById('movBar')?.remove();MOVER=false;
+  const k=GU.personas.findIndex(p=>!hecho(p));k<0?guFin():guPersona(k);
+}
+async function salirGuia(){enGuia=false;GB=null;GP=-1;if(location.hash==='#cargar')history.replaceState(null,'',location.pathname);TAB='lista';$('#vista').innerHTML='<div class="vacio">Cargando…</div>';await cargar();$('#vista').innerHTML='';pintar();scrollTo(0,0)}
+const guSucio=()=>!!GB&&JSON.stringify(GB)!==GB0;let GB0='';
+async function guSalir(){
+  if(GP>=0&&guSucio()&&!await preguntar(`Lo que contestaste de ${GU.personas[GP].uso} todavía no está guardado. Lo de las demás personas sí.`,{titulo:'¿Salir sin guardar?',si:'Salir',no:'Seguir cargando'}))return false;
+  await salirGuia();return true;
+}
+// el botón "atrás" del celular sale de la carga, no de Gestión
+addEventListener('popstate',async()=>{if(!enGuia)return;if(guSucio())history.pushState({guia:1},'','#cargar');guSalir()});
+function guPersona(k){GP=k;const p=GU.personas[k],m=p.mes||{},h=hecho(p),s=m.servicio||p.servicio||'Publicador';
+  GB={serv:esPrec(s)?SERVICIOS.find(x=>x.toLowerCase()===s.toLowerCase())||s:'Publicador',h:h?(/^s[ií]$/i.test(m.horas)?'Sí':/^no$/i.test(m.horas)?'No':String(m.horas)):'',o:String(m.hOtros||''),e:String(num(m.estudios)),obs:String(m.observac||'')};
+  GB.elegir=esAux(s);GB.sirvio=h||!esAux(s);GB.masO=num(GB.o)>0;GB.masN=!!GB.obs;GB0=JSON.stringify(GB);guPinta();scrollTo(0,0)}
+function guPinta(){
+  const p=GU.personas[GP],n=GU.personas.length,mes=guMes(),pr=esPrec(GB.serv),ya=hecho(p),antes=p.ant?txtAct(p.ant):'',Mes=mes[0].toUpperCase()+mes.slice(1),reg=String(p.servicio||'').toLowerCase()==='p. regular';
+  let c='';
+  if(GB.elegir)c+=`<fieldset><legend>¿Cómo sirvió en ${mes}?</legend><div class="ops col">${['Publicador','P. Auxiliar 15','P. Auxiliar 30','P. Regular'].map(s=>`<button data-gs="${s}" aria-pressed="${GB.sirvio&&GB.serv===s}">${nomServ(s)}</button>`).join('')}</div></fieldset>`;
+  if(GB.sirvio){
+    if(pr)c+=`<fieldset><legend><label for="guH">¿Cuántas horas predicó?</label></legend><input id="guH" class="num" inputmode="decimal" autocomplete="off" value="${esc(GB.h)}"></fieldset>`;
+    else c+=`<fieldset><legend>¿Predicó en ${mes}?</legend><div class="ops"><button data-gh="Sí" aria-pressed="${GB.h==='Sí'}">Sí</button><button data-gh="No" class="no" aria-pressed="${GB.h==='No'}">No</button></div></fieldset>`;
+    if(!pr&&GB.h==='No')c+=`<div class="gNota">${Mes} va a quedar como “Irregular”.</div>`;
+    if(pr||GB.h==='Sí')c+=`<fieldset><legend>¿Cuántos estudios bíblicos dirigió?</legend><div class="paso"><button data-ge="-1" aria-label="Uno menos">−</button><output id="guE">${esc(GB.e)}</output><button data-ge="1" aria-label="Uno más">+</button></div></fieldset>`;
+    if(pr&&GB.masO)c+=`<fieldset><legend><label for="guO">Horas de otros servicios</label></legend><input id="guO" class="num" inputmode="decimal" autocomplete="off" value="${esc(GB.o)}"></fieldset>`;
+    if(GB.masN)c+=`<fieldset><legend><label for="guN">Observación</label></legend><input id="guN" autocomplete="off" value="${esc(GB.obs)}"></fieldset>`;
+    c+=`<div class="mas">${!GB.elegir&&GB.h!=='No'?`<button id="guA">${reg?`En ${mes} no fue precursor regular`:`En ${mes} fue precursor`}</button>`:''}${pr&&!GB.masO?'<button id="guMO">Agregar horas de otros servicios</button>':''}${GB.masN?'':'<button id="guMN">Agregar una observación</button>'}</div>`;
+  }
+  $('#vista').innerHTML=`<div class="guia"><div class="avT"><b>${Mes} · Persona ${GP+1} de ${n}</b><button class="btn" id="guX">Salir</button></div><div class="riel"><i style="width:${(n-guFaltan().length)/n*100}%"></i></div>${GOK?`<div class="gOk" role="status">✓ Se guardó ${esc(GOK)}</div>`:''}
+    <h2>${esc(p.uso)}</h2><div class="sub">${nomServ(p.servicio)}${antes?` · En ${guAnt()}: ${esc(antes)}`:''}</div>${c}
+    <div class="pieG"><button class="btn p" id="guOk">${ya?'Guardar cambios':'Guardar y seguir'}</button><div class="dos"><button class="btn" id="guAn" ${GP?'':'disabled'}>Anterior</button><button class="btn" id="guSi">${ya?'Siguiente':'Todavía no sé'}</button></div></div></div>`;
+  const re=()=>{const y=scrollY;guPinta();scrollTo(0,y)};
+  document.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{const s=b.dataset.gs;if(esPrec(GB.serv)!==esPrec(s))GB.h='';GB.serv=s;GB.sirvio=true;re()});
+  document.querySelectorAll('[data-gh]').forEach(b=>b.onclick=()=>{GB.h=b.dataset.gh;re()});
+  document.querySelectorAll('[data-ge]').forEach(b=>b.onclick=()=>{GB.e=String(Math.max(0,num(GB.e)+ +b.dataset.ge));$('#guE').textContent=GB.e});
+  [['#guH','h'],['#guO','o'],['#guN','obs']].forEach(([q,k])=>{if($(q))$(q).oninput=e=>{GB[k]=e.target.value.trim()}});
+  [['#guA',()=>{GB.elegir=true;GB.sirvio=false}],['#guMO',()=>{GB.masO=true;if(!num(GB.o))GB.o=''}],['#guMN',()=>GB.masN=true]].forEach(([q,f])=>{if($(q))$(q).onclick=()=>{f();re()}});
+  $('#guX').onclick=guSalir;
+  const mover=async f=>{if(guSucio()&&!await preguntar(`Lo que contestaste de ${p.uso} no está guardado.`,{titulo:'¿Seguir sin guardar?',si:'Seguir sin guardar',no:'Quedarme acá'}))return;f()};
+  $('#guAn').onclick=()=>mover(()=>guPersona(GP-1));
+  $('#guSi').onclick=()=>mover(()=>ya?(GP+1<n?guPersona(GP+1):guFin()):guSigue());
+  $('#guOk').onclick=()=>guGuardar(p,ya);
+}
+function guSigue(){const k=GU.personas.findIndex((p,j)=>j>GP&&!hecho(p));k<0?guFin():guPersona(k)}
+async function guGuardar(p,ya){
+  const pr=esPrec(GB.serv),nro=v=>/^\d+([.,]\d+)?$/.test(v),m=p.mes||{};
+  if(!GB.sirvio)return toast(`Falta elegir cómo sirvió en ${guMes()}`);
+  if(!pr&&!/^(Sí|No)$/.test(GB.h))return toast('Falta tocar Sí o No');
+  if(pr&&!nro(GB.h))return toast('Falta escribir las horas, solo con números');
+  if(pr&&GB.o&&!nro(GB.o))return toast('Las horas de otros servicios van solo con números');
+  if(pr&&num(GB.h)===0&&!await preguntar(`Vas a cargar 0 horas para ${p.uso}.`,{titulo:'¿Está bien?',si:'Sí, son 0',no:'Corregir'}))return;
+  const no=!pr&&GB.h==='No',d={periodo:guPer(),servicio:pr?GB.serv:no?'Irregular':'Publicador',horas:GB.h,hOtros:pr?GB.o:String(m.hOtros||''),estudios:no?'0':GB.e,observac:GB.obs,grupo:m.grupo||GU.grupo};
+  document.querySelectorAll('.guia button').forEach(b=>b.disabled=true);
+  const {data,error}=await sb.rpc('gest_guardar_meses',{p_nombre:p.nombre,p_meses:[d]}).then(r=>r,e=>({error:e}));
+  if(error){document.querySelectorAll('.guia button').forEach(b=>b.disabled=false);if(!GP)$('#guAn').disabled=true;return toast('Error: no se guardó. '+error.message)}
+  FICHAS.delete(p.nombre);G=null;p.mes=d;p.servicio=d.servicio;const nom=p.nombre;
+  await traerGuia();GP=GU?GU.personas.findIndex(x=>x.nombre===nom):-1; // trae lo que haya cargado otro del mismo grupo
+  if(!GU)return salirGuia();
+  const aj=((data&&data.ajustes)||[]).filter(a=>!/marcó No/.test(a));if(aj.length)toast(aj.join(' · '),6000);
+  GOK=p.uso;ya?guFin():guSigue();GOK='';
+}
+function guFin(){
+  GP=-1;GB=null;const f=guFaltan(),l=GU.personas.filter(hecho),n=GU.personas.length,mes=guMes();
+  const fila=p=>`<button class="gFila" data-gi="${GU.personas.indexOf(p)}"><b>${esc(p.uso)}</b><span>${hecho(p)?esc(txtAct(p.mes)):'Sin cargar'}</span></button>`;
+  $('#vista').innerHTML=`<div class="guia"><div class="gFin ${f.length?'':'bien'}"><h2>${f.length?(f.length===1?'Falta 1 persona':`Faltan ${f.length} personas`):'¡Terminaste!'}</h2><p>${f.length?'Lo que cargaste ya está guardado. Cuando sepas lo que falta, entrá de nuevo y seguís desde acá.':`${n===1?'La única persona':`Las ${n} personas`} del grupo ${esc(GU.grupo)} ${n===1?'tiene':'tienen'} ${mes} cargado. No tenés que hacer nada más.`}</p></div>
+    ${f.length?`<h3>Sin cargar</h3>${f.map(fila).join('')}`:''}${l.length?`<h3>Ya cargadas <small>(tocá un nombre para corregir)</small></h3>${l.map(fila).join('')}`:''}
+    <div class="pieG"><button class="btn p" id="guV">Listo, volver a Gestión</button></div></div>`;
+  document.querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>guPersona(+b.dataset.gi));$('#guV').onclick=salirGuia;scrollTo(0,0);
+}
+
 // Botón para volver arriba en listas largas
 (function(){const b=document.createElement('button');b.id='arriba';b.className='noPrint';b.title='Volver arriba';b.setAttribute('aria-label','Volver arriba');b.textContent='↑';document.body.appendChild(b);
   const sc=()=>{const m=document.querySelector('#capa .fondoM');return m&&m.scrollTop>0?m:null};
@@ -971,16 +1090,16 @@ async function vGrupos(){
   const ps=GR.personas.filter(p=>p.grupo===GRsel&&(GR_INAC||!p.inactivo)),nIn=GR.personas.filter(p=>p.grupo===GRsel&&p.inactivo).length,f=fun[GRsel]||{},peso=p=>p.nombre===f.sg?0:p.nombre===f.ag?1:p.inactivo?3:2;
   ps.sort((a,b)=>peso(a)-peso(b)||a.nombre.localeCompare(b.nombre,'es'));
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="segG">${gs.map(g=>`<button data-gr="${g}" class="${g===GRsel?'on':''}">Grupo ${g}</button>`).join('')}</div>
-    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><label class="chkG" style="padding:0"><input type="checkbox" id="grI" ${GR_INAC?'checked':''}> Mostrar inactivos (${nIn})</label><span class="sp"></span>${ADMIN?'<button class="btn s p" id="grF">⭐ Asignar funciones</button><button class="btn s '+(MOVER?'p':'')+'" id="grM">🔀 Cambiar de grupo</button>':''}<button class="btn s" id="grV">${modoVista()==='tarjetas'?'📋 <span class="tl">Ver como tabla</span><span class="tc">Tabla</span>':'📱 <span class="tl">Ver como tarjetas</span><span class="tc">Tarjetas</span>'}</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
+    <div class="filaG"><div><b>Superintendente:</b> ${esc(f.sg||'—')} · <b>Auxiliar:</b> ${esc(f.ag||'—')}</div><label class="chkG" style="padding:0"><input type="checkbox" id="grI" ${GR_INAC?'checked':''}> Mostrar inactivos (${nIn})</label><span class="sp"></span>${SECRE?'<button class="btn s p soloSec" id="grF">⭐ Asignar funciones</button><button class="btn s soloSec '+(MOVER?'p':'')+'" id="grM">🔀 Cambiar de grupo</button>':''}<button class="btn s" id="grV">${modoVista()==='tarjetas'?'📋 <span class="tl">Ver como tabla</span><span class="tc">Tabla</span>':'📱 <span class="tl">Ver como tarjetas</span><span class="tc">Tarjetas</span>'}</button><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div><div id="grFF"></div></div>
     <div class="tImp">Grupo ${esc(GRsel)} · ${ps.length-(GR_INAC?nIn:0)} publicadores activos${GR_INAC&&nIn?` y ${nIn} inactivo${nIn>1?'s':''}`:''}</div>
-    ${modoVista()==='tabla'?`<div class="card tw"><table class="tL tG"><thead><tr><th>Nombre</th><th>Servicio</th><th>Dirección</th><th>Celular</th><th>Teléfono</th><th>DPA</th><th>S-290</th><th>Familiar o amigo</th>${PUEDE?'<th class="noPrint"></th>':''}</tr></thead><tbody>
+    ${modoVista()==='tabla'?`<div class="card tw"><table class="tL tG"><thead><tr><th>Nombre</th><th>Servicio</th><th>Dirección</th><th>Celular</th><th>Teléfono</th><th>DPA</th><th>S-290</th><th>Familiar o amigo</th>${puedeG(GRsel)?'<th class="noPrint"></th>':''}</tr></thead><tbody>
       ${ps.map((p,k)=>`<tr class="${p.inactivo?'fInac':''} ${MOVER&&MOVSEL.has(p.nombre)?'movOn':''}" ${MOVER?`data-mv="${esc(p.nombre)}"`:''}><td class="nom">${MOVER?`<input type="checkbox" class="mvC" ${MOVSEL.has(p.nombre)?'checked':''}> `:''}${esc(p.nombre)}${p.inactivo?' <span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?' <span class="badge act">SG</span>':p.nombre===f.ag?' <span class="badge act">AG</span>':''}</td><td>${esc([p.servicio,p.resp].filter(Boolean).join(' · '))}</td><td>${esc(p.direccion||'')}</td>
         <td>${p.celular?`<a href="tel:${esc(p.celular)}">${esc(p.celular)}</a>`:''}</td><td>${p.telefono?`<a href="tel:${esc(p.telefono)}">${esc(p.telefono)}</a>`:''}</td><td>${esc(p.dpa||'')}</td><td>${esc(p.s290||'')}</td>
-        <td>${esc([p.familiar1,p.telefono1].filter(Boolean).join(' · '))}</td>${PUEDE?`<td class="noPrint"><button class="btn s" data-gc="${k}">✏️</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:`<div class="cards">${ps.map((p,k)=>`<div class="card pc ${p.inactivo?'fInac':''} ${MOVER&&MOVSEL.has(p.nombre)?'movOn':''}" ${MOVER?`data-mv="${esc(p.nombre)}"`:''}><div class="pcT">${MOVER?`<input type="checkbox" class="mvC" ${MOVSEL.has(p.nombre)?'checked':''}>`:''}<b>${esc(p.nombre)}</b>${p.inactivo?'<span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?'<span class="badge act">SG</span>':p.nombre===f.ag?'<span class="badge act">AG</span>':''}</div>
+        <td>${esc([p.familiar1,p.telefono1].filter(Boolean).join(' · '))}</td>${puedeG(GRsel)?`<td class="noPrint"><button class="btn s" data-gc="${k}">✏️</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:`<div class="cards">${ps.map((p,k)=>`<div class="card pc ${p.inactivo?'fInac':''} ${MOVER&&MOVSEL.has(p.nombre)?'movOn':''}" ${MOVER?`data-mv="${esc(p.nombre)}"`:''}><div class="pcT">${MOVER?`<input type="checkbox" class="mvC" ${MOVSEL.has(p.nombre)?'checked':''}>`:''}<b>${esc(p.nombre)}</b>${p.inactivo?'<span class="badge ina">Inactivo</span>':''}${p.nombre===f.sg?'<span class="badge act">SG</span>':p.nombre===f.ag?'<span class="badge act">AG</span>':''}</div>
       <div class="sub">${[p.servicio,p.resp].filter(Boolean).map(esc).join(' · ')}</div><div class="sub">${esc(p.direccion||'Sin dirección')}</div>
       <div class="chips">${p.celular?`<a class="chip tel" href="tel:${esc(p.celular)}">📞 ${esc(p.celular)}</a>`:''}${p.telefono?`<a class="chip tel" href="tel:${esc(p.telefono)}">☎️ ${esc(p.telefono)}</a>`:''}${p.dpa?`<span class="chip">DPA: ${esc(p.dpa)}</span>`:''}${p.s290?`<span class="chip">S-290: ${esc(p.s290)}</span>`:''}</div>
       ${p.familiar1?`<div class="sub">🏠 ${esc(p.familiar1)}${p.telefono1?' · '+esc(p.telefono1):''}</div>`:''}
-      ${PUEDE?`<button class="btn s noPrint" data-gc="${k}" style="margin-top:8px">✏️ Datos de contacto</button>`:''}</div>`).join('')}</div>`}`;
+      ${puedeG(GRsel)?`<button class="btn s noPrint" data-gc="${k}" style="margin-top:8px">✏️ Datos de contacto</button>`:''}</div>`).join('')}</div>`}`;
   document.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{GRsel=b.dataset.gr;LS('grSel',GRsel);vGrupos()});
   $('#grI').onchange=e=>{GR_INAC=e.target.checked;LS('grInac',GR_INAC?'1':'0');vGrupos()};
   $('#grV').onclick=()=>{VISTA_T=modoVista()==='tarjetas'?'tabla':'tarjetas';LS('vista',VISTA_T);vGrupos()};
@@ -1216,7 +1335,7 @@ function interpretarS21(lineas){
   const vistos=new Set();return out.filter(m=>!vistos.has(m.periodo)&&vistos.add(m.periodo)).sort((a,b)=>perNum(a.periodo)-perNum(b.periodo));
 }
 
-iniciar();
+iniciar().then(async()=>{if(location.hash!=='#cargar')return;history.replaceState(null,'',location.pathname);if(!GU)await traerGuia();if(GU)abrirGuia()}); // #cargar: se entra desde el aviso del celular
 </script>
 <script src="compartido.js"></script>
 </body>
