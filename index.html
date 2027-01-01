@@ -28,6 +28,7 @@ button,input,select{font:inherit}
 h2{margin:0 0 6px;font-size:21px}
 .sub{color:var(--sub);font-size:14px}
 label{display:block;font-size:15px;font-weight:600;color:#c5ccd6;margin:16px 0 6px}
+.auxR{margin:8px 0 0 6px;padding-left:12px;border-left:3px solid #8fb4ff88}.auxR label{margin-top:0}.error[data-re]:empty{display:none}
 input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--linea);background:#16181d;color:var(--txt)}
 input:focus,select:focus{outline:2px solid var(--azul);border-color:transparent}
 .clave{position:relative}.clave button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--sub);cursor:pointer;font-size:18px;padding:4px 6px}
@@ -405,10 +406,10 @@ function msgAcceso(nom,usr,clave,uid){const pn=tcN(String(nom||'').split(' ')[0]
 let YA_ENTRO=new Set();
 let lista=[],CLAVES={},CONT={},filtroU='',verBajas=false,ordenPub=(()=>{try{return localStorage.getItem('ordenPubU')||'az'}catch(e){return 'az'}})();
 async function cargarUsuarios(){
-  const [r1,r2,r3,r4,r5,r6]=await Promise.all([sb.from('perfiles').select('*').order('nombre'),sb.from('permisos').select('*'),sb.from('claves_provisorias').select('*'),sb.rpc('admin_contactos_usuarios'),sb.rpc('admin_ya_entraron'),sb.from('vmc_ajustes').select('valor').eq('clave','encargados').maybeSingle()]);
+  const [r1,r2,r3,r4,r5,r6,r7]=await Promise.all([sb.from('perfiles').select('*').order('nombre'),sb.from('permisos').select('*'),sb.from('claves_provisorias').select('*'),sb.rpc('admin_contactos_usuarios'),sb.rpc('admin_ya_entraron'),sb.from('vmc_ajustes').select('valor').eq('clave','encargados').maybeSingle(),sb.from('responsabilidad_aux').select('cargo,user_id')]);
   YA_ENTRO=new Set(((r5&&r5.data)||[]).map(x=>typeof x==='string'?x:(x.admin_ya_entraron||Object.values(x)[0])));
-  if(r1.error||r2.error||r6.error)throw (r1.error||r2.error||r6.error);
-  SUP_VM=((r6.data||{}).valor||{}).sup||null;
+  if(r1.error||r2.error||r6.error||r7.error)throw (r1.error||r2.error||r6.error||r7.error);
+  const enc=(r6.data||{}).valor||{};SUP_VM=enc.sup||null;AUX_VM=enc.aux||null;AUX=Object.fromEntries(r7.data.map(x=>[x.cargo,x.user_id]));
   CLAVES={};(r3.data||[]).forEach(c=>CLAVES[c.user_id]=c);CONT={};(r4.data||[]).forEach(c=>CONT[c.user_id]=c);
   lista=r1.data.map(p=>({...p,perm:r2.data.filter(x=>x.user_id===p.id)}));
 }
@@ -416,6 +417,8 @@ async function cargarUsuarios(){
 const RVM='Superintendente de Vida y Ministerio';   // se guarda en Vida y Ministerio (vmc_ajustes → encargados), no en perfiles.cargo: puede sumarse a otro cargo
 const RESP=['Coordinador','Secretario','Superintendente de Servicio',RVM];
 let SUP_VM=null;   // ficha de Gestión del superintendente de Vida y Ministerio ('p:número')
+let AUX_VM=null,AUX={};   // auxiliares (opcionales): el de Vida y Ministerio sale de vmc_ajustes → encargados.aux; los otros, de responsabilidad_aux. Nunca van en perfiles.cargo
+const esAux=(u,c)=>c===RVM?!!AUX_VM&&!!CONT[u.id]&&AUX_VM==='p:'+CONT[u.id].pub_id:AUX[c]===u.id;
 const tieneResp=(u,c)=>c===RVM?!!SUP_VM&&!!CONT[u.id]&&SUP_VM==='p:'+CONT[u.id].pub_id:u.cargo===c;
 function notaVM(){
   if(!SUP_VM)return '';const u=lista.find(u=>tieneResp(u,RVM));
@@ -423,14 +426,20 @@ function notaVM(){
   if(!u.activo)return '⚠️ Está dado de baja: no le llegan los anuncios.';
   return u.es_super||u.perm.some(p=>p.app==='vmc'&&p.rol==='admin')?'':'⚠️ Todavía no tiene el permiso de administrador en Vida y Ministerio. Se da en su usuario, más abajo.'}
 function cajaResp(){
-  const op=(c,k,t)=>{const xs=lista.filter(u=>(u.categoria||'pub')===k&&(u.activo||tieneResp(u,c)));return xs.length?`<optgroup label="${t}">${xs.map(u=>`<option value="${u.id}" ${tieneResp(u,c)?'selected':''}>${esc(tcN(u.nombre))}${u.activo?'':' (dado de baja)'}</option>`).join('')}</optgroup>`:''};
-  return `<div class="panel" style="padding:14px;margin-bottom:14px"><h3 style="margin:0 0 4px">Responsabilidades</h3><div class="sub">Los tres primeros forman el Comité de Servicio. Los anuncios para cada cargo los ve quien figure acá.</div>
-   ${RESP.map((c,i)=>`<label for="rs${i}">${c}</label><div class="fila" style="gap:8px"><select id="rs${i}" data-resp="${c}" style="flex:1;min-width:0;font-size:16px;min-height:44px"><option value="">Nadie</option>${op(c,'anciano','Ancianos')}${op(c,'sm','Siervos ministeriales')}${op(c,'pub','Publicadores')}</select><button class="btn p oculto" data-rg="${i}">Guardar</button></div>${c===RVM&&notaVM()?`<div class="sub" style="margin-top:4px">${notaVM()}</div>`:''}`).join('')}<div class="error" id="rsErr"></div></div>`}
+  const op=(c,k,t,es)=>{const xs=lista.filter(u=>(u.categoria||'pub')===k&&(u.activo||es(u,c)));return xs.length?`<optgroup label="${t}">${xs.map(u=>`<option value="${u.id}" ${es(u,c)?'selected':''}>${esc(tcN(u.nombre))}${u.activo?'':' (dado de baja)'}</option>`).join('')}</optgroup>`:''};
+  const campo=(id,c,es,vacio)=>`<div class="fila" style="gap:8px"><select id="${id}" style="flex:1;min-width:0;font-size:16px;min-height:44px"><option value="">${vacio}</option>${op(c,'anciano','Ancianos',es)}${op(c,'sm','Siervos ministeriales',es)}${op(c,'pub','Publicadores',es)}</select><button class="btn p oculto" data-rg="${id}">Guardar</button></div><div class="error" data-re="${id}"></div>`;
+  const auxSinU=AUX_VM&&!lista.some(u=>esAux(u,RVM));
+  return `<div class="panel" style="padding:14px;margin-bottom:14px"><h3 style="margin:0 0 4px">Responsabilidades</h3><div class="sub">Los tres primeros forman el Comité de Servicio. Los anuncios para cada cargo los ve quien figure acá. El auxiliar es opcional y no recibe esos anuncios.</div>
+   ${RESP.map((c,i)=>`<label for="rs${i}">${c}</label>${campo('rs'+i,c,tieneResp,'Nadie')}${c===RVM&&notaVM()?`<div class="sub" style="margin-top:4px">${notaVM()}</div>`:''}
+    <div class="auxR"><label for="ra${i}">Auxiliar</label>${campo('ra'+i,c,esAux,'Sin auxiliar')}${c===RVM?`<div class="sub" style="margin-top:4px">${auxSinU?'⚠️ El auxiliar que figura en Vida y Ministerio no tiene usuario en el portal.':'Es el mismo auxiliar de Vida y Ministerio: lo que puede hacer se elige ahí, en SupUsuario → Encargados.'}</div>`:''}</div>`).join('')}</div>`}
 function activarResp(){
-  RESP.forEach((c,i)=>{const s=$('#rs'+i),b=document.querySelector(`[data-rg="${i}"]`),ini=s.value;
-    s.onchange=()=>{b.classList.toggle('oculto',s.value===ini);$('#rsErr').textContent=''};
-    b.onclick=async()=>{b.disabled=true;const {error}=await sb.rpc('admin_asignar_cargo',{p_cargo:c,p_user:s.value||null});
-      if(error){b.disabled=false;$('#rsErr').textContent=errEs(error.message);return}toast('Guardado');vUsuarios()}})}
+  RESP.forEach((c,i)=>[['rs'+i,'admin_asignar_cargo'],['ra'+i,'admin_asignar_auxiliar']].forEach(([id,fn])=>{
+    const s=$('#'+id),b=document.querySelector(`[data-rg="${id}"]`),er=document.querySelector(`[data-re="${id}"]`),ini=s.value;
+    s.onchange=()=>{b.classList.toggle('oculto',s.value===ini);er.textContent=''};
+    b.onclick=async()=>{b.disabled=true;const {error}=await sb.rpc(fn,{p_cargo:c,p_user:s.value||null});
+      if(error){b.disabled=false;er.textContent=errEs(error.message);return}
+      const sin=[...document.querySelectorAll('[data-rg]:not(.oculto)')].filter(x=>x!==b).map(x=>[x.dataset.rg,$('#'+x.dataset.rg).value]);   // lo elegido y todavía sin guardar no se pierde
+      toast('Guardado');await vUsuarios();sin.forEach(([k,v])=>{const e=$('#'+k);if(e&&e.value!==v){e.value=v;e.onchange()}})}}))}
 async function vUsuarios(){
   $('#pMain').innerHTML='<p class="sub">Cargando…</p>';
   try{await cargarUsuarios()}catch(e){$('#pMain').innerHTML='<p class="error">'+esc(errEs(e.message))+'</p>';return}

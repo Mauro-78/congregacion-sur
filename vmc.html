@@ -1037,6 +1037,7 @@ async function suEncargados(c){
     <label>Superintendente de la reunión Vida y Ministerio Cristianos</label>${sel('eSup',e.sup)}
     <div class="sub">El superintendente ve y puede hacer todo (si tiene el permiso de administrador de esta app en el portal). También le llegan los anuncios para este cargo en Agenda y anuncios. Es el mismo que figura en Usuarios y permisos → Responsabilidades: si lo cambiás en un lado, cambia en el otro.</div>
     <label style="margin-top:10px">Auxiliar</label>${sel('eAux',e.aux)}
+    <div class="sub">También es el mismo que figura en Responsabilidades.</div>
     <label style="margin-top:10px">Qué ve y puede hacer el auxiliar</label>
     <div class="capL">${CAP.map(([k,t])=>`<label class="chk"><input type="checkbox" data-cap="${k}" ${pa[k]?'checked':''}> ${t}</label>`).join('')}</div>
     <div class="fila" style="gap:8px;margin-top:4px"><button class="btn s" id="cTodo">Tildar todo</button><button class="btn s" id="cNada">Destildar todo</button></div>
