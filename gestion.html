@@ -656,7 +656,7 @@ async function vAnalisis(){
 }
 
 // ---------- S-21 de varios publicadores ----------
-let S21C={filtro:'activos',grupo:'',desde:'',hasta:'',prom:LS('s21prom')!=='0',anio:LS('s21anio')==='1',uno:''};
+let S21C={filtro:'activos',grupo:'',desde:'',hasta:'',prom:LS('s21prom')!=='0',uno:''};
 function listarG(filtro,grupo,mes,desde,hasta){
   const esAuxF=filtro.includes('auxiliar');const rango=esAuxF&&desde&&hasta?new Set(periodosEntre(desde,hasta)):null;
   return G.pubs.filter(p=>{if(grupo&&p.g!==grupo)return false;const hist=G.H[p.n.toUpperCase()]||[],m=hist.find(h=>h.p===mes);
@@ -675,10 +675,9 @@ async function vS21(){
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint">${uno?`<div class="s21U"><b>👤 ${esc(uno)}</b><button class="btn" id="tX">✕ Ver todos</button></div>`
     :`<div class="s21B"><label for="tQ">Buscar un publicador</label><input id="tQ" placeholder="Escribí un nombre…" autocomplete="off"><div id="tSug"></div></div>`}<div class="filaG"><label class="${uno?'oculto':''}">Filtro <select id="tF">${FILTROS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
     <label class="${uno?'oculto':''}">Grupo <select id="tG"><option value="">Todos</option>${[1,2,3,4,5,6,7].map(g=>`<option value="${g}">Grupo ${g}</option>`).join('')}</select></label>
-    <label>Desde <select id="tD">${op}</select></label><label>Hasta <select id="tH">${op}</select></label><label class="chkG"><input type="checkbox" id="tP" ${S21C.prom?'checked':''}> Promedios de P. Regular</label><label class="chkG"><input type="checkbox" id="tA" ${S21C.anio?'checked':''}> Año de servicio</label><span class="sp"></span><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div></div><div id="tRes"><div class="vacio">Cargando…</div></div>`;
+    <label>Desde <select id="tD">${op}</select></label><label>Hasta <select id="tH">${op}</select></label><label class="chkG"><input type="checkbox" id="tP" ${S21C.prom?'checked':''}> Promedios de P. Regular</label><span class="sp"></span><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div></div><div id="tRes"><div class="vacio">Cargando…</div></div>`;
   $('#tF').value=S21C.filtro;$('#tG').value=S21C.grupo;$('#tD').value=S21C.desde;$('#tH').value=S21C.hasta;
   $('#tP').onchange=e=>{S21C.prom=e.target.checked;LS('s21prom',S21C.prom?'1':'0');vS21()};
-  $('#tA').onchange=e=>{S21C.anio=e.target.checked;LS('s21anio',S21C.anio?'1':'0');vS21()};
   ['tF','tG','tD','tH'].forEach((id,i)=>$('#'+id).onchange=e=>{S21C[['filtro','grupo','desde','hasta'][i]]=e.target.value;vS21()});
   if(uno)$('#tX').onclick=()=>{S21C.uno='';vS21()};
   else{$('#tQ').oninput=sugS21;$('#tQ').onkeydown=e=>{if(e.key==='Enter'){const b=document.querySelectorAll('#tSug button');if(b.length===1)b[0].click()}}}
@@ -691,7 +690,7 @@ async function vS21(){
       <div class="sub fDat">${p.dir?`Dir.: ${esc(p.dir)} · `:''}Nac.: ${esc(p.nac||'—')} · Bautismo: ${esc(p.bau||'—')} · Cel.: ${esc(p.cel||'—')}${p.tel?' · Tel.: '+esc(p.tel):''}</div>${datosImp(p)}
       <div class="tw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${ms.map(m=>`<tr class="${claseServ(m.s)}"><td class="per">${esc(m.p)}</td><td>${esc(m.s)}</td><td>${esc(m.h)}</td><td class="hot">${esc(m.ho)}</td><td>${esc(m.e)}</td><td>${m.x?`<span class="oriC">🔁 ${esc(m.x)}</span> `:''}${esc(m.o)}</td><td>${esc(m.g)}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">Sin meses en el rango</td></tr>'}</tbody>
-      ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div>${S21C.prom?promPR(ms):''}${S21C.anio?anioPR(G.H[p.n.toUpperCase()]||[],per):''}</div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
+      ${tot?`<tfoot><tr><td colspan="2">Total horas</td><td>${fmt1(tot)}</td><td colspan="4"></td></tr></tfoot>`:''}</table></div>${S21C.prom?promPR(ms):''}</div>`}).join('')||'<div class="vacio">No hay personas para ese filtro.</div>');
   if($('#tQ')&&$('#tQ').value)sugS21();
 }
 // Buscador del S-21: busca entre todos, sin importar el filtro ni el grupo elegidos
@@ -708,15 +707,6 @@ function sugS21(){
 function datosImp(p){
   const eN=anios(p.nac),eB=anios(p.bau),kv=(l,v,x)=>`<div class="kv"><span>${l}</span><b>${esc(v||'—')}${x?` <small>(${x})</small>`:''}</b></div>`;
   return `<div class="kvs soloPrint">${kv('Dirección',p.dir)}${kv('Celular',p.cel)}${kv('Teléfono',p.tel)}${kv('Varón/Mujer',p.sx==='H'?'Varón':p.sx==='M'?'Mujer':'')}${kv('Condición',p.c||'Inactivo')}${kv('Grupo',p.g?'Grupo '+p.g:'')}${kv('Responsabilidad',p.r)}${kv('Fecha de nacimiento',p.nac,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',p.bau,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>`;
-}
-const anioServ=k=>Math.floor(k/100)+(k%100>=9?1:0);
-// Año de servicio completo (sep–ago) de los años que toca el rango: todo lo que tenga como P. Regular, siempre dividido 12
-function anioPR(hist,per){
-  const ys=new Set([...per].map(p=>anioServ(kPer(p)))),porA={};
-  hist.forEach(m=>{const y=anioServ(m.k);if(!ys.has(y)||tipoServ(m.s)!=='reg')return;const a=(porA[y]=porA[y]||{h:0,o:0,n:0});a.h+=num(m.h);a.o+=num(m.ho);a.n++});
-  const l=Object.keys(porA).sort();if(!l.length)return '';
-  return `<div class="resPR"><div class="sub"><b>Año de servicio como P. Regular</b> (de septiembre a agosto, siempre dividido 12)</div><div class="tw"><table class="tM"><thead><tr><th>Año de servicio</th><th>Meses</th><th>Horas</th><th>H otros</th><th>Total</th><th>Total ÷ 12</th></tr></thead><tbody>
-    ${l.map(y=>{const a=porA[y];return `<tr><td>${y} <span class="sub">(sep ${String(y-1).slice(2)} – ago ${String(y).slice(2)})</span></td><td>${a.n}</td><td>${fmt1(a.h)}</td><td class="hot">${fmt1(a.o)}</td><td><b>${fmt1(a.h+a.o)}</b></td><td><b>${fmt1((a.h+a.o)/12)}</b> <span class="sub">(${fmt1(a.h/12)} + ${fmt1(a.o/12)})</span></td></tr>`}).join('')}</tbody></table></div></div>`;
 }
 
 // Resumen de promedios como P. Regular, por año de servicio (sep–ago), dentro del rango elegido
