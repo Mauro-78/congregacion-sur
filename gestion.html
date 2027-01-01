@@ -213,7 +213,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .kvs.soloPrint{display:none}
 @media print{.fS21{--txt:#1b2230;--sub:#5d6878;--card:#fff;--card2:#eef1f6;--linea:#d8dee8;--azul:#1e6be6;background:#fff!important;color:var(--txt);border-color:var(--linea)}body .tImp{color:#1b2230}
  .fS21 .fDat,.fS21 .fCab .sub{display:none}.fS21 .kvs.soloPrint{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 12px;margin:6px 0 10px}.fS21 .kv{font-size:13px}.fS21 .kv span{font-size:11px}
- .fS21 .tw{overflow:visible}.fS21 .tM{font-size:12.5px}.fS21 .tM th{position:static;font-size:10.5px;padding:5px 6px}.fS21 .tM td{padding:4px 6px}.fS21 .tCard td:not(:nth-child(6)){white-space:nowrap}.fS21 tr{break-inside:avoid}
+ .fS21 .tw{overflow:visible}.fS21 .tCard{font-size:12.5px}.fS21 .tCard th{position:static;font-size:10.5px;padding:5px 6px}.fS21 .tCard td{padding:4px 6px}.fS21 .tCard td:not(:nth-child(6)){white-space:nowrap}.fS21 tr{break-inside:avoid}
  .fS21 .tM td.hot{color:#d93025!important}.fS21 tr.fReg td{background:#e8f5e9!important}.fS21 tr.fAux td{background:#fff8e1!important}}
 
 #movBar{position:fixed;left:0;right:0;bottom:0;z-index:900;background:var(--card,#fff);color:var(--txt,#111);border-top:2px solid #1e6be6;box-shadow:0 -4px 16px #0003;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
@@ -656,7 +656,7 @@ async function vAnalisis(){
 }
 
 // ---------- S-21 de varios publicadores ----------
-let S21C={filtro:'activos',grupo:'',desde:'',hasta:'',prom:LS('s21prom')!=='0',anio:LS('s21anio')!=='0',uno:''};
+let S21C={filtro:'activos',grupo:'',desde:'',hasta:'',prom:LS('s21prom')!=='0',anio:LS('s21anio')==='1',uno:''};
 function listarG(filtro,grupo,mes,desde,hasta){
   const esAuxF=filtro.includes('auxiliar');const rango=esAuxF&&desde&&hasta?new Set(periodosEntre(desde,hasta)):null;
   return G.pubs.filter(p=>{if(grupo&&p.g!==grupo)return false;const hist=G.H[p.n.toUpperCase()]||[],m=hist.find(h=>h.p===mes);
