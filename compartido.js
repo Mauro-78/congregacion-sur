@@ -2,11 +2,12 @@
    Los datos los protege Supabase (RLS): a cualquier otro usuario, permisos y perfiles le devuelven solo lo suyo. */
 (function(){
   const APP=(location.pathname.split('/').pop()||'').replace('.html','').replace(/^gestion$/,'publicadores');
-  const NOMBRES={publicadores:'Gestión de Publicadores',territorios:'Territorios',agenda:'Agenda y anuncios',programa:'Programa semanal',conferencias:'Conferencias',turnos:'Turnos de servicio',necesidades:'Necesidades locales',conmemoracion:'Conmemoración',vmc:'Vida y Ministerio',telefonica:'Predicación telefónica',mapa:'Mapa de territorios y salidas',misdatos:'Mis datos',aprobaciones:'Aprobaciones',ancianos:'Reuniones de ancianos',visita:'Visita del superintendente'};
+  const NOMBRES={limpieza:'Limpieza del salón',publicadores:'Gestión de Publicadores',territorios:'Territorios',agenda:'Agenda y anuncios',programa:'Programa semanal',conferencias:'Conferencias',turnos:'Turnos de servicio',necesidades:'Necesidades locales',conmemoracion:'Conmemoración',vmc:'Vida y Ministerio',telefonica:'Predicación telefónica',mapa:'Mapa de territorios y salidas',misdatos:'Mis datos',aprobaciones:'Aprobaciones',ancianos:'Reuniones de ancianos',visita:'Visita del superintendente'};
   if(!NOMBRES[APP])return;
   const TODOS=['agenda','programa','telefonica','mapa','misdatos'];
   // Qué puede hacer cada uno, en el orden en que se muestra
   const ROLES={
+    limpieza:{admin:'Asignan',ver:'Solo ver'},
     publicadores:{admin:'Administradores',cargador:'Cargan informes',ver:'Solo ver'},
     territorios:{admin:'Encargados',aux:'Auxiliares',ver:'Solo ver'},
     agenda:{admin:'Ven también lo de ancianos'},
@@ -69,6 +70,7 @@
     const roles=ROLES[APP]||OTROS,cargados=new Set(perm.map(p=>p.user_id));
     const l=perm.map(p=>({id:p.user_id,rol:p.rol,detalle:''}));
     // Los ancianos ven Turnos aunque no tengan el permiso cargado (igual que en mi_sesion)
+    if(APP==='limpieza')gente.forEach(g=>{if(g.categoria==='anciano'&&!cargados.has(g.id))l.push({id:g.id,rol:'admin',detalle:'Por ser anciano'})});
     if(APP==='turnos')gente.forEach(g=>{if(g.categoria==='anciano'&&!cargados.has(g.id))l.push({id:g.id,rol:'ver',detalle:'Por ser anciano'})});
     if(APP==='territorios')l.forEach(x=>{if(x.rol==='ver')return;const g=gruposDe(enc,'salidas',x.id);x.detalle=[g?'Arma salidas: '+g:'No arma salidas',...[['publica','Predicación pública'],['edificios','Edificios']].filter(([a])=>enc.some(e=>e.app===a&&e.user_id===x.id)).map(([,t])=>t)].join(' · ')});
     const claves=[...new Set([...Object.keys(roles),...l.map(x=>x.rol)])];

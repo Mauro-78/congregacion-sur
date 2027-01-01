@@ -222,12 +222,13 @@ const APPS=[
   {id:'vmc',ic:'📖',nom:'Vida y Ministerio',desc:'Asignaciones de la reunión de entre semana y formularios S-89',url:'vmc.html'},
   {id:'telefonica',ic:'📞',nom:'Predicación telefónica',desc:'Tu calle para llamar y, para los encargados, las calles del grupo',url:'telefonica.html',todos:true,conPermiso:true},
   {id:'mapa',ic:'📍',nom:'Mapa de territorios y salidas',desc:'Las salidas de tu grupo y de la congregación, los territorios, edificios y calles',url:'mapa.html',todos:true},
+  {id:'limpieza',ic:'🧹',nom:'Limpieza del salón',desc:'El plano y qué le toca a cada uno',url:'limpieza.html'},
   {id:'misdatos',ic:'🪪',nom:'Mis datos',desc:'Revisá tus datos personales y avisá si algo cambió',url:'misdatos.html',todos:true,conPermiso:true},
   {id:'aprobaciones',ic:'✅',nom:'Aprobaciones',desc:'Eliminaciones hechas por otros: aprobar o restablecer',url:'aprobaciones.html'},
   {id:'ancianos',ic:'🗂️',nom:'Reuniones de ancianos',desc:'Agenda, lo que se resuelve y puntos para la próxima trimestral',url:'ancianos.html',soloSuper:true},
   {id:'visita',ic:'🧳',nom:'Visita del superintendente',desc:'S-61, formularios y arreglos de la semana de la visita',url:'visita.html'}
 ];
-const ROLES={programa:[['','Publicador (ve el programa)']],publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['','Publicador (llama en la calle que le asignan)'],['admin','Administra todos los grupos']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['','Publicador (ve todo menos lo de ancianos)'],['admin','Anciano (ve también lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']],vmc:[['admin','Superintendente (hace todo)'],['aux','Auxiliar (lo que se tilde en Vida y Ministerio → SupUsuario)'],['envios','Solo envía los S-89']],misdatos:[['','Publicador (ve e informa sus datos)'],['admin','Revisa los cambios que informan']]};
+const ROLES={limpieza:[['admin','Encargado de limpieza (asigna)'],['ver','Solo ver']],programa:[['','Publicador (ve el programa)']],publicadores:[['admin','Administrador'],['cargador','Cargador'],['ver','Solo ver']],territorios:[['admin','Encargado'],['aux','Auxiliar'],['ver','Solo ver']],telefonica:[['','Publicador (llama en la calle que le asignan)'],['admin','Administra todos los grupos']],conferencias:[['admin','Encargado'],['ver','Solo ver']],turnos:[['admin','Encargado'],['ver','Solo ver']],agenda:[['','Publicador (ve todo menos lo de ancianos)'],['admin','Anciano (ve también lo de ancianos)']],necesidades:[['admin','Puede editar'],['ver','Solo ver']],conmemoracion:[['admin','Puede editar'],['ver','Solo ver']],vmc:[['admin','Superintendente (hace todo)'],['aux','Auxiliar (lo que se tilde en Vida y Ministerio → SupUsuario)'],['envios','Solo envía los S-89']],misdatos:[['','Publicador (ve e informa sus datos)'],['admin','Revisa los cambios que informan']]};
 const GRUPOS=[['','Todos los grupos'],['1','Grupo 1'],['2','Grupo 2'],['3','Grupo 3'],['4','Grupo 4'],['5','Grupo 5'],['6','Grupo 6'],['7','Grupo 7'],['cong','Congregación']];
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,storageKey:'congsur-sesion'}});
 const $=s=>document.querySelector(s);
@@ -260,6 +261,8 @@ async function entrar(){
   if(error||!data){await sb.auth.signOut();ver('vLogin');$('#lErr').textContent=error?errEs(error.message):'Tu usuario no tiene perfil. Consultá al superusuario.';return}
   if(!data.activo){await sb.auth.signOut();ver('vLogin');$('#lErr').textContent='Usuario desactivado. Consultá al superusuario.';return}
   yo=data;
+  // Limpieza: la ven los ancianos sin darles permiso uno por uno, y todos si el superusuario lo habilita (lo decide la base)
+  if((await sb.rpc('limpieza_ve')).data&&!(yo.permisos||[]).some(p=>p.app==='limpieza'))yo.permisos=[...(yo.permisos||[]),{app:'limpieza',rol:'ver'}];
   if(yo.debe_cambiar_clave){pedirCambio(true);return}
   portal();
 }

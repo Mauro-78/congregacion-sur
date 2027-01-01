@@ -415,6 +415,7 @@ function pintar(){
     }
   }
   $('#vista').innerHTML=html;
+  limpiezaSemana();
   activarCal();
   if($('#bNuevo'))$('#bNuevo').onclick=()=>{soloNuevo=!soloNuevo;pintar();scrollTo(0,0)};
   if($('#vPas'))$('#vPas').onclick=()=>{verPasados=!verPasados;pintar()};
@@ -574,6 +575,12 @@ async function cargarFeriados(a){
       const n={fecha,nombre,tipo:$('#fxT').value,nota:'',on:true};if(x)Object.assign(x,n);else xs.push({clave:'propio-'+Date.now(),...n});toco=true;lista()};
   };
   lista();
+}
+// Qué grupo limpia el salón esta semana (solo para quien puede ver Limpieza)
+async function limpiezaSemana(){
+  const {data}=await sb.rpc('limpieza_semanas',{p_desde:hoyISO(),p_cuantas:1}),g=data&&data[0]&&data[0].grupo,b=$('#vista .verC');
+  if(!g||!b||$('#limpSem'))return;
+  b.insertAdjacentHTML('afterend',`<a class="card ev" id="limpSem" href="limpieza.html" style="color:inherit;text-decoration:none"><div class="fe"><b>${g}</b><span>Grupo</span></div><div><div class="et">🧹 Limpieza de esta semana</div><div class="sub">Le toca al grupo ${g}</div></div></a>`);
 }
 function tarjetaEv(e){
   const d=fD(e.fecha),[,,ic]=tipo(e.tipo);
