@@ -90,6 +90,12 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:var(--hover)}
 .sug{max-height:240px;overflow:auto;border:1px solid var(--linea);border-radius:9px;margin-top:4px;background:var(--inp)}
 .sug div{padding:7px 10px;cursor:pointer;font-size:13.5px;display:flex;gap:8px;border-left:5px solid transparent}
 .sug div:hover,.sug div.sel{background:var(--hover)}
+.agSel{margin-top:8px}.agRef{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:10px 12px;border-radius:10px;border-left:5px solid var(--cel);background:var(--ibg);color:var(--itx)}
+.agRef details{flex:1;min-width:0}.agRef summary{cursor:pointer;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.agRef .agM{display:block;font-size:13px;opacity:.9}
+.agTx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45;margin-top:8px;max-height:45vh;overflow:auto}
+.agLis{max-height:300px;overflow:auto;border:1px solid var(--linea);border-radius:10px;margin-top:6px;background:var(--inp)}
+.agIt{display:block;width:100%;min-height:48px;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid var(--linea);background:transparent;color:var(--txt);font:inherit;font-size:15px;line-height:1.35;cursor:pointer;overflow-wrap:anywhere}
+.agIt:last-child{border-bottom:0}.agIt:hover{background:var(--hover)}.agIt .agM{display:block;color:var(--sub);font-size:13px}
 .sug .h{margin-left:auto;color:var(--sub);font-size:12px;white-space:nowrap}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222735;color:#fff;border:1px solid var(--linea);padding:10px 16px;border-radius:10px;z-index:60;box-shadow:0 8px 24px #0008}
 .vacio{padding:30px;text-align:center;color:var(--sub)}
@@ -250,9 +256,10 @@ async function iniciar(){
 }
 async function cargar(){
   const q=(t,o)=>sb.from(t).select('*').order(o);
-  const r=await Promise.all([q('conf_bosquejos','num'),q('conf_programa','fecha'),q('conf_salidas','fecha'),q('conf_locales','nombre'),EDITA?q('conf_contactos','congregacion'):Promise.resolve({data:[]}),q('conf_anuncios','fecha'),EDITA?q('conf_revisados','firma'):Promise.resolve({data:[]}),q('conf_notas','ref').then(r=>r.error?{data:[]}:r)]);
+  const r=await Promise.all([q('conf_bosquejos','num'),q('conf_programa','fecha'),q('conf_salidas','fecha'),q('conf_locales','nombre'),EDITA?q('conf_contactos','congregacion'):Promise.resolve({data:[]}),q('conf_anuncios','fecha'),EDITA?q('conf_revisados','firma'):Promise.resolve({data:[]}),q('conf_notas','ref').then(r=>r.error?{data:[]}:r),q('conf_refs','id').then(r=>{RF_OK=!r.error;return r.error?{data:[]}:r})]);
   const err=r.find(x=>x.error);if(err){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc(err.error.message)+'</div>';throw err.error}
   B={};r[0].data.forEach(x=>B[x.num]=x);P=r[1].data;S=r[2].data;L=r[3].data;C=r[4].data;A=r[5].data;REV=r[6].data.map(x=>x.firma);NOT={};(r[7].data||[]).forEach(x=>NOT[x.ref]=x);
+  RF=r[8].data;A.forEach(a=>{const x=RF.find(x=>x.anuncio===a.id);if(x){a.ag=x;a.titulo=tituloAg(x);a.texto=''}});
 }
 const titulo=n=>{if(B[n]&&B[n].titulo)return B[n].titulo;const p=P.filter(x=>x.bosquejo===n&&x.titulo).pop();return p?p.titulo:''};
 const noUsar=(n,fecha)=>{const b=B[n];if(!b||!b.no_usar)return false;return !b.no_usar_hasta||(fecha||hoyISO())<=b.no_usar_hasta};
@@ -288,7 +295,7 @@ function avisos(n,fecha,excluir){
   return out;
 }
 function avisosSemana(fecha){
-  return A.filter(a=>a.tipo==='especial'&&a.desde&&a.hasta&&lunes(fecha)<=a.hasta&&lunes(a.desde)<=fecha).map(a=>['a',a.titulo+' — '+a.texto]);
+  return A.filter(a=>a.tipo==='especial'&&a.desde&&a.hasta&&lunes(fecha)<=a.hasta&&lunes(a.desde)<=fecha).map(a=>['a',a.titulo+(a.texto?' — '+a.texto:'')]);
 }
 const salidasDe=lun=>S.filter(s=>lunes(s.fecha)===lun);
 const destinosDe=s=>(s.destinos&&s.destinos.length)?s.destinos:(s.destino?[{c:s.destino,b:s.bosquejo}]:[]);
@@ -296,6 +303,48 @@ const listaY=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-
 const txtSal=s=>{if(!s.conferenciante)return esc(s.texto);const ds=destinosDe(s),igual=ds.every(d=>(d.b||null)===(ds[0]&&ds[0].b||null));
   return `<b>${esc(s.conferenciante)}</b>${ds.length?' → '+esc(listaY(ds.map(d=>tcC(d.c)+(!igual&&d.b?' ('+d.b+')':'')))):''}${igual&&ds[0]&&ds[0].b?' · N.º '+ds[0].b:''}`};
 const tcC=c=>String(c||'').toLowerCase().replace(/(^|\s|\()([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
+
+// ---------- anuncios de Agenda nombrados acá ----------
+// Supabase guarda una copia con los mismos permisos que en Agenda: queda aunque Agenda borre el original al año,
+// y solo la ve quien puede ver ese anuncio allá. Nunca copiar su título o texto a conf_anuncios ni a la nota del bosquejo.
+let RF=[],RF_OK=false;
+const planoAg=t=>{t=String(t||'');return (t.startsWith('<!--rt-->')?new DOMParser().parseFromString(t.replace(/<br\s*\/?>|<\/(div|p|li)>/gi,'\n'),'text/html').body.textContent:t).replace(/\n{3,}/g,'\n\n').trim()};
+const tituloAg=x=>x.titulo||planoAg(x.texto).replace(/\s+/g,' ').slice(0,70)||'(sin título)';
+const mesAg=x=>{if(!x.mes)return '';const d=fD(x.mes);return MESES[d.getMonth()]+' de '+d.getFullYear()};
+const verAg=(x,quitar)=>`<div class="agRef"><details><summary>📌 <b>${esc(tituloAg(x))}</b><span class="agM">Agenda y anuncios · ${esc(mesAg(x))} · tocá para leerlo</span></summary><div class="agTx">${esc(planoAg(x.texto))}</div></details>${quitar?`<button type="button" class="btn s" data-agq="${x.ag_id}">Quitar</button>`:''}</div>`;
+const refsBosq=n=>RF.filter(x=>x.bosquejo===n);
+// Buscador de anuncios de Agenda. Lo elegido recién se guarda con el botón Guardar de la ventana.
+function selectorAgenda(cont,ya,unico,alCambiar){
+  let sel=ya.slice(),lista=null,abierto=false;
+  const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const cambio=()=>{conCambios(cont);pintarS();alCambiar&&alCambiar(sel)};
+  const pintarS=()=>{
+    cont.innerHTML=sel.map(x=>verAg(x,true)).join('')+(!RF_OK||(unico&&sel.length)?'':`<button type="button" class="btn s" data-agb style="margin-top:8px">${abierto?'Cerrar la lista':'🔎 Buscar en Agenda y anuncios'}</button>`)+
+      (abierto?'<input data-agi data-libre placeholder="Escribí una palabra del anuncio…" autocomplete="off" style="margin-top:8px"><div class="agLis"></div>':'');
+    cont.querySelectorAll('[data-agq]').forEach(b=>b.onclick=()=>{sel=sel.filter(x=>x.ag_id!=b.dataset.agq);cambio()});
+    const b=cont.querySelector('[data-agb]');if(b)b.onclick=()=>{abierto=!abierto;pintarS()};
+    if(abierto){const i=cont.querySelector('[data-agi]');i.oninput=()=>listar(i.value);listar('')}
+  };
+  const listar=async f=>{
+    if(!lista){cont.querySelector('.agLis').innerHTML='<div class="sub" style="padding:12px">Cargando…</div>';
+      const r=await sb.from('ag_anuncios').select('id,mes,seccion,titulo,texto').order('mes',{ascending:false}).order('orden');
+      if(r.error){const c=cont.querySelector('.agLis');if(c)c.innerHTML='<div class="sub" style="padding:12px">No se pudo leer la lista. Probá de nuevo.</div>';return}
+      lista=r.data.map(x=>({...x,ag_id:x.id,id:null,busca:norm([x.titulo,x.seccion,mesAg(x),planoAg(x.texto)].join(' '))}));
+      const i=cont.querySelector('[data-agi]');if(!i)return;f=i.value}
+    const c=cont.querySelector('.agLis');if(!c)return;
+    const ps=norm(f).split(/\s+/).filter(Boolean),xs=lista.filter(x=>!sel.some(s=>s.ag_id===x.ag_id)&&ps.every(p=>x.busca.includes(p)));
+    c.innerHTML=xs.map(x=>`<button type="button" class="agIt" data-ag="${x.ag_id}"><b>${esc(tituloAg(x))}</b><span class="agM">${esc([mesAg(x),x.seccion].filter(Boolean).join(' · '))}</span></button>`).join('')||'<div class="sub" style="padding:12px">No hay anuncios con esa palabra</div>';
+    c.querySelectorAll('[data-ag]').forEach(b=>b.onclick=()=>{sel.push(lista.find(x=>x.ag_id==b.dataset.ag));abierto=false;cambio()});
+  };
+  pintarS();
+  return {get:()=>sel};
+}
+// Guarda solo lo que cambió. campo: 'bosquejo' o 'anuncio'
+async function guardarRefs(campo,valor,antes,sel){
+  const fuera=antes.filter(x=>!sel.some(s=>s.ag_id===x.ag_id)).map(x=>x.id),nuevos=sel.filter(s=>!antes.some(x=>x.ag_id===s.ag_id));
+  if(fuera.length){const r=await sb.from('conf_refs').delete().in('id',fuera);if(r.error)return r}
+  return nuevos.length?sb.from('conf_refs').insert(nuevos.map(s=>({[campo]:valor,ag_id:s.ag_id}))):{};
+}
 
 // ---------- vistas ----------
 function pintar(){({programa:vProg,s99:vS99,salidas:vSal,locales:vLoc,contactos:vCon,anuncios:vAnu,revisar:vRev})[TAB]()}
@@ -388,20 +437,23 @@ function verBosquejo(n){
         <input type="date" id="bNUh" style="width:auto" value="${B[n].no_usar_hasta||''}"></div>
       <label class="chk"><input type="checkbox" id="bRev" ${revisado(n)?'checked':''}> Bosquejo revisado (cambió el contenido)</label>
       <div id="bRevF" class="${revisado(n)?'':'oculto'}"><label style="margin-top:4px">Fecha de la revisión</label><input type="date" id="bRevD" style="width:auto" value="${B[n].revisado_fecha||hoyISO()}"></div>
-      <label>Nota</label><input id="bNo" value="${esc(B[n].nota||'')}"><div style="text-align:right;margin-top:8px"><button class="btn p s" id="bOk">Guardar cambios</button></div></div>`:((noUsar(n)?`<div class="av r" style="margin-top:6px">⛔ ${txtNoUsar(n).replace(/^n/,'N')}</div>`:'')+(revisado(n)?`<div class="av i" style="margin-top:6px">ℹ️ Bosquejo revisado${B[n].revisado_fecha?' el '+fCorta(B[n].revisado_fecha):''}</div>`:''))}
-    ${anunciosDe(n).filter(a=>a.tipo!=='revisado').map(a=>`<div class="av ${a.tipo==='restriccion'?'r':'i'}" style="margin-top:6px">${esc(a.titulo)}: ${esc(a.texto)}</div>`).join('')}
+      <label>Nota</label><input id="bNo" value="${esc(B[n].nota||'')}">
+      ${RF_OK?'<div id="bAg" class="agSel"></div><div class="sub" style="margin-top:6px">El anuncio que elijas queda guardado en este bosquejo, aunque en Agenda se borre al cumplir un año.</div>':''}<div style="text-align:right;margin-top:8px"><button class="btn p s" id="bOk">Guardar cambios</button></div></div>`:((noUsar(n)?`<div class="av r" style="margin-top:6px">⛔ ${txtNoUsar(n).replace(/^n/,'N')}</div>`:'')+(revisado(n)?`<div class="av i" style="margin-top:6px">ℹ️ Bosquejo revisado${B[n].revisado_fecha?' el '+fCorta(B[n].revisado_fecha):''}</div>`:'')+refsBosq(n).map(x=>verAg(x)).join(''))}
+    ${anunciosDe(n).filter(a=>a.ag||a.tipo!=='revisado').map(a=>a.ag?verAg(a.ag):`<div class="av ${a.tipo==='restriccion'?'r':'i'}" style="margin-top:6px">${esc(a.titulo)}${a.texto?': '+esc(a.texto):''}</div>`).join('')}
     <label>Dado en la congregación</label>${filas.length?`<table>${filas.map(x=>`<tr><td>${fCorta(x.fecha)}</td><td>${esc(x.conferenciante)} <span class="sub">${esc(x.congregacion)}</span></td><td class="sub">${hace(x.fecha)}</td></tr>`).join('')}</table>`:'<div class="sub">Sin registro</div>'}
     <label>Lo tienen preparado (conferenciantes locales)</label>${loc.length?`<div class="chips">${loc.map(l=>`<span class="chip">${esc(l.nombre)}</span>`).join('')}</div>`:'<div class="sub">Ninguno</div>'}
     ${sal.length?`<label>Lo dieron nuestros oradores afuera</label><table>${sal.map(s=>`<tr><td>${fCorta(s.fecha)}</td><td>${txtSal(s)}</td></tr>`).join('')}</table>`:''}
     <div class="pie"><button class="btn" data-x>Cerrar</button></div>`);
   if(EDITA){
+    const antes=refsBosq(n),selA=RF_OK?selectorAgenda($('#bAg'),antes):null;
     $('#bRev').onchange=e=>$('#bRevF').classList.toggle('oculto',!e.target.checked);
     $('#bNUh').onfocus=()=>{document.querySelector('[name=bNU][value=hasta]').checked=true};
     $('#bOk').onclick=()=>{const op=document.querySelector('[name=bNU]:checked').value,h=$('#bNUh').value;
       if(op==='hasta'&&!h)return toast('Elegí hasta qué fecha no se usa');
       if(op==='hasta'&&h<=hoyISO())return toast('La fecha tiene que ser posterior a hoy');
       const rv=$('#bRev').checked;
-      guardar(sb.from('conf_bosquejos').update({titulo:$('#bT').value.trim(),no_usar:op!=='si',no_usar_hasta:op==='hasta'?h:null,revisado:rv,revisado_fecha:rv?($('#bRevD').value||hoyISO()):null,nota:$('#bNo').value.trim()}).eq('num',n))};
+      const fila={titulo:$('#bT').value.trim(),no_usar:op!=='si',no_usar_hasta:op==='hasta'?h:null,revisado:rv,revisado_fecha:rv?($('#bRevD').value||hoyISO()):null,nota:$('#bNo').value.trim()};
+      guardar((async()=>{const r=await sb.from('conf_bosquejos').update(fila).eq('num',n);return r.error||!selA?r:guardarRefs('bosquejo',n,antes,selA.get())})())};
   }
 }
 
@@ -440,8 +492,8 @@ function vCon(){
 }
 function vAnu(){
   let html=`<div class="barra"><span class="sub">Comunicados que afectan a los discursos públicos. Se tienen en cuenta al programar.</span><span class="esp"></span><button class="btn p edita" id="nuevoAnu">+ Anuncio</button></div>`;
-  for(const a of A.slice().sort((x,y)=>x.fecha<y.fecha?1:-1))html+=`<div class="card anu ${a.tipo}"><div style="display:flex;gap:8px"><h3 style="flex:1">${esc(a.titulo)}</h3><button class="btn s edita" data-a="${a.id}">Editar</button></div>
-    <div>${esc(a.texto)}</div><div class="sub" style="margin-top:6px">${esc({revisado:'Bosquejo revisado',restriccion:'Restricción',especial:'Semana especial',nota:'Nota'}[a.tipo]||a.tipo)}${(a.bosquejos||[]).length?' · Bosquejos: '+a.bosquejos.join(', '):''}${a.desde?' · Del '+fCorta(a.desde)+(a.hasta?' al '+fCorta(a.hasta):''):''} · Recibido ${fCorta(a.fecha)}</div></div>`;
+  for(const a of A.slice().sort((x,y)=>x.fecha<y.fecha?1:-1))html+=`<div class="card anu ${a.tipo}"><div style="display:flex;gap:8px"><h3 style="flex:1">${a.ag?'':esc(a.titulo)}</h3><button class="btn s edita" data-a="${a.id}">Editar</button></div>
+    ${a.ag?verAg(a.ag):`<div>${esc(a.texto)}</div>`}<div class="sub" style="margin-top:6px">${esc({revisado:'Bosquejo revisado',restriccion:'Restricción',especial:'Semana especial',nota:'Nota'}[a.tipo]||a.tipo)}${(a.bosquejos||[]).length?' · Bosquejos: '+a.bosquejos.join(', '):''}${a.desde?' · Del '+fCorta(a.desde)+(a.hasta?' al '+fCorta(a.hasta):''):''} · Recibido ${fCorta(a.fecha)}</div></div>`;
   if(!A.length)html+='<div class="vacio">Sin anuncios</div>';
   $('#vista').innerHTML=html;
   if(EDITA){$('#nuevoAnu').onclick=()=>editarAnuncio({fecha:hoyISO(),tipo:'nota',bosquejos:[]});document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>editarAnuncio(A.find(a=>a.id==b.dataset.a)))}
@@ -711,16 +763,24 @@ function editarAnuncio(a){
   modal(`<h2>${nuevo?'Nuevo anuncio':'Editar anuncio'}</h2>
     <div class="fila"><div><label>Recibido</label><input type="date" id="aF" value="${a.fecha||''}"></div>
     <div><label>Tipo</label><select id="aT"><option value="revisado">Bosquejo revisado</option><option value="restriccion">Restricción (no presentar)</option><option value="especial">Semana especial</option><option value="nota">Nota</option></select></div></div>
-    <label>Título</label><input id="aTi" value="${esc(a.titulo||'')}">
-    <label>Texto</label><textarea id="aX">${esc(a.texto||'')}</textarea>
+    ${RF_OK?'<label>¿Ya está en Agenda y anuncios?</label><div id="aAg"></div>':''}
+    <div id="aLibre" class="${a.ag?'oculto':''}"><label>${RF_OK?'Si no está, escribilo: título':'Título'}</label><input id="aTi" value="${a.ag?'':esc(a.titulo||'')}">
+    <label>Texto</label><textarea id="aX">${esc(a.texto||'')}</textarea></div>
     <label>Bosquejos afectados <span class="sub">(números separados por coma)</span></label><input id="aB" value="${(a.bosquejos||[]).join(', ')}">
     <div class="fila"><div><label>Desde</label><input type="date" id="aD" value="${a.desde||''}"></div><div><label>Hasta</label><input type="date" id="aH" value="${a.hasta||''}"></div></div>
     <div class="sub" style="margin-top:6px">Restricción: el bosquejo no se puede programar entre esas fechas. Semana especial: se avisa en las semanas de ese período.</div>
     <div class="pie">${nuevo?'':'<button class="btn d izq" id="aDel">Borrar</button>'}<button class="btn" data-x>Cancelar</button><button class="btn p" id="aOk">Guardar</button></div>`);
   $('#aT').value=a.tipo||'nota';
+  const antes=a.ag?[a.ag]:[],selA=RF_OK?selectorAgenda($('#aAg'),antes,true,s=>$('#aLibre').classList.toggle('oculto',!!s.length)):null;
   $('#aOk').onclick=()=>{const fila={fecha:$('#aF').value||null,tipo:$('#aT').value,titulo:$('#aTi').value.trim(),texto:$('#aX').value.trim(),bosquejos:nums($('#aB').value),desde:$('#aD').value||null,hasta:$('#aH').value||null};
-    if(!fila.titulo)return toast('Falta el título');if(fila.desde&&fila.hasta&&fila.hasta<fila.desde)return toast('“Hasta” no puede ser anterior a “Desde”');
-    guardar(nuevo?sb.from('conf_anuncios').insert(fila):sb.from('conf_anuncios').update(fila).eq('id',a.id))};
+    const ag=selA?selA.get():[];if(ag.length){fila.titulo='Anuncio de Agenda';fila.texto=''}   // el contenido va solo en conf_refs, que respeta quién puede verlo
+    if(!fila.titulo)return toast(selA?'Elegí un anuncio de Agenda o escribí un título':'Falta el título');if(fila.desde&&fila.hasta&&fila.hasta<fila.desde)return toast('“Hasta” no puede ser anterior a “Desde”');
+    guardar((async()=>{
+      const r=nuevo?await sb.from('conf_anuncios').insert(fila).select('id').single():await sb.from('conf_anuncios').update(fila).eq('id',a.id);
+      if(r.error||!selA)return r;
+      const x=await guardarRefs('anuncio',nuevo?r.data.id:a.id,antes,ag);
+      if(x.error&&nuevo)await sb.from('conf_anuncios').delete().eq('id',r.data.id);
+      return x})())};
   if(!nuevo)confirmarBorrar($('#aDel'),()=>guardar(sb.from('conf_anuncios').delete().eq('id',a.id),'Borrado'),{titulo:'¿Borrar el anuncio?'});
 }
 // ---------- Revisar nombres (conferenciantes y congregaciones) ----------
