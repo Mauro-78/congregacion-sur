@@ -36,16 +36,17 @@
   async function leer(q){const {data,error}=await q;if(error)throw error;return data||[]}
 
   async function traer(c){
-    const [perf,perm,vinc,usos,enc]=await Promise.all([
+    const [perf,perm,vinc,usos,enc,auxS]=await Promise.all([
       leer(c.from('perfiles').select('id,nombre,usuario,categoria,cargo,es_super').eq('activo',true)),
       leer(c.from('permisos').select('user_id,rol').eq('app',APP)),
       leer(c.from('pub_usuario').select('pub_id,user_id')),
       leer(c.from('nombres_uso').select('pub_id,uso')),
-      leer(c.from('encargados_grupo').select('app,grupo,user_id'))]);
+      leer(c.from('encargados_grupo').select('app,grupo,user_id')),
+      APP==='publicadores'?leer(c.from('responsabilidad_aux').select('user_id').eq('cargo','Secretario')):[]]);
     const uso={},nombre={};
     usos.forEach(u=>uso[u.pub_id]=u.uso);
     vinc.forEach(v=>{if(uso[v.pub_id])nombre[v.user_id]=uso[v.pub_id]});
-    const gente=new Map(perf.filter(p=>!p.es_super).map(p=>[p.id,{id:p.id,nombre:nombre[p.id]||p.nombre||p.usuario,categoria:p.categoria,cargo:p.cargo}]));
+    const gente=new Map(perf.filter(p=>!p.es_super).map(p=>[p.id,{id:p.id,nombre:nombre[p.id]||p.nombre||p.usuario,categoria:p.categoria,cargo:p.cargo,auxSec:auxS.some(a=>a.user_id===p.id)}]));
     return {gente,perm:perm.filter(p=>gente.has(p.user_id)),enc:enc.filter(e=>gente.has(e.user_id))};
   }
   // "Grupos 1 y 3 · Congregación"
@@ -76,6 +77,7 @@
     // Los ancianos ven Turnos aunque no tengan el permiso cargado (igual que en mi_sesion)
     if(APP==='turnos')gente.forEach(g=>{if(g.categoria==='anciano'&&!cargados.has(g.id))l.push({id:g.id,rol:'ver',detalle:'Por ser anciano'})});
     if(APP==='territorios')l.forEach(x=>{if(x.rol==='ver')return;const g=gruposDe(enc,'salidas',x.id);x.detalle=[g?'Arma salidas: '+g:'No arma salidas',...[['publica','Predicación pública'],['edificios','Edificios']].filter(([a])=>enc.some(e=>e.app===a&&e.user_id===x.id)).map(([,t])=>t)].join(' · ')});
+    l.forEach(x=>{if(gente.get(x.id).auxSec)x.detalle='Auxiliar del Secretario: ve y hace todo igual que él'});
     const claves=[...new Set([...Object.keys(roles),...l.map(x=>x.rol)])];
     claves.forEach(r=>agregar(roles[r]||r,l.filter(x=>x.rol===r).map(x=>({nombre:gente.get(x.id).nombre,detalle:x.detalle}))));
     return S;
@@ -83,9 +85,9 @@
 
   function listaBotones({gente}){
     if(APP!=='publicadores')return'';
-    const s=[...gente.values()].find(g=>g.cargo==='Secretario');
+    const s=[...gente.values()].find(g=>g.cargo==='Secretario'),a=[...gente.values()].find(g=>g.auxSec);
     const ul=l=>`<ul>${l.map(([d,b])=>`<li>${esc(b)}<small>${esc(d)}</small></li>`).join('')}</ul>`;
-    return `<h3>Botones con 🔒: solo ${s?esc(s.nombre)+' (secretario)':'el secretario'} y vos</h3>${s?'':'<p class="cA">Hoy no hay ningún secretario elegido.</p>'}${ul(BOTONES.secretario)}<h3>Botones sin 🔒: también el resto</h3>${ul(BOTONES.resto)}`;
+    return `<h3>Botones con 🔒: solo ${s?esc(s.nombre)+' (secretario)':'el secretario'}${a?', '+esc(a.nombre)+' (su auxiliar)':''} y vos</h3>${s?'':'<p class="cA">Hoy no hay ningún secretario elegido.</p>'}${ul(BOTONES.secretario)}<h3>Botones sin 🔒: también el resto</h3>${ul(BOTONES.resto)}`;
   }
 
   const CSS=`
