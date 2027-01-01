@@ -473,7 +473,7 @@ async function verFicha(i){
     <div class="fNomR"><h2 class="fNom">${esc(f.nombre)}</h2><div class="fTopB">${PUEDE?'<button class="btn s" id="bDat">📝 Editar datos</button>':''}<button class="btn s" id="bVerD">${verDatos()?'🙈 Ocultar datos':'👁 Ver datos'}</button></div></div>
     <div class="kvs" style="${verDatos()?'':'display:none'}">${kv('Dirección',f.direccion)}${kv('Celular',f.celular)}${kv('Teléfono',f.telefono)}${kv('Varón/Mujer',f.sexo==='H'?'Varón':f.sexo==='M'?'Mujer':'— (falta indicar)')}${kv('Condición',f.condicion||'Inactivo')}${kv('Grupo',f.grupo?'Grupo '+f.grupo:'')}${kv('Responsabilidad',f.responsabilidad)}
       ${kv('Fecha de nacimiento',f.nacimiento,eN!=null?eN+' años':'')}${kv('Fecha de bautismo',f.bautismo,eB!=null?eB+(eB===1?' año':' años')+' de bautizado':'')}</div>
-    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir meses</button><button class="btn s" id="bMes">➕ Agregar mes</button>':''}${SECRE?'<button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button><button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
+    <div class="fAcc">${PUEDE?'<button class="btn s p" id="bEdit">✏️ Cargar / Corregir meses</button>'+(faltaMes(f)?'<button class="btn s" id="bMes">➕ Agregar mes</button>':''):''}${SECRE?'<button class="btn s" id="bHist">📥 Traer historial</button>':''}${reg.length?'<button class="btn s" id="bProm">📊 Promedios P. Regular</button>':''}${SECRE?'<button class="btn s" id="bFCsv">⬇️ CSV</button><button class="btn s" id="bFImp">🖨️ Imprimir</button><button class="btn s d" id="bDel">🗑️ Eliminar</button>':''}</div>
     <div id="prom"></div><div id="fArch"></div>
     ${(f.meses||[]).length?`<div class="tw tMw"><table class="tM tCard ro"><thead><tr><th>Período</th><th>Servicio</th><th>Horas</th><th>H otros</th><th>Estudios</th><th>Observaciones</th><th>Grupo</th></tr></thead><tbody>
       ${f.meses.map(m=>`<tr class="${claseServ(m.servicio)}"><td class="per">${esc(m.periodo)}</td><td>${esc(m.servicio||'')}</td><td>${esc(m.horas||'')}</td><td class="hot">${esc(m.hOtros||'')}</td><td>${esc(m.estudios||'')}</td><td>${m.origen?`<span class="oriC">🔁 ${esc(m.origen)}</span> `:''}${esc(m.observac||'')}</td><td>${esc(m.grupo||'')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="vacio">Sin meses cargados</div>'}`;
@@ -485,7 +485,7 @@ async function verFicha(i){
   if($('#bDel'))$('#bDel').onclick=()=>eliminarPub(f);
   $('#bVerD').onclick=()=>{LS('verDatos',verDatos()?'0':'1');verFicha(i)};
   if($('#bDat'))$('#bDat').onclick=()=>editarDatos(f,i);
-  if($('#bEdit')){$('#bEdit').onclick=()=>editarMeses(f,i);$('#bMes').onclick=()=>agregarMes(f,i)}
+  if($('#bEdit')){$('#bEdit').onclick=()=>editarMeses(f,i);if($('#bMes'))$('#bMes').onclick=()=>agregarMes(f,i)}
   if($('#bHist'))$('#bHist').onclick=()=>traerHistorial(f,i);
   pintarArchivos(f,i);
   if(VISTA[i+1])traerFicha(VISTA[i+1].nombre).catch(()=>{});
@@ -787,6 +787,10 @@ async function guardarEdit(sig){
   const j=i+(+sig||0);
   if(sig&&VISTA[j]){const sf=await traerFicha(VISTA[j].nombre).catch(()=>null);await verFicha(j);if(sf&&PUEDE)editarMeses(sf,j)}else verFicha(i);
 }
+// "Agregar mes" aparece solo si a la persona le falta alguno de los últimos 6 meses terminados (desde su primer mes cargado).
+// El mes en curso no cuenta: todavía no se informa.
+function faltaMes(f){const ya=new Set((f.meses||[]).map(m=>perNum(m.periodo)).filter(Boolean));if(!ya.size)return true;
+  const n=perNum(mesAct()),ini=Math.min(...ya);for(let k=n-1;k>=Math.max(n-6,ini);k--)if(!ya.has(k))return true;return false}
 async function agregarMes(f,i){
   const ya=new Set((f.meses||[]).map(m=>m.periodo)),n=perNum(mesAct());let op='';
   for(let k=n;k>=n-24;k--){const p=numPer(k);if(!ya.has(p))op+=`<option value="${p}" ${p===F.mes?'selected':''}>${perTxt(p)}</option>`}
