@@ -1015,7 +1015,7 @@ async function vAsis(){
   if(!ASI.mes)ASI.mes=mesAct();
   const n=perNum(mesAct());let op='';for(let k=n+1;k>=n-24;k--){const p=numPer(k);op+=`<option value="${p}" ${p===ASI.mes?'selected':''}>${perTxt(p)}</option>`}
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><div class="mesNav"><button class="btn s" data-am="-1">◄</button><select id="asM">${op}</select><button class="btn s" data-am="1">►</button></div><button class="btn s" id="asHoy">Hoy</button><span class="sp"></span><button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div>
-    <div class="sub" style="margin-top:6px">${PUEDE?'Tocá un día del calendario para cargar o corregir la asistencia (presencial + Zoom).':''}</div></div><div id="asR"><div class="vacio">Cargando…</div></div>`;
+    <div class="sub" style="margin-top:6px">${SECRE?(window.ES_SUPER?'🔒 ':'')+'Tocá un día del calendario para cargar o corregir la asistencia (presencial + Zoom).':''}</div></div><div id="asR"><div class="vacio">Cargando…</div></div>`;
   $('#asM').onchange=e=>{ASI.mes=e.target.value;vAsis()};
   document.querySelectorAll('[data-am]').forEach(x=>x.onclick=()=>{ASI.mes=numPer(perNum(ASI.mes)+(+x.dataset.am));vAsis()});
   $('#asHoy').onclick=()=>{ASI.mes=mesAct();vAsis()};
@@ -1027,14 +1027,14 @@ async function vAsis(){
   const ini=new Date(+yy,+mm-1,1),dias=new Date(+yy,+mm,0).getDate(),off=(ini.getDay()+6)%7,hoy=hoyISO();let celdas='';
   for(let k=0;k<off;k++)celdas+='<div class="cD vac"></div>';
   for(let d=1;d<=dias;d++){const f=yy+'-'+mm+'-'+String(d).padStart(2,'0'),r=porF[f],fs=tipoDia(f)==='Fin de semana',t=r?(r.tipo||tipoDia(f)):'';
-    celdas+=`<div class="cD ${fs?'fs':''} ${r?(t==='Fin de semana'?'cF':'cE'):''} ${PUEDE?'clic':''}" data-f="${f}"><span class="nD ${f===hoy?'hoy':''}">${d}</span>${r?`<span class="aT">${r.total} asist.</span><span class="aZ">${r.presencial??0} + ${r.video??0} zoom</span>`:''}</div>`}
+    celdas+=`<div class="cD ${fs?'fs':''} ${r?(t==='Fin de semana'?'cF':'cE'):''} ${SECRE?'clic':''}" data-f="${f}"><span class="nD ${f===hoy?'hoy':''}">${d}</span>${r?`<span class="aT">${r.total} asist.</span><span class="aZ">${r.presencial??0} + ${r.video??0} zoom</span>`:''}</div>`}
   $('#asR').innerHTML=`<div class="tImp soloPrint">Asistencia · ${perTxt(ASI.mes)}</div><div class="anG">${[['Fin de semana',fin,'#1565c0'],['Entre semana',ent,'#2e7d32']].map(([t,r,c])=>`<div class="card anC"><div class="anH"><b>Promedio ${t.toLowerCase()}</b><span class="anN" style="color:${c}">${r?r.prom:'—'}</span></div><div class="sub">${r?r.n+(r.n===1?' reunión':' reuniones'):'Sin reuniones cargadas'}</div></div>`).join('')}</div>
     <div class="card cal"><div class="calT">${perTxt(ASI.mes)}</div><div class="calG">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<div class="cH">${x}</div>`).join('')}${celdas}</div>
       <div class="calL sub"><span class="lg cF"></span> Fin de semana <span class="lg cE"></span> Entre semana</div></div>
     <div id="asF"></div>
     ${del.length?`<div class="card tw"><table class="tL tA"><thead><tr><th>Fecha</th><th>Reunión</th><th class="num">Presencial</th><th class="num">Zoom</th><th class="num">Total</th><th>Observaciones</th></tr></thead><tbody>
-    ${del.map(r=>{const d=new Date(r.fecha+'T12:00');return `<tr ${PUEDE?`data-f="${r.fecha}" class="clic"`:''}><td><b>${DIAS_S[d.getDay()]} ${d.getDate()}</b></td><td>${esc(r.tipo||tipoDia(r.fecha))}</td><td class="num">${r.presencial??''}</td><td class="num">${r.video??''}</td><td class="num"><b>${r.total??''}</b></td><td>${esc(r.obs||'')}</td></tr>`}).join('')}</tbody></table></div>`:''}`;
-  if(PUEDE)document.querySelectorAll('#asR [data-f]').forEach(x=>x.onclick=()=>formAsis(porF[x.dataset.f]||null,x.dataset.f));
+    ${del.map(r=>{const d=new Date(r.fecha+'T12:00');return `<tr ${SECRE?`data-f="${r.fecha}" class="clic"`:''}><td><b>${DIAS_S[d.getDay()]} ${d.getDate()}</b></td><td>${esc(r.tipo||tipoDia(r.fecha))}</td><td class="num">${r.presencial??''}</td><td class="num">${r.video??''}</td><td class="num"><b>${r.total??''}</b></td><td>${esc(r.obs||'')}</td></tr>`}).join('')}</tbody></table></div>`:''}`;
+  if(SECRE)document.querySelectorAll('#asR [data-f]').forEach(x=>x.onclick=()=>formAsis(porF[x.dataset.f]||null,x.dataset.f));
 }
 function formAsis(r,fecha){
   const f=r?r.fecha:fecha,d=new Date(f+'T12:00');
@@ -1163,14 +1163,14 @@ async function vNovedades(){
   let ult=-1;NOV.forEach((n,k)=>{if(n.tipo==='visita'&&(!n.desde||n.desde<=hoyISO()))ult=k});
   const lista=NOVtodo||ult<0?NOV:NOV.slice(ult);
   $('#cuerpo').innerHTML=`<div class="card bloqueG noPrint"><div class="filaG"><label class="chkG"><input type="checkbox" id="nTodo" ${NOVtodo?'checked':''}> Ver todo el historial</label><span class="sp"></span>
-    ${PUEDE?'<button class="btn s p" id="nNue">➕ Novedad</button><button class="btn s" id="nVis">🏷 Visita</button>':''}<button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div>
-    <div class="sub" style="margin-top:6px">${NOVtodo?'Todo el historial.':'Desde la última visita del superintendente.'}${PUEDE?' Tocá una fila para corregirla.':''}</div></div>
+    ${SECRE?'<button class="btn s p soloSec" id="nNue">➕ Novedad</button><button class="btn s soloSec" id="nVis">🏷 Visita</button>':''}<button class="btn s" onclick="window.print()">🖨️ Imprimir</button></div>
+    <div class="sub" style="margin-top:6px">${NOVtodo?'Todo el historial.':'Desde la última visita del superintendente.'}${SECRE?(window.ES_SUPER?' 🔒':'')+' Tocá una fila para corregirla.':''}</div></div>
     <div class="tImp soloPrint">Novedades entre visitas</div>
     <div class="card tw tNw"><table class="tL tN tCard ro"><thead><tr><th>Fecha</th>${COLS_NOV.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
-    ${lista.map(n=>n.tipo==='visita'?`<tr class="nVisR ${PUEDE?'clic':''}" data-n="${n.id}"><td>${esc(n.fecha||'')}</td><td colspan="${COLS_NOV.length}">🏷 ${esc(n.titulo||'Visita')}</td></tr>`
-      :`<tr class="${PUEDE?'clic':''}" data-n="${n.id}"><td class="per">${esc(n.fecha||'')}</td>${COLS_NOV.map(([k])=>`<td>${esc(n[k]||'')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="13" class="sub">No hay novedades cargadas.</td></tr>`}</tbody></table></div>`;
+    ${lista.map(n=>n.tipo==='visita'?`<tr class="nVisR ${SECRE?'clic':''}" data-n="${n.id}"><td>${esc(n.fecha||'')}</td><td colspan="${COLS_NOV.length}">🏷 ${esc(n.titulo||'Visita')}</td></tr>`
+      :`<tr class="${SECRE?'clic':''}" data-n="${n.id}"><td class="per">${esc(n.fecha||'')}</td>${COLS_NOV.map(([k])=>`<td>${esc(n[k]||'')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="13" class="sub">No hay novedades cargadas.</td></tr>`}</tbody></table></div>`;
   $('#nTodo').onchange=e=>{NOVtodo=e.target.checked;LS('novTodo',NOVtodo?'1':'0');vNovedades()};
-  if(PUEDE){$('#nNue').onclick=()=>formNovedad(null,'evento');$('#nVis').onclick=()=>formNovedad(null,'visita');
+  if(SECRE){$('#nNue').onclick=()=>formNovedad(null,'evento');$('#nVis').onclick=()=>formNovedad(null,'visita');
     document.querySelectorAll('[data-n]').forEach(r=>r.onclick=()=>{const n=NOV.find(x=>String(x.id)===r.dataset.n);formNovedad(n,n.tipo)})}
   const tw=$('.tNw');if(tw)tw.scrollTop=tw.scrollHeight;
 }
