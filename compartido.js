@@ -17,6 +17,11 @@
     vmc:{admin:'Superintendente (hace todo)',aux:'Auxiliares',envios:'Solo envían los S-89'},
     misdatos:{admin:'Revisan los cambios que informan'}
   };
+  // Gestión: qué botones son solo del secretario y cuáles ve también el resto (los del candado llevan la clase soloSec en gestion.html)
+  const BOTONES={
+    secretario:[['En la lista','Nuevo publicador, CSV, Imprimir'],['En la ficha de cada persona','Traer historial, CSV, Imprimir, Eliminar'],['En el respaldo de otra congregación','Borrar el archivo']],
+    resto:[['En la lista','Mes a un grupo, Ver como tabla o tarjetas'],['En la ficha de cada persona','Editar datos, Ver datos, Cargar / Corregir actividad, Agregar mes (si falta alguno), Promedios P. Regular'],['En el respaldo de otra congregación','Ver el archivo']]
+  };
   const OTROS={admin:'Encargados',aux:'Auxiliares',ver:'Solo ver'};
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const personas=n=>n===1?'1 persona':n+' personas';
@@ -32,7 +37,7 @@
 
   async function traer(c){
     const [perf,perm,vinc,usos,enc]=await Promise.all([
-      leer(c.from('perfiles').select('id,nombre,usuario,categoria,es_super').eq('activo',true)),
+      leer(c.from('perfiles').select('id,nombre,usuario,categoria,cargo,es_super').eq('activo',true)),
       leer(c.from('permisos').select('user_id,rol').eq('app',APP)),
       leer(c.from('pub_usuario').select('pub_id,user_id')),
       leer(c.from('nombres_uso').select('pub_id,uso')),
@@ -40,7 +45,7 @@
     const uso={},nombre={};
     usos.forEach(u=>uso[u.pub_id]=u.uso);
     vinc.forEach(v=>{if(uso[v.pub_id])nombre[v.user_id]=uso[v.pub_id]});
-    const gente=new Map(perf.filter(p=>!p.es_super).map(p=>[p.id,{id:p.id,nombre:nombre[p.id]||p.nombre||p.usuario,categoria:p.categoria}]));
+    const gente=new Map(perf.filter(p=>!p.es_super).map(p=>[p.id,{id:p.id,nombre:nombre[p.id]||p.nombre||p.usuario,categoria:p.categoria,cargo:p.cargo}]));
     return {gente,perm:perm.filter(p=>gente.has(p.user_id)),enc:enc.filter(e=>gente.has(e.user_id))};
   }
   // "Grupos 1 y 3 · Congregación"
@@ -76,6 +81,13 @@
     return S;
   }
 
+  function listaBotones({gente}){
+    if(APP!=='publicadores')return'';
+    const s=[...gente.values()].find(g=>g.cargo==='Secretario');
+    const ul=l=>`<ul>${l.map(([d,b])=>`<li>${esc(b)}<small>${esc(d)}</small></li>`).join('')}</ul>`;
+    return `<h3>Botones con 🔒: solo ${s?esc(s.nombre)+' (secretario)':'el secretario'} y vos</h3>${s?'':'<p class="cA">Hoy no hay ningún secretario elegido.</p>'}${ul(BOTONES.secretario)}<h3>Botones sin 🔒: también el resto</h3>${ul(BOTONES.resto)}`;
+  }
+
   const CSS=`
   #btnComp{order:0;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:16px;font-weight:800;line-height:1;min-height:40px;min-width:42px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.45);color:#fff;cursor:pointer;white-space:nowrap}
   #btnComp:hover{background:rgba(255,255,255,.28)}
@@ -107,7 +119,7 @@
     f.innerHTML=`<div id="compCaja" role="dialog" aria-modal="true" aria-labelledby="compTit">
       <div class="cH"><div><h2 id="compTit">👥 Con quién la comparto</h2><div class="cN">${esc(NOMBRES[APP])}</div></div><button type="button" class="cX" aria-label="Cerrar">✕</button></div>
       <div class="cB">${todos?`<p class="cT"><b>La ven todos</b> los que tienen usuario (${personas(d.gente.size)}).${S.length?' Además, estos pueden hacer algo más:':''}</p>`:''}
-      ${S.map(s=>`<h3>${esc(s.titulo)} (${s.gente.length})</h3>${s.aviso?`<p class="cA">${esc(s.aviso)}</p>`:''}<ul>${s.gente.map(g=>`<li>${esc(g.nombre)}${g.detalle?`<small>${esc(g.detalle)}</small>`:''}</li>`).join('')}</ul>`).join('')}</div>
+      ${S.map(s=>`<h3>${esc(s.titulo)} (${s.gente.length})</h3>${s.aviso?`<p class="cA">${esc(s.aviso)}</p>`:''}<ul>${s.gente.map(g=>`<li>${esc(g.nombre)}${g.detalle?`<small>${esc(g.detalle)}</small>`:''}</li>`).join('')}</ul>`).join('')}${listaBotones(d)}</div>
       <p class="cP">🔒 Esto lo ves solo vos. Para cambiarlo: Portal → Usuarios y permisos${APP==='territorios'?'. Quién arma las salidas se cambia en Ajustes':APP==='telefonica'?'. Quién asigna calles se cambia en Territorios → Ajustes':''}.</p></div>`;
     f.addEventListener('click',e=>{if(e.target===f)cerrar()});
     f.querySelector('.cX').addEventListener('click',cerrar);
