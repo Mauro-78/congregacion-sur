@@ -140,6 +140,12 @@ mark{background:#ffe066;color:#111;border-radius:3px;padding:0 1px}
 .rtEd{min-height:180px;max-height:50vh;overflow:auto;border:1px solid var(--linea);border-radius:0 0 10px 10px;padding:10px 12px;background:var(--card);color:var(--txt);font-size:16px;line-height:1.45;outline:none}.rtEd:focus{border-color:var(--azul)}
 .raP .rtEd{min-height:70px;font-size:15px}.raP .rtBar{padding:4px}.raP .rtB{min-width:32px;height:30px}.raP.nuevoP{box-shadow:0 0 0 3px var(--azul)}.raHist .hR{color:#d32f2f;padding-left:22px}.raHist{white-space:pre-wrap;padding:14px 16px;font-size:14.5px;line-height:1.5}.accN input{font-size:14px!important}
 
+.agCard{padding:12px 14px;margin-bottom:12px;border-left:5px solid var(--cel)}.agCard h3{margin:0;font-size:17px}
+.agFil{display:flex;gap:6px;margin:10px 0 4px}.agFil button{flex:1 1 0;min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid var(--linea);background:var(--card2);color:var(--txt);font-size:15px;font-weight:700;line-height:1.2;cursor:pointer}.agFil button.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.agIt{padding:11px 0;border-top:1px solid var(--linea)}.agIt summary{font-size:16px;line-height:1.35;color:var(--txt);overflow-wrap:anywhere}.agIt details{margin:0}
+.agM{display:block;font-size:14px;font-weight:400;color:var(--sub);margin-top:2px}.agTx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.45;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--card2);color:var(--txt)}
+.agPie{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.agYa{font-size:14px;font-weight:700;border-radius:8px;padding:5px 10px;background:var(--gbg);color:var(--gtx)}
+
 /* modo noche: letras que no se distinguían del fondo, y calendarios y listas del teléfono también en oscuro */
 [data-tema=oscuro]{color-scheme:dark}
 [data-tema=oscuro] .est.falta,[data-tema=oscuro] .hO.pend span{color:#ff9b9b}
@@ -334,9 +340,36 @@ function rtValor(id){const ed=document.getElementById(id);const h=rtLimpio(ed.in
 // ---------- Reuniones de ancianos (solo el superusuario) ----------
 let R=[],P=[],VER=null;   // reuniones, puntos, reunión abierta
 async function cargar(){
-  const [r,p]=await Promise.all([sb.from('ra_reuniones').select('*').order('fecha',{ascending:false}),sb.from('ra_puntos').select('*').order('orden'),cargarAncianos()]);
+  const [r,p]=await Promise.all([sb.from('ra_reuniones').select('*').order('fecha',{ascending:false}),sb.from('ra_puntos').select('*').order('orden'),cargarAncianos(),cargarAgenda()]);
   if(r.error||p.error){$('#vista').innerHTML='<div class="vacio">No se pudieron leer los datos: '+esc((r.error||p.error).message)+'</div>';throw (r.error||p.error)}
   R=r.data;P=p.data;
+}
+// ---------- anuncios de Agenda y anuncios ----------
+// Solo se leen: acá nunca se cambian. Pasar uno a la agenda crea un punto con una copia del texto, que Mauro puede acortar antes.
+let AG=[],AG_ERR=false,AG_F='coord',AG_TODO=false,COORD=null;
+async function cargarAgenda(){
+  const [a,c]=await Promise.all([sb.from('ag_anuncios').select('id,mes,seccion,titulo,texto,ver,personas,orden').order('mes',{ascending:false}).order('orden'),
+    sb.from('perfiles').select('id').eq('cargo','Coordinador').eq('activo',true).limit(1)]);
+  AG_ERR=!!a.error;AG=a.data||[];COORD=c.data&&c.data[0]?c.data[0].id:null;
+}
+// Los del Coordinador se guardan a nombre de la persona que tenía el cargo; la sección sirve para los que se cargaron cuando el cargo era de otro
+const esCoord=a=>(a.ver||[]).includes('personas')&&((!!COORD&&(a.personas||[]).includes(COORD))||/coordinador/i.test(a.seccion||''));
+const AG_FIL={coord:['Coordinador',esCoord],anc:['Ancianos',a=>(a.ver||[]).includes('ancianos')],todos:['Todos',()=>true]};
+const agPlano=a=>rtPlano(a.texto).replace(/\n{3,}/g,'\n\n').trim();
+const agTit=a=>a.titulo||agPlano(a).replace(/\s+/g,' ').slice(0,70)||'(sin título)';
+// punto de la agenda que salió de este anuncio (el más nuevo, porque los pendientes se copian a la reunión siguiente)
+const agPunto=a=>P.filter(p=>p.ag_id===a.id).sort((x,y)=>y.id-x.id)[0];
+function agYa(a){const p=agPunto(a);if(!p)return '';const r=R.find(x=>x.id===p.reunion_id);return r&&r.fecha?'✓ En la reunión del '+fCorta(r.fecha):'✓ En los puntos para la próxima'}
+// cont: dónde se dibuja; r: reunión a la que pasan (sin reunión, van a los puntos para la próxima)
+function pintarAgenda(cont,r){
+  const xs=AG.filter(AG_FIL[AG_F][1]),max=4,ver=AG_TODO?xs:xs.slice(0,max);
+  cont.innerHTML=`<div class="agFil">${Object.keys(AG_FIL).map(k=>`<button type="button" data-agf="${k}" class="${k===AG_F?'on':''}" aria-pressed="${k===AG_F}">${AG_FIL[k][0]}</button>`).join('')}</div>
+    ${ver.map(a=>{const ya=agYa(a);return `<div class="agIt"><details><summary>${esc(agTit(a))}<span class="agM">${esc([nomMes(a.mes),a.seccion].filter(Boolean).join(' · '))}</span></summary><div class="agTx">${esc(agPlano(a))}</div></details>
+      <div class="agPie">${ya?`<span class="agYa">${ya}</span>`:`<button type="button" class="btn s edita" data-agp="${a.id}">+ Pasar a la agenda</button>`}</div></div>`}).join('')||`<div class="sub" style="padding:10px 0;font-size:15px">${AG_ERR?'No se pudieron leer los anuncios. Probá de nuevo en un rato.':'No hay anuncios para mostrar acá.'}</div>`}
+    ${xs.length>max?`<button type="button" class="btn" data-agm style="width:100%;margin-top:6px">${AG_TODO?'Ver menos':'Ver más ('+(xs.length-max)+')'}</button>`:''}`;
+  cont.querySelectorAll('[data-agf]').forEach(b=>b.onclick=()=>{AG_F=b.dataset.agf;AG_TODO=false;pintarAgenda(cont,r)});
+  const m=cont.querySelector('[data-agm]');if(m)m.onclick=()=>{AG_TODO=!AG_TODO;pintarAgenda(cont,r)};
+  cont.querySelectorAll('[data-agp]').forEach(b=>b.onclick=()=>{const a=AG.find(x=>x.id===+b.dataset.agp);nuevoPunto(r,{titulo:agTit(a),detalle:agPlano(a),ag_id:a.id})});
 }
 const nomMes=iso=>iso?MESES[+iso.slice(5,7)-1]+' '+iso.slice(0,4):'';
 const masMeses=(iso,n)=>{const d=fD(iso);d.setMonth(d.getMonth()+n);return isoD(d)};
@@ -369,6 +402,7 @@ function pintar(){
     <div class="fila" style="margin-top:8px"><input id="blN" placeholder="Nuevo punto para la próxima reunión…" style="flex:1"><button class="btn p" id="blA">+ Agregar</button></div>
     ${pend.length&&!prox?`<div class="sub" style="margin-top:8px">Además, al armar la próxima reunión pasan como pendientes los <b>${pend.length}</b> puntos sin resolver de la reunión del ${fCorta(ult.fecha)}.</div>`:''}
     <div class="fila" style="justify-content:flex-end;margin-top:8px">${prox?`<button class="btn" data-r="${prox.id}">Abrir la próxima reunión →</button>`:`<button class="btn p" id="nueva">🗓 Armar la próxima reunión</button>`}</div></div>`;
+  html+=`<div class="card agCard"><h3>📌 Anuncios de Agenda</h3><div class="sub" style="font-size:14px;margin-top:3px">Tocá un anuncio para leerlo. Lo que pases va a ${prox?'la reunión del '+fCorta(prox.fecha):'los puntos para la próxima reunión'}.</div><div id="agL"></div></div>`;
   if(todasAcc.length)html+=`<div class="card raAcc"><h3>☑️ Acciones pendientes <span class="sub">(${todasAcc.length})</span></h3>${todasAcc.map(x=>`<label class="accI"><input type="checkbox" data-acc="${x.p.id}:${x.i}"> <span>${esc(x.a.t)}${x.a.quien?` <b>· ${esc(x.a.quien)}</b>`:''}<span class="sub"> — ${esc(x.p.titulo)} (${fCorta((R.find(r=>r.id===x.p.reunion_id)||{}).fecha||hoyISO())})</span></span></label>`).join('')}</div>`;
   let anioAnt='';
   for(const r of R){
@@ -381,6 +415,7 @@ function pintar(){
   $('#vista').innerHTML=html;
   document.querySelectorAll('[data-r]').forEach(el=>el.onclick=()=>{VER=+el.dataset.r;pintar();scrollTo(0,0)});
   document.querySelectorAll('[data-ep]').forEach(el=>el.onclick=()=>editarPunto(P.find(p=>p.id===+el.dataset.ep)));
+  pintarAgenda($('#agL'),prox);
   const add=async()=>{const t=$('#blN').value.trim();if(!t)return;await guardar(sb.from('ra_puntos').insert({titulo:t,orden:(bl.length?Math.max(...bl.map(p=>p.orden)):0)+1,por:yoNombre()}),'Punto agregado')};
   $('#blA').onclick=add;$('#blN').onkeydown=e=>{if(e.key==='Enter')add()};
   if($('#nueva'))$('#nueva').onclick=()=>editarReunion({fecha:est,hora:ult?ult.hora:'',lugar:ult?ult.lugar:'Salón del Reino'},true);
@@ -406,7 +441,7 @@ function pintarReunion(r){
     <div class="raAc">${(p.acciones||[]).map((a,i)=>`<label class="accI ${a.hecho?'hecho':''}"><input type="checkbox" data-acc="${p.id}:${i}" ${a.hecho?'checked':''}> <span>${esc(a.t)}${a.quien?` <b>· ${esc(a.quien)}</b>`:''}${a.hecho&&a.cuando?`<span class="sub"> (hecho ${fCorta(a.cuando)})</span>`:''}</span><button class="btn s xA" data-xa="${p.id}:${i}" title="Quitar">✕</button></label>`).join('')}
       <div class="fila accN"><input data-na="${p.id}" placeholder="+ Acción a hacer (qué)…" style="flex:2"><input data-nq="${p.id}" placeholder="Quién" style="flex:1"><button class="btn s" data-aa="${p.id}">Agregar</button></div></div>
     <label class="chk" style="margin-top:6px"><input type="checkbox" data-cer="${p.id}" ${p.cerrado?'checked':''}> Resuelto (si queda sin tildar, pasa como pendiente a la próxima reunión)</label></div>`};
-  let html=`<div class="barra"><button class="btn" id="volver">← Reuniones</button><span class="esp"></span><button class="btn p" id="addP">+ Agregar punto</button><button class="btn" id="pdf">📄 Crear PDF</button><button class="btn" id="cop">📋 Copiar agenda</button><button class="btn" id="imp">🖨 Imprimir agenda</button><button class="btn" id="edR">✏️ Datos</button></div>
+  let html=`<div class="barra"><button class="btn" id="volver">← Reuniones</button><span class="esp"></span><button class="btn p" id="addP">+ Agregar punto</button>${r.fecha>=hoyISO()?'<button class="btn edita" id="agR">📌 Anuncios</button>':''}<button class="btn" id="pdf">📄 Crear PDF</button><button class="btn" id="cop">📋 Copiar agenda</button><button class="btn" id="imp">🖨 Imprimir agenda</button><button class="btn" id="edR">✏️ Datos</button></div>
     <h2 style="margin:6px 0 2px">Reunión de ancianos</h2>
     <div class="raCab">${r.fecha?`<div><b>Fecha:</b> ${fLarga(r.fecha)}</div>`:''}${r.lugar?`<div><b>Lugar:</b> ${esc(r.lugar)}</div>`:''}${r.hora?`<div><b>Hora:</b> ${esc(r.hora)}</div>`:''}${r.oracion_ini?`<div><b>Oración inicial:</b> ${esc(r.oracion_ini)}</div>`:''}</div>
     ${pen.length?'<div class="mes">Pendientes de reuniones anteriores</div>'+pen.map(tarjeta).join(''):''}
@@ -418,6 +453,7 @@ function pintarReunion(r){
   $('#volver').onclick=()=>{VER=null;pintar()};$('#edR').onclick=()=>editarReunion(r);
   $('#cop').onclick=async()=>{const t=textoAgenda(r);try{await navigator.clipboard.writeText(t);toast('Agenda copiada')}catch(e){modal(`<h2 data-libre>Agenda</h2><textarea rows="18" style="width:100%">${esc(t)}</textarea>`)}};
   $('#imp').onclick=()=>imprimir(r);$('#pdf').onclick=()=>crearPDF(r);$('#addP').onclick=()=>nuevoPunto(r);
+  if($('#agR'))$('#agR').onclick=()=>{modal('<h2 data-libre>📌 Anuncios de Agenda</h2><div class="sub" style="font-size:14px">Tocá un anuncio para leerlo. Lo que pases va a esta reunión.</div><div id="agV"></div>');pintarAgenda($('#agV'),r)};
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editarPunto(P.find(p=>p.id===+b.dataset.ed)));
   ps.forEach(p=>{const id='res'+p.id;rtActivar(id);const ed=document.getElementById(id);
     ed.addEventListener('focusout',async e=>{if(ed.contains(e.relatedTarget)||(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(`.rtBar[data-para="${id}"]`)))return;
@@ -437,15 +473,16 @@ function pintarReunion(r){
 }
 // texto histórico: "» " = lo resuelto (en rojo, como en los PDF), ~~texto~~ = tachado
 const histHTML=t=>t.split('\n').map(l=>{let h=esc(l).replace(/~~(.+?)~~/g,'<s>$1</s>');return /^»\s?/.test(l)?`<div class="hR">${h.replace(/^»\s?/,'')}</div>`:`<div>${h||'&nbsp;'}</div>`}).join('');
-function nuevoPunto(r){
-  modal(`<h2>Agregar un punto a esta reunión</h2>
-    <label>Tema</label><input id="nT" placeholder="Ej. Arreglos para la limpieza del salón">
-    <label>Detalle <span class="sub">(opcional; empezá un renglón con “- ” para hacer una lista)</span></label><textarea id="nD" style="min-height:110px"></textarea>
+function nuevoPunto(r,ag){   // ag: viene de un anuncio de Agenda, con el tema y el texto ya cargados
+  modal(`<h2>${ag?'Pasar el anuncio a la agenda':'Agregar un punto a esta reunión'}</h2>
+    ${ag?`<div class="sub" style="font-size:15px;line-height:1.4">Va a ${r?'la reunión del '+fCorta(r.fecha):'los puntos para la próxima reunión'}. Este texto sale en la agenda que compartís con los ancianos: podés acortarlo.</div>`:''}
+    <label>Tema</label><input id="nT" value="${esc(ag?ag.titulo:'')}" placeholder="Ej. Arreglos para la limpieza del salón">
+    <label>Detalle <span class="sub">(opcional; empezá un renglón con “- ” para hacer una lista)</span></label><textarea id="nD" style="min-height:${ag?200:110}px">${esc(ag?ag.detalle:'')}</textarea>
     <div class="pie"><button class="btn" data-x>Cancelar</button><button class="btn p" id="nOk">Agregar</button></div>`);
-  setTimeout(()=>$('#nT').focus(),50);
-  $('#nOk').onclick=async()=>{const t=$('#nT').value.trim();if(!t)return toast('Falta el tema');const ps=puntosDe(r.id);
-    const {data,error}=await sb.from('ra_puntos').insert({reunion_id:r.id,titulo:t,detalle:$('#nD').value.replace(/\s+$/,''),orden:(ps.length?Math.max(...ps.map(p=>p.orden)):0)+1,por:yoNombre()}).select().single();
-    if(error)return toast('Error: '+error.message);cerrar();await cargar();pintar();toast('Punto agregado');
+  if(!ag)setTimeout(()=>$('#nT').focus(),50);
+  $('#nOk').onclick=async()=>{const t=$('#nT').value.trim();if(!t)return toast('Falta el tema');const ps=r?puntosDe(r.id):backlog();$('#nOk').disabled=true;
+    const {data,error}=await sb.from('ra_puntos').insert({...(r?{reunion_id:r.id}:{}),...(ag?{ag_id:ag.ag_id}:{}),titulo:t,detalle:$('#nD').value.replace(/\s+$/,''),orden:(ps.length?Math.max(...ps.map(p=>p.orden)):0)+1,por:yoNombre()}).select().single();
+    if(error){$('#nOk').disabled=false;return toast('Error: '+error.message)}cerrar();await cargar();pintar();toast(ag?'Anuncio pasado a la agenda':'Punto agregado');
     setTimeout(()=>{const e=data&&$('#p'+data.id);if(e){e.scrollIntoView({block:'center',behavior:'smooth'});e.classList.add('nuevoP');setTimeout(()=>e.classList.remove('nuevoP'),2500)}},100)};
 }
 function refrescarEstado(p){const el=$('#p'+p.id);if(!el)return;const [cl,txt]=estadoP(p);el.className='card raP '+cl;const e=el.querySelector('.raPh .est');e.className='est '+cl;e.textContent=txt}
@@ -475,7 +512,7 @@ function editarReunion(r,nueva){
     if(!nueva)return guardar(sb.from('ra_reuniones').update(f).eq('id',r.id));
     $('#rOk').disabled=true;
     const {data:nr,error}=await sb.from('ra_reuniones').insert(f).select().single();if(error){$('#rOk').disabled=false;return toast('Error: '+error.message)}
-    let o=0;const copias=pend.map(p=>({reunion_id:nr.id,orden:++o,titulo:p.titulo,detalle:p.detalle+(p.resuelto?`\n- Se resolvió (${fCorta(ult.fecha)}): ${rtPlano(p.resuelto).replace(/\s*\n+\s*/g,' / ').trim()}`:'')+accPend(p).map(a=>`\n- Pendiente: ${a.t}${a.quien?' ('+a.quien+')':''}`).join(''),origen:p.origen||MESES[+ult.fecha.slice(5,7)-1],viene_de:p.id,por:yoNombre()}));
+    let o=0;const copias=pend.map(p=>({reunion_id:nr.id,orden:++o,titulo:p.titulo,detalle:p.detalle+(p.resuelto?`\n- Se resolvió (${fCorta(ult.fecha)}): ${rtPlano(p.resuelto).replace(/\s*\n+\s*/g,' / ').trim()}`:'')+accPend(p).map(a=>`\n- Pendiente: ${a.t}${a.quien?' ('+a.quien+')':''}`).join(''),origen:p.origen||MESES[+ult.fecha.slice(5,7)-1],viene_de:p.id,ag_id:p.ag_id||null,por:yoNombre()}));
     if(copias.length){const e2=await sb.from('ra_puntos').insert(copias);if(e2.error)return toast('Error: '+e2.error.message)}
     for(const p of bl){const e3=await sb.from('ra_puntos').update({reunion_id:nr.id,orden:++o}).eq('id',p.id);if(e3.error)return toast('Error: '+e3.error.message)}
     VER=nr.id;await guardar(Promise.resolve({}),'Reunión armada');
