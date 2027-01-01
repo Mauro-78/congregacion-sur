@@ -19,8 +19,8 @@
   };
   // Gestión: qué botones son solo del secretario y cuáles ve también el resto (los del candado llevan la clase soloSec en gestion.html)
   const BOTONES={
-    secretario:[['En la lista','Nuevo publicador, CSV, Imprimir'],['En la ficha de cada persona','Traer historial, CSV, Imprimir, Eliminar'],['En el respaldo de otra congregación','Borrar el archivo']],
-    resto:[['En la lista','Mes a un grupo, Ver como tabla o tarjetas'],['En la ficha de cada persona','Editar datos, Ver datos, Cargar / Corregir actividad, Agregar mes (si falta alguno), Promedios P. Regular'],['En el respaldo de otra congregación','Ver el archivo']]
+    secretario:[['En la lista','Nuevo publicador, CSV, Imprimir'],['En la ficha de cada persona','Traer historial, CSV, Imprimir, Eliminar'],['En el respaldo de otra congregación','Borrar el archivo'],['En Grupos','Asignar funciones, Cambiar de grupo'],['Carga del mes','Cargar otro grupo (los demás cargan y corrigen solo a los de su grupo)']],
+    resto:[['En la lista','Cargar la actividad del mes y Mes a un grupo (solo su grupo), Ver como tabla o tarjetas'],['En la ficha de cada persona','De su grupo: Editar datos, Cargar / Corregir actividad, Agregar mes (si falta alguno). De todos: Ver datos, Promedios P. Regular'],['En el respaldo de otra congregación','Ver el archivo']]
   };
   const OTROS={admin:'Encargados',aux:'Auxiliares',ver:'Solo ver'};
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
