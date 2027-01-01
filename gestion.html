@@ -376,7 +376,7 @@ let F={filtro:LS('filtro')||'activos',grupo:LS('grupo')||'',mes:mesAct(),q:''};
 let RES=null,LISTA=[],GRUPOS=[],VISTA=[],FICHAS=new Map(),VISTA_T=LS('vista')||'';
 
 async function cargar(){
-  if(PUEDE===null){const r=await sb.rpc('gest_permisos');const d=(!r.error&&r.data)||{};PUEDE=!!d.cargar;ADMIN=!!d.admin;EXTRA=!!d.extra}
+  if(PUEDE===null){const r=await sb.rpc('gest_permisos');const d=(!r.error&&r.data)||{};PUEDE=!!d.cargar;ADMIN=!!d.admin;EXTRA=!!d.extra;SECRE=!!d.secretario}
   $('#res')&&($('#res').innerHTML='<div class="vacio">Cargando…</div>');
   const {data,error}=await sb.rpc('gest_listado',{p_filtro:F.filtro,p_grupo:F.grupo,p_mes:F.mes});
   if(error){toast('Error: '+error.message);LISTA=[];return}
@@ -408,7 +408,7 @@ function pintarPub(){
         <div id="stats" class="statsF"></div>
       </div>
       <div class="barra"><span class="sp"></span>
-        <button class="btn s p" id="bNuevo" style="display:none">👤 Nuevo publicador</button><button class="btn s p" id="bMesG" style="display:none">📅 Mes a un grupo</button><button class="btn s" id="bVista"></button><button class="btn s" id="bCsv">⬇️ CSV</button><button class="btn s" id="bImp">🖨️ Imprimir</button></div>
+        <button class="btn s p" id="bNuevo" style="display:none">👤 Nuevo publicador</button><button class="btn s p" id="bMesG" style="display:none">📅 Mes a un grupo</button><button class="btn s" id="bVista"></button><button class="btn s" id="bCsv" style="display:none">⬇️ CSV</button><button class="btn s" id="bImp" style="display:none">🖨️ Imprimir</button></div>
       <div id="res"></div>`;
     $('#fFil').onchange=e=>{F.filtro=e.target.value;LS('filtro',F.filtro);recargar()};
     $('#fGru').onchange=e=>{F.grupo=e.target.value;LS('grupo',F.grupo);recargar()};
@@ -416,7 +416,7 @@ function pintarPub(){
     document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{F.mes=numPer(perNum(F.mes)+(+b.dataset.m));recargar()});
     $('#fQ').oninput=e=>{F.q=e.target.value;pintarLista()};
     $('#bVista').onclick=()=>{VISTA_T=modoVista()==='tarjetas'?'tabla':'tarjetas';LS('vista',VISTA_T);pintarLista()};
-    $('#bCsv').onclick=csvLista;if(PUEDE){$('#bMesG').style.display='';$('#bMesG').onclick=mesAGrupo}if(ADMIN){$('#bNuevo').style.display='';$('#bNuevo').onclick=nuevoPub}$('#bImp').onclick=()=>window.print();
+    if(PUEDE){$('#bMesG').style.display='';$('#bMesG').onclick=mesAGrupo}if(SECRE){[['#bNuevo',nuevoPub],['#bCsv',csvLista],['#bImp',()=>window.print()]].forEach(([b,f])=>{$(b).style.display='';$(b).onclick=f})}
   }
   $('#fFil').value=F.filtro;
   const n=perNum(mesAct());let op='';for(let k=n+1;k>=n-36;k--){const p=numPer(k);op+=`<option value="${p}">${perTxt(p)}</option>`}
@@ -817,6 +817,8 @@ function mesAGrupo(){
 
 // ===== Alta y baja de publicadores (administradores) =====
 let ADMIN=false;
+// Solo el secretario (Usuarios y permisos, Responsabilidades) y el superusuario: alta de publicadores, CSV e imprimir la lista
+let SECRE=false;
 const IGN=['DE','DEL','LA','LAS','LOS','Y','VDA'];
 const tokens=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z]+/g,' ').trim().split(' ').filter(t=>t.length>=2&&!IGN.includes(t));
 function dist(a,b){const d=[];for(let i=0;i<=a.length;i++)d[i]=[i];for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
