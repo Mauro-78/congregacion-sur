@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limpieza y mantenimiento · Congregación Sur</title>
+<link rel="icon" href="icono-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="theme-color" content="#0d47a1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root,[data-tema=oscuro]{--azul:#1e6be6;--fondo:#0f1115;--card:#17191f;--card2:#1d2027;--inp:#16181d;--modal:#121317;--nav:#12141a;--hover:#1a1d24;--chip:#232733;--linea:#2a2e37;--txt:#e9edf3;--sub:#9aa4b2;--ok:#1f9d55;--mal:#e5484d;--ama:#e0a526;--cel:#3b82f6;
+ --nbg:#24324a;--ntx:#a9c6ff;--mes:#8fb4ff;--sal:#b6e3c5;--salb:#7ee2a0;--qui:#c5ccd6;--lab:#c5ccd6;
+ --rbg:#3a1a1c;--rtx:#ffb4b6;--abg:#3d3116;--atx:#ffd98a;--ibg:#1c2d48;--itx:#a9c6ff;--gbg:#173a26;--gtx:#9be3b5;--vbg:#3b2a52;--vtx:#d9c2ff;--sbg:#203b4f;--stx:#9fd8ff;--cbg:#4a1f2c;--ctx:#ffb3c7;--tbg:#2b2f3a;--ttx:#d6dbe3;--sombra:#000a}
+[data-tema=claro]{--fondo:#f2f5fa;--card:#fff;--card2:#eef1f6;--inp:#fff;--modal:#fff;--nav:#fff;--hover:#f1f5fb;--chip:#e9edf4;--linea:#d8dee8;--txt:#1b2230;--sub:#5d6878;
+ --nbg:#e1ebff;--ntx:#1d4fb8;--mes:#1d4fb8;--sal:#1f6b3d;--salb:#13693a;--qui:#3a4555;--lab:#3a4555;
+ --rbg:#fde4e4;--rtx:#a3141b;--abg:#fdf0cf;--atx:#7a5200;--ibg:#e3edff;--itx:#1d4fb8;--gbg:#dcf4e5;--gtx:#13693a;--vbg:#efe4ff;--vtx:#5b2aa6;--sbg:#dff1fd;--stx:#0b5c8c;--cbg:#ffe4ec;--ctx:#a3144a;--tbg:#e9edf4;--ttx:#3a4555;--sombra:#0004}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);background:var(--fondo)}
+body.sin-sesion{visibility:hidden}
+button{font:inherit}
+header{display:flex;flex:none;box-shadow:0 2px 12px #0006}
+header img{width:38px;height:38px;object-fit:cover}
+header h1{flex:1}
+header h1 small{display:block;font-size:12px;font-weight:400}
+.btnAyuda{font-weight:800;cursor:pointer}
+#esc{flex:1;position:relative;min-height:0;overflow:hidden}
+canvas{display:block;touch-action:none;outline:0}
+#rot{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#rot b{position:absolute;left:0;top:0;padding:3px 9px;border-radius:8px;background:#fffffff0;color:#1b2230;font-size:14px;white-space:nowrap;box-shadow:0 1px 4px #0005}
+#ficha{position:absolute;left:10px;right:10px;bottom:10px;max-width:430px;max-height:70%;overflow:auto;background:var(--card);border:1px solid var(--linea);border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px #0005}
+#ficha[hidden]{display:none}
+#ficha h2{font-size:20px;margin:0 50px 2px 0;min-height:42px;line-height:1.25;display:flex;align-items:center}
+#ficha p{margin:6px 0;color:var(--sub)}
+#ficha ul{margin:6px 0 0;padding-left:20px}
+#ficha #x{position:absolute;right:8px;top:8px;width:46px;height:46px;border-radius:50%;border:1px solid var(--linea);background:var(--card2);color:var(--txt);font-size:19px;cursor:pointer}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--sub)}
+.vistas{flex:none;display:flex;justify-content:center;gap:8px;padding:8px 10px;background:var(--card);border-top:1px solid var(--linea)}
+.vistas button{min-height:46px;padding:8px 14px;font-size:16px;font-weight:700;border-radius:10px;border:1px solid var(--linea);background:var(--card2);color:var(--txt);cursor:pointer}
+.vistas button[aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+@media(max-width:700px){.vistas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.vistas button{padding:6px 4px;font-size:15px}}
+</style>
+<script>
+/* Modo día / noche, compartido por todas las páginas del portal */
+(function(){var t;try{t=localStorage.getItem('congsur-tema')}catch(e){}
+if(t!=='claro'&&t!=='oscuro')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'oscuro':'claro';
+document.documentElement.setAttribute('data-tema',t)})();
+function __pintarBtnTema(){var o=document.documentElement.getAttribute('data-tema')==='oscuro';document.querySelectorAll('.btnTema').forEach(function(b){b.textContent=o?'☀️':'🌙';b.title=o?'Pasar a modo día':'Pasar a modo noche'})}
+function cambiarTema(){var t=document.documentElement.getAttribute('data-tema')==='oscuro'?'claro':'oscuro';document.documentElement.setAttribute('data-tema',t);try{localStorage.setItem('congsur-tema',t)}catch(e){}__pintarBtnTema();try{window.dispatchEvent(new Event('temacambiado'))}catch(e){}}
+document.addEventListener('DOMContentLoaded',__pintarBtnTema);
+</script>
+<style>.btnTema{cursor:pointer;font-size:16px;line-height:1;padding:5px 8px;border-radius:8px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff}</style>
+
+<!--cab-->
+<style id="cabComun">
+header{background:linear-gradient(135deg,#1565c0,#0d47a1 60%,#1a237e)!important;color:#fff!important}
+header h1,header h1 *,header .header-top h1{color:#fff!important}
+header h1 small,header h1 #quien{color:#d6e4ff!important}
+.btn-portal,.hdrPortal{order:-10;display:inline-flex!important;align-items:center;gap:4px;background:#fff!important;color:#0d47a1!important;font-weight:800!important;font-size:15px!important;line-height:1.1;padding:8px 14px!important;border-radius:999px!important;border:0!important;text-decoration:none!important;box-shadow:0 2px 8px #0005;white-space:nowrap;margin:0 4px 0 0!important;flex:none!important}
+.btn-portal:hover,.hdrPortal:hover{background:#e8f0ff!important}
+header img,img.logo{border-radius:24%!important}
+#nomDer{color:#e8f0ff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw;margin:0 8px 0 auto;align-self:center;flex-shrink:0}@media(max-width:520px){#nomDer{font-size:11.5px;max-width:22vw;white-space:normal;line-height:1.15;text-align:right;margin-right:6px}header h1{min-width:0;margin-right:8px!important}}
+header .btnTema{font-size:17px!important;padding:6px 10px!important;min-width:42px;border-radius:9px!important;background:rgba(255,255,255,.15)!important;border:1px solid rgba(255,255,255,.45)!important;color:#fff!important}
+/* botones azules siempre con letra blanca */
+.btn.p,.btn.p:hover,button.p{color:#fff!important}
+/* celular: botones fáciles de tocar y sin zoom automático al escribir */
+a,button,.btn,select,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media(pointer:coarse){.btn,.btn.s{min-height:38px}header .btnTema,.btn-portal,.hdrPortal{min-height:40px}input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
+/* celular: el nombre de la app en una sola línea */
+.tCortoC{display:none}
+@media(max-width:700px){header{flex-wrap:nowrap!important}header .header-top{flex-wrap:nowrap!important}
+ header h1,header .header-top h1{flex:1 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:19px!important;line-height:1.2!important;margin:0 4px!important}
+ header h1 img,header>img,header .header-top>img,header h1 small,header h1 #quien,#nomDer{display:none!important}
+ .tLargoC{display:none}.tCortoC{display:inline}}
+</style>
+<script>
+// celular: nombre corto de la app en una sola línea
+document.addEventListener('DOMContentLoaded',()=>{
+  const C={agenda:'Agenda y anuncios',ancianos:'Ancianos',limpieza:'Limpieza',aprobaciones:'Aprobaciones',conferencias:'Conferencias',conmemoracion:'Conmemoración',gestion:'Gestión',misdatos:'Mis datos',necesidades:'Necesidades',programa:'Programa',telefonica:'Telefónica',turnos:'Turnos de servicio',visita:'Visita del SC',vmc:'Vida y Ministerio'};
+  const f=(location.pathname.split('/').pop()||'').replace('.html','');const corto=C[f];if(!corto)return;
+  const h1=document.querySelector('header h1');if(!h1||h1.querySelector('.tCorto,.tCortoC'))return;
+  for(const n of [...h1.childNodes])if(n.nodeType===3&&n.textContent.trim()){const sp=document.createElement('span');sp.innerHTML='<span class="tLargoC"></span><span class="tCortoC"></span>';sp.firstChild.textContent=n.textContent.trim();sp.lastChild.textContent=corto;h1.replaceChild(sp,n);break}
+});
+// el botón Portal siempre primero, a la izquierda
+document.addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('header');if(!h)return;
+  let a=document.querySelector('a.btn-portal,a.hdrPortal');
+  if(!a)return;
+  const fila=h.querySelector('.header-top')||h;if(fila.firstElementChild!==a)fila.insertBefore(a,fila.firstElementChild)});
+// nombre del usuario a la derecha, junto al botón de día/noche (igual que en el portal)
+async function __nombreDer(){if(/territorios\.html/.test(location.pathname))return;const b=document.querySelector('header .btnTema');if(!b||document.getElementById('nomDer'))return;
+  let ses=null;try{ses=JSON.parse(localStorage.getItem('congsur-sesion')||'null')}catch(e){}
+  const tok=ses&&(ses.access_token||(ses.currentSession||{}).access_token);if(!tok)return;
+  try{const r=await fetch('https://bdqctkzdysvkpqpfzbmx.supabase.co/rest/v1/rpc/mi_sesion',{method:'POST',headers:{apikey:'sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4',Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:'{}'});
+    if(!r.ok||document.getElementById('nomDer'))return;const d=await r.json();if(!d)return;
+    const sp=document.createElement('span');sp.id='nomDer';sp.textContent=d.nombre||d.usuario||'';b.parentNode.insertBefore(sp,b);
+    document.querySelectorAll('#quien').forEach(q=>q.style.display='none')}catch(e){}}
+window.addEventListener('load',()=>{setTimeout(__nombreDer,600);setTimeout(__nombreDer,2500)});
+// botón ✕ para cerrar en todas las ventanas (en el celular no hay tecla Escape)
+(function(){
+  const CSSX='.xAuto{position:sticky;top:0;float:right;margin:-6px -6px 4px 10px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(128,128,128,.45);background:rgba(128,128,128,.14);color:inherit;font-size:19px;line-height:1;cursor:pointer;z-index:50;box-shadow:0 2px 6px #0003}.xAuto:hover{background:#c62828;color:#fff;border-color:#c62828}';
+  function cerrarCaja(box){
+    if(box.closest('.fondoM')&&typeof cerrar==='function')return cerrar();
+    if(box.id==='mod'&&typeof cerrarModal==='function')return cerrarModal();
+    const c=box.querySelector('#mcan,[data-x]');if(c&&c.offsetParent!==null&&c!==box.querySelector('.xAuto'))return c.click();
+    if(box.id==='mbox'){const m=document.getElementById('modal');if(m)m.style.display='none';if(typeof quitarResaltado==='function')try{quitarResaltado()}catch(e){}return}
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  }
+  function revisar(){document.querySelectorAll('.fondoM .modal, #mod, #mbox').forEach(box=>{
+    if(!box.offsetParent&&getComputedStyle(box).position!=='fixed')return;
+    if(box.querySelector(':scope > .xCerrar, :scope > .xAuto'))return;
+    const b=document.createElement('button');b.type='button';b.className='xAuto';b.title='Cerrar';b.setAttribute('aria-label','Cerrar');b.textContent='✕';
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cerrarCaja(box)});box.insertBefore(b,box.firstChild)})}
+  document.addEventListener('DOMContentLoaded',()=>{const st=document.createElement('style');st.textContent=CSSX;document.head.appendChild(st);
+    new MutationObserver(()=>revisar()).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});revisar()});
+})();
+</script>
+<!--/cab-->
+<link rel="stylesheet" href="estilo.css?v=3">
+<script src="avisos.js?v=5"></script>
+</head>
+<body class="sin-sesion">
+<header>
+  <img src="icono-192.png" alt="">
+  <h1>Limpieza y mantenimiento<small id="quien"></small></h1>
+  <button class="btnAyuda" title="Ayuda" aria-label="Ayuda">?</button>
+  <button class="btnTema" onclick="cambiarTema()">🌙</button>
+  <a class="btn-portal" href="./">← Portal</a>
+</header>
+<div id="esc"><div id="msg">Cargando…</div><div id="rot"></div>
+<section id="ficha" hidden aria-live="polite"><button id="x" aria-label="Cerrar">✕</button><h2></h2><div id="det"></div></section></div>
+<div class="vistas" role="group" aria-label="Qué se ve">
+<button id="todo">Ver todo</button><button id="arriba">Desde arriba</button><button id="bajas" aria-pressed="false">Paredes bajas</button><button id="sillas" aria-pressed="true">Sillas</button><button id="equipos" aria-pressed="true">Equipos</button><button id="nombres" aria-pressed="true">Nombres</button></div>
+<script>
+// Solo la ve el superusuario. El plano no está en este archivo: se lee de la tabla mant_plano, porque el repositorio es público.
+const APP='limpieza';
+const SUPA_URL='https://bdqctkzdysvkpqpfzbmx.supabase.co',SUPA_KEY='sb_publishable_yfHOai3BcCWu7E4HJY_MaA_Rd0GUEi4';
+const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,storageKey:'congsur-sesion'}});
+const $=s=>document.querySelector(s);
+const AYUDA=[['Mover el plano','Con un dedo lo girás. Con dos dedos lo acercás, lo alejás o lo corrés. En la computadora: botón izquierdo para girar, rueda para acercar y botón derecho para correrlo.'],
+ ['Ver un lugar o un equipo','Tocá el piso de un ambiente, un aire, un ventilador o un matafuegos y se abre su ficha.'],
+ ['Botones de abajo','“Ver todo” vuelve al principio. “Paredes bajas” deja ver mejor adentro. “Sillas”, “Equipos” y “Nombres” se muestran o se esconden.']];
+function ayuda(){$('#ficha h2').textContent='Cómo se usa';$('#det').replaceChildren(...AYUDA.map(([t,x])=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=t+'. ';p.append(b,x);return p}));$('#ficha').hidden=false}
+$('.btnAyuda').onclick=ayuda;$('#x').onclick=()=>$('#ficha').hidden=true;
+
+// DAT: u = unidades del dibujo por metro; centro = punto que va al medio; lo demás son listas en unidades del dibujo.
+function armar(DAT){
+const U=DAT.u,[CX,CY]=DAT.centro,P=(x,y)=>new THREE.Vector2((x-CX)/U,(y-CY)/U),C=DAT.colores,AMB=DAT.amb,PAR=DAT.par,EQ=DAT.eq;
+const esc=$('#esc');
+let ren;try{ren=new THREE.WebGLRenderer({antialias:true})}catch(e){$('#msg').textContent='Este aparato no puede mostrar el plano en 3D.';return}
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;
+esc.prepend(ren.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.5,200),ctl=new THREE.OrbitControls(cam,ren.domElement);
+ctl.maxPolarAngle=1.35;ctl.minDistance=4;ctl.maxDistance=75;ctl.enableDamping=false;
+const hemi=new THREE.HemisphereLight('#ffffff','#b9a98c',.72),sol=new THREE.DirectionalLight('#fff3dc',.62);
+sol.position.set(-14,24,12);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);sol.shadow.bias=-.0006;sol.shadow.normalBias=.03;
+Object.assign(sol.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:1,far:60});sc.add(hemi,sol);
+
+const lin=c=>new THREE.Color(c).convertSRGBToLinear(),mats={},M=(c,o)=>mats[c+(o?JSON.stringify(o):'')]||(mats[c+(o?JSON.stringify(o):'')]=new THREE.MeshLambertMaterial({color:lin(c),...o}));
+const caja=(g,w,h,d,x,y,z,c,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z);m.castShadow=m.receiveShadow=!(o&&o.transparent);g.add(m);return m};
+const cil=(g,r,h,x,y,z,c,r2=r)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r2,h,20),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m};
+const forma=p=>{const s=new THREE.Shape();p.forEach((q,i)=>{const v=P(...q);i?s.lineTo(v.x,-v.y):s.moveTo(v.x,-v.y)});return s};
+const plano=(p,y,mat)=>{const m=new THREE.Mesh(new THREE.ShapeGeometry(forma(p)),mat);m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;sc.add(m);return m};
+
+// pisos con juntas de cerámica
+const cv=document.createElement('canvas');cv.width=cv.height=128;{const k=cv.getContext('2d');k.fillStyle='#fff';k.fillRect(0,0,128,128);for(let i=0;i<260;i++){k.fillStyle=i%2?'#00000008':'#ffffff30';k.fillRect(Math.random()*128,Math.random()*128,14,6)}k.strokeStyle='#00000026';k.lineWidth=2;k.strokeRect(0,0,128,128)}
+const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2.2,2.2);tex.anisotropy=8;
+const suelo=new THREE.Mesh(new THREE.CircleGeometry(90,48),M('#cfd8e1'));suelo.rotation.x=-Math.PI/2;suelo.position.y=-.13;suelo.receiveShadow=true;sc.add(suelo);
+DAT.suelos.forEach(([p,y,c])=>plano(p,y,M(c)));
+const pisos=AMB.map(a=>{const m=plano(a.p,.01,new THREE.MeshLambertMaterial({color:lin(a.c),map:tex}));m.userData={amb:a};
+ let s=0;a.p.forEach((q,i)=>{const r=a.p[(i+1)%a.p.length];s+=q[0]*r[1]-r[0]*q[1]});a.m2=Math.abs(s)/2/U/U;return m});
+
+const dentro=(v,p)=>{let d=false;p.forEach((q,i)=>{const a=P(...q),b=P(...p[(i+1)%p.length]);if((a.y>v.y)!==(b.y>v.y)&&v.x<(b.x-a.x)*(v.y-a.y)/(b.y-a.y)+a.x)d=!d});return d};
+let gP;
+function paredes(tope){
+ if(gP){sc.remove(gP);gP.traverse(o=>o.geometry&&o.geometry.dispose())}gP=new THREE.Group();sc.add(gP);
+ const muro=(x1,y1,x2,y2,alto,esp=.2,col,ab=[])=>{
+  const a=P(x1,y1),b=P(x2,y2),L=a.distanceTo(b),g=new THREE.Group(),t=Math.min(alto,tope),nar=col==='naranja',c=nar?C.pared:C[col]||col||C.pared;
+  // el naranja va solo en la cara que mira al hall
+  const n=new THREE.Vector2(-(b.y-a.y),b.x-a.x).normalize().multiplyScalar(.3).add(a.clone().add(b).multiplyScalar(.5)),lado=nar&&dentro(n,AMB.find(q=>q.id===DAT.naranjaEn).p),c1=nar&&lado?C.naranja:c,c2=nar&&!lado?C.naranja:c;
+  g.position.set(a.x,0,a.y);g.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x);gP.add(g);
+  const tr=(d,h,y0,y1,e=esp,cc=c,o)=>{y1=Math.min(y1,t);if(h-d<.01||y1-y0<.01)return;const m=caja(g,h-d,y1-y0,e,(d+h)/2,(y0+y1)/2,0,cc,o);if(cc===c)m.material=[M(c),M(c),M(C.tope),M(c),M(c1),M(c2)];return m};
+  const dist=(x,y)=>Math.max(0,Math.min(L,P(x,y).sub(a).dot(b.clone().sub(a))/L));
+  let u=-esp/2;
+  ab.map(o=>{const i=dist(o[0],o[1]),f=dist(o[2],o[3]);return{i:Math.min(i,f),f:Math.max(i,f),s:o[4],h:o[5],t:o[6],gi:i>f}}).sort((p,q)=>p.i-q.i).forEach(o=>{
+   tr(u,o.i,0,alto);tr(o.i,o.f,0,o.s);tr(o.i,o.f,o.h,alto);u=o.f;
+   if(o.t==='v'){tr(o.i,o.f,o.s,o.h,.03,C.vidrio,{transparent:true,opacity:.45});[[o.i,o.i+.05],[(o.i+o.f)/2-.02,(o.i+o.f)/2+.02],[o.f-.05,o.f]].forEach(q=>tr(...q,o.s,o.h,esp*.5,'#ffffff'));tr(o.i,o.f,o.s,o.s+.04,esp*.6,'#ffffff')}
+   if(o.t==='p'||o.t==='d'){const w=o.f-o.i,hoja=(px,ww,ang)=>{const q=new THREE.Group();q.position.set(px,0,0);q.rotation.y=ang;g.add(q);const hh=Math.min(o.h,t);caja(q,Math.abs(ww),hh-.03,.05,ww/2,hh/2,0,o.t==='d'?'#e9e9e6':C.madera)};
+    if(o.t==='d'){hoja(o.i,w/2,.9);hoja(o.f,-w/2,-.9)}else o.gi?hoja(o.f,-w,.9):hoja(o.i,w,-.9)}
+  });tr(u,L+esp/2,0,alto)};
+ PAR.forEach(p=>muro(...p));
+ DAT.cerco.forEach(p=>muro(...p,.15,'#d9d2c3'));
+ if(tope>2)DAT.cortinas.forEach(([x,a,b])=>{const p=P(x,(a+b)/2);[-1,1].forEach(s=>caja(gP,.08,1.5,(b-a)/U*.28,p.x,1.5,p.y+s*(b-a)/U*.36,'#b9aa98'))});
+}
+
+// muebles fijos
+const mue=new THREE.Group();sc.add(mue);
+{const ino=(x,y,r)=>{const g=new THREE.Group(),v=P(x,y);g.position.set(v.x,0,v.y);g.rotation.y=r;cil(g,.19,.4,0,.2,.12,'#ffffff',.14);caja(g,.38,.4,.16,0,.58,-.14,'#ffffff');mue.add(g)};
+ DAT.muebles.forEach(m=>{const p=m.t==='caja'?null:P(m.x,m.y);
+  if(m.t==='caja'){const a=P(m.p[0],m.p[1]),b=P(m.p[2],m.p[3]);caja(mue,b.x-a.x,m.h,b.y-a.y,(a.x+b.x)/2,(m.y||0)+m.h/2,(a.y+b.y)/2,m.c)}
+  if(m.t==='atril'){caja(mue,.5,.95,.4,p.x,.82,p.y,'#7a3f22');caja(mue,1,.05,.6,p.x,1.36,p.y,'#b5542d').rotation.x=.18}
+  if(m.t==='mesa')cil(mue,.45,.72,p.x,.71,p.y,'#fbfbf8',.52);
+  if(m.t==='inodoro')ino(m.x,m.y,m.r);
+  if(m.t==='lavabo')caja(mue,.55,.14,.45,p.x,.82,p.y,'#ffffff').rotation.y=m.r})}
+const gS=new THREE.Group();sc.add(gS);
+{const pos=DAT.sillas;
+ const pz=[[.47,.07,.45,0,.44,0,C.tela],[.47,.42,.06,0,.72,.22,C.tela],[.04,.92,.05,-.25,.46,.24,C.metal],[.04,.92,.05,.25,.46,.24,C.metal],[.04,.44,.05,-.25,.22,-.2,C.metal],[.04,.44,.05,.25,.22,-.2,C.metal]];
+ const o=new THREE.Object3D(),m2=new THREE.Matrix4();
+ pz.forEach(([w,h,d,x,y,z,c])=>{const im=new THREE.InstancedMesh(new THREE.BoxGeometry(w,h,d),M(c),pos.length);im.castShadow=im.receiveShadow=true;
+  pos.forEach(([a,b,r],i)=>{const v=P(a,b);o.position.set(v.x,0,v.y);o.rotation.y=r;o.updateMatrix();im.setMatrixAt(i,m2.copy(o.matrix).multiply(new THREE.Matrix4().makeTranslation(x,y,z)))});gS.add(im)})}
+
+const gE=new THREE.Group();sc.add(gE);
+EQ.forEach(e=>{const g=new THREE.Group(),v=P(e.x,e.y);g.position.set(v.x,e.h,v.y);g.rotation.y=e.r||0;e.g=g;
+ if(e.t==='split')caja(g,.95,.3,.22,0,0,.1,'#ffffff');
+ if(e.t==='tv')caja(g,1.05,.62,.06,0,0,.05,'#15181d');
+ if(e.t==='mata'){cil(g,.09,.45,0,0,0,'#d0211c');cil(g,.03,.1,0,.27,0,'#222222')}
+ if(e.t==='agua'){caja(g,.32,.95,.32,0,.475,0,'#ffffff');cil(g,.13,.35,0,1.12,0,'#6fb3e0')}
+ if(e.t==='fan'){cil(g,.02,.4,0,.2,0,'#ffffff');cil(g,.1,.12,0,0,0,'#ffffff');for(let i=0;i<3;i++){const b=new THREE.Group();b.rotation.y=i*2.094;caja(b,.55,.015,.12,.36,0,0,'#ffffff');g.add(b)}}
+ // zona invisible más grande, para acertarle con el dedo
+ const z=new THREE.Mesh(new THREE.SphereGeometry(e.t==='fan'?.6:.5,8,6),new THREE.MeshBasicMaterial({visible:false}));z.position.y=e.t==='agua'?.6:0;z.userData={eq:e};g.add(z);gE.add(g)});
+
+// selección
+const aro=new THREE.Mesh(new THREE.TorusGeometry(.75,.05,8,40),new THREE.MeshBasicMaterial({color:'#ffb300',depthTest:false}));aro.rotation.x=Math.PI/2;aro.visible=false;aro.renderOrder=9;sc.add(aro);
+let pend=false;const pinta=()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;ren.render(sc,cam);rotulos()})}};
+const rot=AMB.map(a=>{const b=document.createElement('b');b.textContent=a.n;$('#rot').append(b);return{a,b,v:P(...a.l)}});
+let verN=true;
+function rotulos(){const W=esc.clientWidth,Hh=esc.clientHeight,oc=[];rot.forEach(r=>{
+  const v=new THREE.Vector3(r.v.x,.3,r.v.y).project(cam),w=r.w||(r.w=r.b.offsetWidth),x=Math.max(4,Math.min(W-w-4,(v.x+1)/2*W-w/2)),y=(1-v.y)/2*Hh-14;
+  const ok=verN&&v.z<1&&!oc.some(q=>x<q[0]+q[2]+4&&x+w+4>q[0]&&Math.abs(y-q[1])<30);if(ok)oc.push([x,y,w]);
+  r.b.style.visibility=ok?'':'hidden';r.b.style.transform=`translate(${x}px,${y}px)`})}
+const li=(t,p)=>{const e=document.createElement(p?'p':'li');e.textContent=t;return e};
+function abrir(tit,hijos){$('#ficha').querySelector('h2').textContent=tit;$('#det').replaceChildren(...hijos);$('#ficha').hidden=false}
+function cerrar(){$('#ficha').hidden=true;aro.visible=false;pisos.forEach(m=>m.material.emissive.set(0));pinta()}
+function elegir(o){cerrar();
+ if(o.eq){const e=o.eq,a=AMB.find(q=>q.id===e.a);aro.position.copy(e.g.position);if(e.t==='agua')aro.position.y=.6;aro.visible=true;
+  abrir(e.n,[li('Está en: '+a.n,1),li(e.d,1)])}
+ else{const a=o.amb,m=pisos.find(p=>p.userData.amb===a);m.material.emissive.set('#5a3c00');
+  const es=EQ.filter(e=>e.a===a.id),gr={split:'aires acondicionados',fan:'ventiladores de techo',tv:'pantallas',mata:'matafuegos',agua:'dispenser de agua'},ul=document.createElement('ul');
+  Object.keys(gr).forEach(t=>{const n=es.filter(e=>e.t===t).length;if(n)ul.append(li(n+' '+gr[t]))});
+  abrir(a.n,[li('Unos '+(a.m2<10?a.m2.toFixed(1).replace('.',','):Math.round(a.m2))+' m² según el plano.',1),ul.children.length?ul:li('Todavía no hay equipos marcados acá.',1)])}
+ pinta()}
+const ray=new THREE.Raycaster();let ini;
+ren.domElement.addEventListener('pointerdown',e=>{ini=e.isPrimary?[e.clientX,e.clientY]:null});
+ren.domElement.addEventListener('pointerup',e=>{if(!ini||!e.isPrimary||Math.hypot(e.clientX-ini[0],e.clientY-ini[1])>8)return;const r=ren.domElement.getBoundingClientRect();
+ ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
+ const z=gE.visible?ray.intersectObjects(gE.children.flatMap(g=>g.children.filter(c=>c.userData.eq&&g.visible))):[],p=ray.intersectObjects(pisos);
+ z[0]?elegir(z[0].object.userData):p[0]?elegir(p[0].object.userData):cerrar()});
+$('#x').onclick=cerrar;
+
+// cámara
+const PTS=PAR.flatMap(p=>[[p[0],p[1]],[p[2],p[3]]].flatMap(q=>{const v=P(...q);return[new THREE.Vector3(v.x,0,v.y),new THREE.Vector3(v.x,p[4],v.y)]}));
+function mirar(dir){const u=dir?new THREE.Vector3(0,1,.001):new THREE.Vector3(-.5,1.15,.85),d=new THREE.Vector3();u.normalize();ctl.target.set(0,0,0);let r=30;
+ for(let i=0;i<12;i++){cam.position.copy(ctl.target).addScaledVector(u,r);cam.lookAt(ctl.target);cam.updateMatrixWorld();
+  let a=9,b=-9,c=9,e=-9;PTS.forEach(p=>{d.copy(p).project(cam);a=Math.min(a,d.x);b=Math.max(b,d.x);c=Math.min(c,d.y);e=Math.max(e,d.y)});
+  const k=r*Math.tan(cam.fov*Math.PI/360),X=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,0),Y=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
+  ctl.target.addScaledVector(X,(a+b)/2*k*cam.aspect).addScaledVector(Y,(c+e)/2*k);r*=Math.max(b-a,e-c)/1.86}
+ ctl.target.addScaledVector(u,-ctl.target.y/u.y);cam.position.copy(ctl.target).addScaledVector(u,r);ctl.update();pinta()}
+ctl.addEventListener('change',pinta);
+const alt=(id,f)=>{$('#'+id).onclick=()=>{const s=$('#'+id).getAttribute('aria-pressed')!=='true';$('#'+id).setAttribute('aria-pressed',s);f(s);ren.shadowMap.needsUpdate=true;pinta()}};
+$('#todo').onclick=()=>{cerrar();mirar()};$('#arriba').onclick=()=>{cerrar();mirar(1)};
+alt('bajas',s=>{paredes(s?1.1:9);EQ.forEach(e=>e.g.visible=!s||e.h<1.2);if(s)cerrar()});
+alt('sillas',s=>gS.visible=s);alt('equipos',s=>{gE.visible=s;cerrar()});alt('nombres',s=>verN=s);
+const tema=()=>{const o=document.documentElement.dataset.tema==='oscuro';
+ sc.background=lin(o?'#151922':'#c3d0dd');suelo.material.color.copy(lin(o?'#1d2430':'#c3d0dd'));hemi.intensity=o?.62:.78;sol.intensity=o?.5:.62;pinta()};
+addEventListener('temacambiado',tema);
+let antes=0;const med=new ResizeObserver(()=>{const w=esc.clientWidth,h=esc.clientHeight;if(!w||!h)return;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(Math.abs(w-antes)>40){antes=w;mirar()}pinta()});
+paredes(9);tema();ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=true;med.observe(esc);$('#msg').remove();
+}
+async function iniciar(){
+  let ses;
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){location.href='./?volver='+APP;return}
+    ses=(await sb.rpc('mi_sesion')).data;
+    if(!ses||!ses.activo||ses.debe_cambiar_clave||!ses.es_super){location.href='./';return}
+  }catch(e){location.href='./?volver='+APP;return}
+  $('#quien').textContent=ses.nombre||ses.usuario||'';
+  document.body.classList.remove('sin-sesion');
+  const {data,error}=await sb.from('mant_plano').select('datos').eq('id','salon').maybeSingle();
+  if(error||!data){$('#msg').textContent='No se pudo cargar el plano. Revisá internet y volvé a entrar.';return}
+  if(!window.THREE||!THREE.OrbitControls){$('#msg').textContent='No se pudo cargar el plano en 3D. Revisá internet y volvé a entrar.';return}
+  try{armar(data.datos)}catch(e){console.error(e);toast('No se pudo armar el plano en 3D.')}
+}
+iniciar();
+</script>
+<script src="compartido.js"></script>
+</body>
+</html>
