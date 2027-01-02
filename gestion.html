@@ -177,6 +177,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
  .tCard .eN,.tCard .eH,.tCard input,.tCard select{width:100%!important;max-width:none!important}
  .tCard input,.tCard select{width:100%;min-height:40px}
  .tE tbody td:nth-child(6){grid-column:1/-1}
+ .tE.tCard input.eH.eH,.tE.tCard select.eH.eH,.tE.tCard input.eN.eN{font-size:20px!important;font-weight:700;min-height:46px}
  .tMw{max-height:none!important;overflow:visible!important;border:0!important}
  .fAcc:not(.eAcc){display:grid;grid-template-columns:1fr 1fr;gap:8px}.fAcc:not(.eAcc) .btn{margin:0;width:100%;min-height:42px}.fAcc #bEdit{grid-column:1/-1;font-size:15px}
  .eAcc{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;bottom:-14px;padding:10px 0 8px;box-shadow:0 -8px 14px -10px #0004}.eAcc .sp{display:none}.eAcc .btn{margin:0;width:100%;min-height:44px}
@@ -235,7 +236,8 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);margin-top:8px}.h
 .guia .ops{display:grid;grid-template-columns:1fr 1fr;gap:12px}.guia .ops.col{grid-template-columns:1fr;gap:8px}
 .guia .ops button{min-height:72px;font-size:26px;font-weight:800;border-radius:14px;border:2px solid var(--bLinea);background:var(--card);color:var(--txt);cursor:pointer}.guia .ops.col button{min-height:56px;font-size:18px;text-align:left;padding:8px 16px}
 .guia .ops button[aria-pressed=true]{background:#1b6e3c;border-color:#1b6e3c;color:#fff}.guia .ops.col button[aria-pressed=true]{background:#1e6be6;border-color:#1e6be6}.guia .ops button.no[aria-pressed=true]{background:#a33a12;border-color:#a33a12}
-.guia input.num{font-size:32px!important;font-weight:800;text-align:center;min-height:72px;border:2px solid var(--bLinea);border-radius:14px}.guia #guN{min-height:54px;font-size:18px!important}
+/* con el id, para ganarle a la regla general del celular que deja los casilleros en 16px */
+.guia #guH,.guia #guO{font-size:32px!important;font-weight:800;text-align:center;min-height:72px;border:2px solid var(--bLinea);border-radius:14px}.guia #guN{min-height:54px;font-size:18px!important}
 .guia .paso{display:grid;grid-template-columns:76px 1fr 76px;align-items:center;gap:10px}.guia .paso button{min-height:68px;font-size:36px;line-height:1;font-weight:700;border-radius:14px;border:2px solid var(--bLinea);background:var(--bGris);color:var(--bGrisTx);cursor:pointer}.guia .paso output{text-align:center;font-size:36px;font-weight:800}
 .guia .gNota{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--abg);color:var(--atx);font-size:17px}
 .guia .mas{display:flex;flex-direction:column;align-items:flex-start;margin-top:16px}.guia .mas button{min-height:46px;padding:8px 0;border:0;background:none;color:var(--ntx);font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
