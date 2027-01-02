@@ -2,7 +2,7 @@
    Los datos los protege Supabase (RLS): a cualquier otro usuario, permisos y perfiles le devuelven solo lo suyo. */
 (function(){
   const APP=(location.pathname.split('/').pop()||'').replace('.html','').replace(/^gestion$/,'publicadores');
-  const NOMBRES={publicadores:'Gestión de Publicadores',territorios:'Territorios',agenda:'Agenda y anuncios',programa:'Programa semanal',conferencias:'Conferencias',turnos:'Turnos de servicio',necesidades:'Necesidades locales',conmemoracion:'Conmemoración',vmc:'Vida y Ministerio',telefonica:'Predicación telefónica',mapa:'Mapa de territorios y salidas',misdatos:'Mis datos',aprobaciones:'Aprobaciones',ancianos:'Reuniones de ancianos',visita:'Visita del superintendente'};
+  const NOMBRES={publicadores:'Gestión de Publicadores',territorios:'Territorios',agenda:'Agenda y anuncios',programa:'Programa semanal',conferencias:'Conferencias',turnos:'Turnos de servicio',necesidades:'Necesidades locales',conmemoracion:'Conmemoración',vmc:'Vida y Ministerio',telefonica:'Predicación telefónica',mapa:'Mapa de territorios y salidas',misdatos:'Mis datos',aprobaciones:'Aprobaciones',ancianos:'Reuniones de ancianos',limpieza:'Limpieza y mantenimiento',visita:'Visita del superintendente'};
   if(!NOMBRES[APP])return;
   const TODOS=['agenda','programa','telefonica','mapa','misdatos'];
   // Qué puede hacer cada uno, en el orden en que se muestra
